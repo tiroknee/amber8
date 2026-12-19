@@ -112,7 +112,7 @@ section.symbols{display:block}
 <div id="ramp"></div>
 <output id="hex"></output>
 <div class="line"><button id="undo">Undo</button><button id="clear">Clear</button><button id="restore">Restore star</button></div>
-<div class="line"><select id="depth" aria-label="Export depth"><option value="1">1 bit</option><option value="2">2 bit</option><option selected value="3">3 bit</option></select>
+<div class="line"><select id="depth" aria-label="Export depth"><option value="1">1 bit</option><option selected value="3">3 bit</option></select>
 <button id="export">Export C++</button><button id="spritePNG">Sprite PNG</button></div>
 <p>16 × 16 pixels · Export before leaving the page to keep your edits.</p></div></div>
 <footer><span id="stats"></span><span>AMBER8 / C++17 + WASM</span></footer>
@@ -124,7 +124,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.'];
+'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2 and 8 shades. Change the theme or edit the star below.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];

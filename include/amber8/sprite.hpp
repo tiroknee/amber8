@@ -16,7 +16,7 @@ constexpr Ramp ramp(Color full) {
 template<unsigned W, unsigned H, unsigned Bits, bool Masked=false>
 struct Sprite {
     static_assert(W && H && W<=65535 && H<=65535);
-    static_assert(Bits>=1 && Bits<=3);
+    static_assert(Bits==1 || Bits==3);
     static constexpr unsigned depth=Bits;
     static constexpr std::size_t count = std::size_t(W)*H;
     static_assert(count <= (SIZE_MAX-7)/Bits);

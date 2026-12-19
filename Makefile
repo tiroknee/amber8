@@ -81,5 +81,5 @@ build/index.html: build/show.js web/index.html web/symbols.json include/amber8/L
 
 test-browser: web
 	python3 web/browser.py
-	@for bits in 1 2 3; do $(CXX) $(flags) -Ibuild -DEXPORT_BITS=$$bits tests/export.cpp -o build/check-export && ./build/check-export || exit 1; done
-	@echo "Packed sprite exports verified at all three depths"
+	@for bits in 1 3; do $(CXX) $(flags) -Ibuild -DEXPORT_BITS=$$bits tests/export.cpp -o build/check-export && ./build/check-export || exit 1; done
+	@echo "Packed sprite exports verified at both depths"

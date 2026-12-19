@@ -29,7 +29,7 @@ def disc(x,y,r,v):
 
 def emit(name):
     mask=-1 in pixels
-    for bits in (1,2,3):
+    for bits in (1,3):
         size=(len(pixels)*bits+7)//8
         data=bytearray(size+((len(pixels)+7)//8 if mask else 0))
         for i,value in enumerate(pixels):
