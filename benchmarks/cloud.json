@@ -1,0 +1,59 @@
+{
+  "mode": "headless",
+  "arch": "x86_64",
+  "compiler": "GCC 14.2 -O2",
+  "size": [
+    640,
+    360
+  ],
+  "warmup": 30,
+  "samples": 300,
+  "displayed_fps": null,
+  "reference": "a2bdb4f3d55b8a9222dbb458101089c68367af37",
+  "prebuilt_text": {
+    "amber8": {
+      "median_us": 36.535,
+      "p95_us": 49.926,
+      "uncapped_render_fps": 25654.7,
+      "process_peak_rss_kib": 2304
+    },
+    "phosphor": {
+      "median_us": 41.748,
+      "p95_us": 82.064,
+      "uncapped_render_fps": 21107.2,
+      "process_peak_rss_kib": 2560
+    }
+  },
+  "phase0_rerun": {
+    "reference": "a2bdb4f3d55b8a9222dbb458101089c68367af37",
+    "arch": "x86_64",
+    "mode": "headless",
+    "displayed_fps": null,
+    "size": [
+      640,
+      360
+    ],
+    "warmup": 30,
+    "samples": 300,
+    "idle_polls": 1000,
+    "idle_updates": 0,
+    "workloads": {
+      "text": {
+        "median_us": 88.754,
+        "p95_us": 160.092,
+        "uncapped_render_fps": 9704.14
+      },
+      "menu": {
+        "median_us": 11640.9,
+        "p95_us": 13286.6,
+        "uncapped_render_fps": 83.8587
+      },
+      "redraw": {
+        "median_us": 10092.4,
+        "p95_us": 11406.2,
+        "uncapped_render_fps": 97.2166
+      }
+    },
+    "process_peak_rss_kib": 7340
+  }
+}

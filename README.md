@@ -1,6 +1,35 @@
-# Amber8 · Phase 0
+# Amber8 · Phase 1
 
-A C++17 baseline for a lightweight Raspberry Pi UI library for RNET and future apps. The reusable API comes after the reference measurements.
+A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
+
+## Standalone core
+
+Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text uses the original uppercase 5×7 font. Unknown characters advance without drawing. Scale and spacing are unsigned, spacing is in unscaled columns.
+
+```cpp
+#include <amber8/canvas.hpp>
+#include <amber8/invalidation.hpp>
+
+amber8::Canvas screen;
+amber8::Invalidation dirty;
+
+void paint() {
+    if (!dirty.consume()) return;
+    screen.clear();
+    screen.rect(12, 12, 180, 32, amber8::ink, 0.25);
+    screen.text("RNET", 20, 18, 3);
+    screen.line(12, 46, 191, 46);
+    // Present screen.data() here.
+}
+```
+
+Call dirty.invalidate() on state changes from the same thread. The first paint is pending automatically. Build the standalone example with `make build/frame` and run `./build/frame > build/rnet.ppm`. Only the tests and Phosphor benchmarks need the reference snapshot.
+
+## Phase 1 checks
+
+Tests compare Amber8 output against baseline/text.ppm and compare individual operations against lake::Frame and rescue::coast::Coast. A global new/new[] counter checks 100 redraws after setup. Menu and lake remain Phosphor-only workloads.
+
+The paired text benchmark runs two separate executables with identical prebuilt labels. See build/amber8.json and build/phosphor.json for current measurements and benchmarks/cloud.json for a recorded run. Each uses 30 warmups and 300 measured draws. RSS includes each entire process. Phase 0 constructs strings per draw and loads additional controller state, so use the paired executables for direct comparisons. Timing varies with host load.
 
 ## Run offline
 
