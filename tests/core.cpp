@@ -1,3 +1,4 @@
+#include "../examples/receiver.hpp"
 #include "../examples/rnet.hpp"
 #include <amber8/invalidation.hpp>
 #include "rescue_coast.hpp"
@@ -55,12 +56,16 @@ int main() {
     Invalidation dirty;
     CHECK(dirty.consume());
     for (int i = 0; i < 1000; ++i) CHECK(!dirty.consume());
+    demo::Receiver receiver;
     auto before = allocations;
     for (int i = 0; i < 100; ++i) {
         dirty.invalidate();
         dirty.invalidate();
         CHECK(dirty.consume() && !dirty.consume());
         radio.draw(canvas);
+        receiver.press(amber8::Key::right);
+        receiver.press(amber8::Key::enter);
+        CHECK(receiver.paint(canvas));
         canvas.line(0, 0, i, 2);
         canvas.rect(-2, 0, 3, 1, ink, .5);
         canvas.pixel(i, 1);

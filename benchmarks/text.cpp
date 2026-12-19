@@ -1,3 +1,4 @@
+#include "../examples/receiver.hpp"
 #include "../examples/rnet.hpp"
 #include <chrono>
 #include <iostream>
@@ -7,6 +8,15 @@
 #endif
 
 int main() {
+#ifdef RECEIVER
+    demo::Receiver receiver;
+    amber8::Canvas frame;
+    auto draw = [&] {
+        receiver.press(amber8::Key::right);
+        receiver.paint(frame);
+        return frame.data();
+    };
+#else
     Radio radio;
 #ifdef PHOSPHOR
     lake::Frame frame;
@@ -19,6 +29,7 @@ int main() {
 #else
     amber8::Canvas frame;
     auto draw = [&] { radio.draw(frame); return frame.data(); };
+#endif
 #endif
     using Clock = std::chrono::steady_clock;
     std::array<double, 300> times;

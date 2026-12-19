@@ -1,6 +1,29 @@
-# Amber8 · Phase 1
+# Amber8 · Phase 2
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
+
+## Receiver demo
+
+Run `make demo` on a desktop with Python 3 and Tk. The optional Tk window forwards keys to a persistent C++ process. All drawing and state changes happen in C++. Frequencies and levels are synthetic.
+
+- Arrows and Tab move focus with wraparound. Shift+Tab reverses it. Home and End jump to the first and last enabled entries.
+- Enter or Space activates Tune, Monitor, Theme or Reset. Tune cycles three channels. Reset restores the receiver defaults while preserving focus. Escape exits.
+- Headless capture works with `make build/receiver` followed by `./build/receiver Right Right Return > build/amber.ppm`.
+
+## Widget API
+
+Include `<amber8/menu.hpp>`. Construct `amber8::Widgets ui{canvas, amber8::amber}` for label, button, meter and toggle drawing. Palettes are values with paper, text, accent, muted and track colors. Choose phosphor (default), amber, ice or supply five RGB words. Clear to the theme paper before each complete repaint.
+
+```cpp
+using namespace amber8;
+Menu<3> menu{std::array<Item,3>{{{"TUNE"}, {"SCAN", false}, {"SETTINGS"}}}};
+auto action = menu.press(Key::down); // skips SCAN
+menu.list(ui, 24, 80, 180, 2);       // keep focus in a two-row window
+```
+
+Menu copies the items and borrows their title strings. Keep those strings alive. selected() returns a zero-based index or N if no item is enabled. Use row() for horizontal commands or list() for vertical menus. The host handles Action::activate and Action::back. Invalidate on Action::moved and visible model changes. See examples/receiver.hpp for the complete loop.
+
+Tests compare all four 640×26 Phosphor command strips on identical backgrounds, exercise navigation and palette changes, and include the receiver in the allocation counter. The receiver benchmark (build/widgets.json) advances focus and paints a full 640×360 frame per sample using the same timing method as the core tests. It excludes Tk and stream output. Its workload differs from the full Phosphor scene.
 
 ## Standalone core
 
@@ -27,7 +50,7 @@ Call dirty.invalidate() on state changes from the same thread. The first paint i
 
 ## Phase 1 checks
 
-Tests compare Amber8 output against baseline/text.ppm and compare individual operations against lake::Frame and rescue::coast::Coast. A global new/new[] counter checks 100 redraws after setup. Menu and lake remain Phosphor-only workloads.
+Tests compare Amber8 output against baseline/text.ppm and compare individual operations against lake::Frame and rescue::coast::Coast. A global new/new[] counter checks 100 redraws after setup. Full lake and post-processed menu scenes remain Phosphor-only workloads.
 
 The paired text benchmark runs two separate executables with identical prebuilt labels. See build/amber8.json and build/phosphor.json for current measurements and benchmarks/cloud.json for a recorded run. Each uses 30 warmups and 300 measured draws. RSS includes each entire process. Phase 0 constructs strings per draw and loads additional controller state, so use the paired executables for direct comparisons. Timing varies with host load.
 
