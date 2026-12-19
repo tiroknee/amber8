@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const size = 640*360;
 const report = {};
 async function run(name, events) {
-  const wasm = await require('../build/'+name+'.js')();
+  const wasm = await require('../../build/'+name+'.js')();
   const input = events.map(e=>e.join(' ')).join('\n');
   const native = execFileSync('build/native',{input,maxBuffer:64*1024*1024});
   let offset=0,frames=0;

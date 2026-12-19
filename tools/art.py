@@ -1,4 +1,4 @@
-"""Original pixel drawings. Rebuild examples/art.hpp with python3 tools/art.py."""
+"""Original pixel drawings. Rebuild examples/pixelart/art.hpp with python3 tools/art.py."""
 from pathlib import Path
 from math import isqrt
 
@@ -156,4 +156,4 @@ rect(6,10,5,1,1)
 rect(7,11,3,1,2)
 emit('smile')
 out.append('}')
-(Path(__file__).resolve().parents[1]/'examples/art.hpp').write_text('\n'.join(out)+'\n')
+(Path(__file__).resolve().parents[1]/'examples/pixelart/art.hpp').write_text('\n'.join(out)+'\n')

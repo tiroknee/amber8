@@ -1,6 +1,6 @@
 #include <amber8/sprite.hpp>
-#include "../examples/receiver.hpp"
-#include "../examples/rnet.hpp"
+#include "../examples/radio/receiver.hpp"
+#include "../examples/radio/rnet.hpp"
 #include <amber8/invalidation.hpp>
 #include "rescue_coast.hpp"
 #include <cstdlib>

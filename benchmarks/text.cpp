@@ -1,5 +1,5 @@
-#include "../examples/receiver.hpp"
-#include "../examples/rnet.hpp"
+#include "../examples/radio/receiver.hpp"
+#include "../examples/radio/rnet.hpp"
 #include <chrono>
 #include <iostream>
 #include <sys/resource.h>

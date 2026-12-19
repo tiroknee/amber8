@@ -26,7 +26,7 @@ Prefer a versioned shared catalog for standard symbols. For custom art, allow a 
 
 ## Proposed RNET bitmap v1
 
-examples/rnet_bitmap.hpp is a standalone C++17 example for one binary MeshCore channel datagram. Its input and output are the application bytes inside a separately selected RNET data type. No radio transport or type registration is included.
+examples/radio/rnet_bitmap.hpp is a standalone C++17 example for one binary MeshCore channel datagram. Its input and output are the application bytes inside a separately selected RNET data type. No radio transport or type registration is included.
 
 | Zero-based offset | Contents |
 |---|---|

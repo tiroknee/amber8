@@ -1,0 +1,78 @@
+{
+  "environment": "x86_64 Linux Xvfb 1440x900, xfwm4, SDL3 3.2.10",
+  "physical_display": false,
+  "pi_zero_2_w": false,
+  "framebuffer_acceleration_0": {
+    "driver": "x11",
+    "renderer": "software",
+    "sdl_version": 3002010,
+    "output": [
+      640,
+      360
+    ],
+    "vsync": 0,
+    "reported_hz": 0,
+    "samples": 300,
+    "warmup": 30,
+    "displayed_fps": null,
+    "workload": "receiver navigation",
+    "pipeline_frames_per_second": 2217.35,
+    "peak_rss_kib": 10276,
+    "render": {
+      "median_us": 88.8165,
+      "p95_us": 112.747
+    },
+    "upload": {
+      "median_us": 25.838,
+      "p95_us": 61.511
+    },
+    "compose": {
+      "median_us": 0.711,
+      "p95_us": 1.012
+    },
+    "present": {
+      "median_us": 269.62,
+      "p95_us": 485.069
+    }
+  },
+  "framebuffer_acceleration_1": {
+    "driver": "x11",
+    "renderer": "software",
+    "sdl_version": 3002010,
+    "output": [
+      640,
+      360
+    ],
+    "vsync": 0,
+    "reported_hz": 0,
+    "samples": 300,
+    "warmup": 30,
+    "displayed_fps": null,
+    "workload": "receiver navigation",
+    "pipeline_frames_per_second": 652.284,
+    "peak_rss_kib": 90540,
+    "render": {
+      "median_us": 52.172,
+      "p95_us": 119.777
+    },
+    "upload": {
+      "median_us": 27.3555,
+      "p95_us": 53.95
+    },
+    "compose": {
+      "median_us": 1.172,
+      "p95_us": 1.783
+    },
+    "present": {
+      "median_us": 1366.86,
+      "p95_us": 1874.55
+    }
+  },
+  "idle_framebuffer_acceleration_0": {
+    "duration_ms": 3002,
+    "cpu_percent_one_core": 0.0332445,
+    "draws": 0,
+    "uploads": 0,
+    "presents": 0
+  }
+}

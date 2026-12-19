@@ -263,5 +263,5 @@ lines+=['};','inline constexpr const char* catalog[] = {']
 lines+=['    "'+char+'",' for char in sorted(data)]
 lines+=['};','}']
 (folder/'symbols.hpp').write_text('\n'.join(lines)+'\n')
-(root/'web/symbols.json').write_text(json.dumps([[c,*v[:2]] for c,v in sorted(data.items())],ensure_ascii=False,indent=1)+'\n')
+(root/'backends/wasm/symbols.json').write_text(json.dumps([[c,*v[:2]] for c,v in sorted(data.items())],ensure_ascii=False,indent=1)+'\n')
 print(len(data), 'symbols')

@@ -1,4 +1,4 @@
-#include "../examples/receiver.hpp"
+#include "../examples/radio/receiver.hpp"
 #include "lakeside.hpp"
 #include <iostream>
 

@@ -5,5 +5,6 @@
 3. Complete — shared GCC and Emscripten fixtures, Node parity, offline Canvas showroom, pixel inspection, keyboard and pointer controls, separate render and canvas counters.
 3.5. Complete — UTF-8 bitmap symbols, Latin accents, terminal graphics and a searchable copy gallery.
 3.6. Complete — packed 1-, 2- and 3-bit sprites, independent opacity masks, theme ramps and browser editor.
-4. Add an SDL3 host with a streaming texture, integer scaling, keyboard navigation and expose handling. Test sleep, wake and cursor-only presentation. Record upload and present latency separately.
+4. Complete — SDL3 streaming display, shared native showroom, event-driven input, application sleep, renderer tests and stage timings. Physical display validation remains in Phase 5.
 5. On a physical Pi Zero 2 W record OS, architecture, compiler, governor, temperature, throttling, renderer, resolution and refresh rate. Run repeated headless tests, then measure SDL3 presentation cadence, missed refreshes, input latency, idle CPU and RSS over a sustained run. Compare warm p95 against the actual refresh interval. Label emulation separately.
+6. Stabilize the public API and package the core and optional backends separately.

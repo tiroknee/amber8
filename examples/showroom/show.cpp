@@ -1,10 +1,9 @@
-#include "art.hpp"
-#include "../examples/receiver.hpp"
-#include "../examples/rnet.hpp"
-#ifndef __EMSCRIPTEN__
-#include <cstdio>
-#endif
+#include "show.hpp"
+#include "../pixelart/comparison.hpp"
+#include "../radio/receiver.hpp"
+#include "../radio/rnet.hpp"
 #ifdef ORACLE
+#include <cstdio>
 #include "controller.hpp"
 #endif
 
@@ -125,7 +124,7 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
     return canvas.data();
 }
 
-#ifndef __EMSCRIPTEN__
+#ifdef ORACLE
 int main() {
     int scene,key,theme;
     while (std::scanf("%d%d%d",&scene,&key,&theme)==3) {

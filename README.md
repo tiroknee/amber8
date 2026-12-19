@@ -1,6 +1,48 @@
-# Amber8 · Phase 3.6
+# Amber8 · Phase 4
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
+
+## Native SDL3 showroom
+
+Install a C++17 compiler, Make, pkg-config and SDL 3.2 or newer development files (Debian 13 has libsdl3-dev). The optional backend lives in backends/sdl3. The header-only core, native baseline tests and browser builds remain independent of SDL. For a custom installation set SDL_CFLAGS and SDL_LIBS and make the runtime library available to the loader.
+
+    make sdl3
+    ./build/showroom --2x
+    ./build/showroom --fullscreen
+
+Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The display uses nearest-neighbor integer scaling and centered black bars, falling back to proportional shrinking only below the logical size. Interactive mode requests VSync unless --no-vsync is supplied.
+
+| Keys | Operation |
+|---|---|
+| 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
+| Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
+| Enter, Space | Activate, adjust or mute |
+| T | Cycle the palette except on the frozen text scene |
+| Up, Down | Change sample size on the font scene |
+| C | Toggle a crosshair that tracks the mouse without uploading pixels |
+| F9 | Blank once, then consume the first key or mouse button to wake |
+| Escape, Q | Exit while awake |
+
+The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the sprite editor belong to the browser host in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+### Testing and performance
+
+    make test-sdl
+    ./build/showroom --test
+    ./build/showroom --idle-check
+    make benchmark-sdl
+
+The first command uses SDL's dummy software driver. The second exercises a real window with resize, fullscreen and renderer readback. Use a desktop that accommodates 1366×768 for the resize test. Tests inject app events, compare RGB output including letterboxing and count idle, wake, overlay and reset work. The normal event loop blocks in SDL_WaitEvent. The idle check uses a timed wait over three seconds after a half-second settling period. Leave the window undisturbed.
+
+The benchmark requests VSync off, advances the receiver selection 30 times to warm up, then times 300 iterations. build/sdl.json records wall times for drawing, texture update, composition and SDL_RenderPresent. SDL may defer work until presentation. Pipeline throughput excludes event pumping and does not measure physical refresh or input latency. On Linux RSS includes the windowing stack. benchmarks/sdl-cloud.json records an x86-64 virtual X11 run with SDL_RENDER_DRIVER=software and two SDL_FRAMEBUFFER_ACCELERATION settings.
+
+### Pi Zero 2 W validation pending
+
+On a local Raspberry Pi OS Lite console with SDL3 KMSDRM support and an available DRM device, try
+
+    SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen
+
+Check output geometry and fullscreen input. Repeat --idle-check and --benchmark with --fullscreen. Log renderer, refresh, temperature and throttling. Compare software with SDL_FRAMEBUFFER_ACCELERATION=0 to the available accelerated renderer. Measure physical refresh cadence, input latency, hardware standby and sustained memory on the Pi before assessing the 60 Hz, 30 FPS sustained, 2% idle CPU and 32 MiB goals.
 
 ## Indexed pixel art
 See [MeshCore sizing and RNET bitmap v1](MESHCORE.md) for the proposed on-air format and its offline tests.
@@ -76,7 +118,7 @@ auto action = menu.press(Key::down); // skips SCAN
 menu.list(ui, 24, 80, 180, 2);       // keep focus in a two-row window
 ```
 
-Menu copies the items and borrows their title strings. Keep those strings alive. selected() returns a zero-based index or N if no item is enabled. Use row() for horizontal commands or list() for vertical menus. The host handles Action::activate and Action::back. Invalidate on Action::moved and visible model changes. See examples/receiver.hpp for the complete loop.
+Menu copies the items and borrows their title strings. Keep those strings alive. selected() returns a zero-based index or N if no item is enabled. Use row() for horizontal commands or list() for vertical menus. The host handles Action::activate and Action::back. Invalidate on Action::moved and visible model changes. See examples/radio/receiver.hpp for the complete loop.
 
 Tests compare all four 640×26 Phosphor command strips on identical backgrounds, exercise navigation and palette changes, and include the receiver in the allocation counter. The receiver benchmark (build/widgets.json) advances focus and paints a full 640×360 frame per sample using the same timing method as the core tests. It excludes Tk and stream output. Its workload differs from the full Phosphor scene.
 
@@ -135,4 +177,4 @@ All captures use 640×360, seed 8, UTC noon on January 1, 2025, frozen interacti
 
 baseline/cloud.json records one x86-64 Linux cloud run with GCC 14.2 and -O2. Each scene gets 30 warmups and 300 steady-clock samples. The median averages the middle pair. p95 uses nearest rank. Uncapped render FPS divides sample count by total timed seconds. Timing includes invalidation where applicable and excludes setup, file output and presentation. Linux getrusage reports whole-process high-water RSS in KiB including idle checks and fixtures. Shared host load can affect timing. Pixel comparisons are strict and floating-point differences on other targets need investigation.
 
-Skipped upstream suites (unchanged source), WASM, SDL3, browser, ARM emulation and physical Pi Zero 2 W. No displayed FPS or hardware performance is inferred. See [roadmap](ROADMAP.md).
+Phase 0 skipped upstream suites (unchanged source), WASM, SDL3, browser, ARM emulation and physical Pi Zero 2 W. No displayed FPS or hardware performance is inferred. See [roadmap](ROADMAP.md).

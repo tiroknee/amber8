@@ -1,0 +1,301 @@
+#include <ctime>
+#include "show.hpp"
+#include <sdl3/display.hpp>
+#include <array>
+#include <iostream>
+#include <string>
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
+
+namespace {
+using namespace amber8::sdl;
+using amber8::Key;
+constexpr int scenes[]={0,1,2,5,6,7};
+constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art"};
+constexpr int W=640,H=360;
+struct App {
+    Display& screen;
+    int page=0, zoom=4;
+    bool quit=false, hidden=false, asleep=false, cursor=false, refresh=false, dirty=false;
+    SDL_Point pointer{320,180};
+    const std::uint32_t* pixels=nullptr;
+    unsigned draws=0;
+
+    void title() {
+        std::string text=std::string("Amber8 / ")+names[page]+"    1-6 Scenes    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
+        SDL_SetWindowTitle(screen.handle(),text.c_str());
+    }
+    void render(int key=-1,int theme=-1) {
+        if (auto frame=step(scenes[page],key,theme)) {
+            pixels=frame;
+            ++draws;
+            dirty=true;
+        }
+    }
+    void flush() {
+        if (hidden || asleep || (!dirty && !refresh)) return;
+        if (dirty) screen.upload(pixels);
+        screen.compose(cursor ? &pointer : nullptr);
+        screen.present();
+        dirty=refresh=false;
+    }
+    void sleep() {
+        if (asleep) return;
+        asleep=true;
+        if (!hidden) { screen.clear(); screen.present(); }
+    }
+    void wake() { asleep=false; refresh=true; }
+    void key(SDL_Keycode k,SDL_Keymod mods=0,bool repeat=false) {
+        if (asleep) { if (!repeat) wake(); return; }
+        if (hidden) return;
+        if (repeat && k!=SDLK_LEFT && k!=SDLK_RIGHT && k!=SDLK_DOWN && k!=SDLK_UP) return;
+        if (k==SDLK_ESCAPE || k==SDLK_Q) quit=true;
+        else if (k==SDLK_F9) sleep();
+        else if (k==SDLK_F11) {
+            auto w=screen.handle();
+            require(SDL_SetWindowFullscreen(w,!(SDL_GetWindowFlags(w)&SDL_WINDOW_FULLSCREEN)));
+            refresh=true;
+        } else if (k>=SDLK_1 && k<=SDLK_6) {
+            page=int(k-SDLK_1);
+            title();
+            render(page==3?zoom:-1);
+        } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%3);
+        else if (k==SDLK_C) { cursor=!cursor; refresh=true; }
+        else if (page==3) {
+            if (k==SDLK_UP || k==SDLK_DOWN) {
+                zoom=std::clamp(zoom+(k==SDLK_UP?1:-1),1,4);
+                render(zoom);
+            }
+        } else if (page<2) {
+            if (auto mapped=translate(k,mods)) render(int(*mapped));
+        }
+    }
+    void event(const SDL_Event& e) {
+        switch (e.type) {
+        case SDL_EVENT_QUIT: case SDL_EVENT_WINDOW_CLOSE_REQUESTED: quit=true; break;
+        case SDL_EVENT_KEY_DOWN: key(e.key.key,e.key.mod,e.key.repeat); break;
+        case SDL_EVENT_WINDOW_MINIMIZED: case SDL_EVENT_WINDOW_HIDDEN:
+        case SDL_EVENT_DID_ENTER_BACKGROUND: hidden=true; break;
+        case SDL_EVENT_WINDOW_RESTORED: case SDL_EVENT_WINDOW_SHOWN:
+        case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; refresh=true; break;
+        case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+        case SDL_EVENT_WINDOW_RESIZED: refresh=true; break;
+        case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); dirty=true; break;
+        case SDL_EVENT_RENDER_TARGETS_RESET: dirty=true; break;
+        case SDL_EVENT_RENDER_DEVICE_LOST: throw std::runtime_error("SDL renderer lost");
+        case SDL_EVENT_MOUSE_BUTTON_DOWN: if (asleep) wake(); break;
+        case SDL_EVENT_MOUSE_MOTION:
+            if (cursor && !hidden && !asleep) {
+                int w,h;
+                require(SDL_GetRenderOutputSize(screen.output(),&w,&h));
+                auto v=viewport(w,h,W,H);
+                float d=SDL_GetWindowPixelDensity(screen.handle());
+                if (!v.w || !v.h) break;
+                SDL_Point next{std::clamp(int((e.motion.x*d-v.x)*W/v.w),0,W-1),
+                               std::clamp(int((e.motion.y*d-v.y)*H/v.h),0,H-1)};
+                if (pointer.x!=next.x || pointer.y!=next.y) {pointer=next; refresh=true;}
+            }
+            break;
+        }
+    }
+};
+
+void check(bool ok,const char* why) {
+    if (!ok) throw std::runtime_error(why);
+}
+
+void verifyPixels(App& app) {
+    auto& screen=app.screen;
+    screen.compose();
+    using Surface=std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)>;
+    Surface raw(SDL_RenderReadPixels(screen.output(),nullptr),SDL_DestroySurface);
+    require(bool(raw));
+    Surface image(SDL_ConvertSurface(raw.get(),SDL_PIXELFORMAT_XRGB8888),SDL_DestroySurface);
+    require(bool(image));
+    auto v=viewport(image->w,image->h,W,H);
+    int scale=v.w/W;
+    check(scale>0,"Test needs at least 640x360");
+    for (int y=0;y<image->h;++y) {
+        auto row=reinterpret_cast<const Uint32*>(static_cast<const Uint8*>(image->pixels)+image->pitch*y);
+        for (int x=0;x<image->w;++x) {
+            bool in=x>=v.x && x<v.x+v.w && y>=v.y && y<v.y+v.h;
+            auto expected=in ? app.pixels[(y-v.y)/scale*W+(x-v.x)/scale] : 0u;
+            check((row[x]&0xffffff)==expected,"SDL readback differs from framebuffer or black bars");
+        }
+    }
+}
+
+void test(App& app) {
+    auto& d=app.screen;
+    auto v=viewport(1366,768,W,H);
+    check(v.w==1280 && v.h==720 && v.x==43 && v.y==24,"Viewport");
+    require(SDL_SetWindowSize(d.handle(),1366,768));
+    require(SDL_SyncWindow(d.handle()));
+    app.refresh=true;
+    app.flush();
+    verifyPixels(app);
+    auto before=d.presents;
+    for (int i=0;i<1000;++i) app.flush();
+    check(d.uploads==1 && d.presents==before && app.draws==1,"Idle redraw");
+    auto send=[&](Uint32 type,SDL_Keycode key=0) {
+        SDL_Event e{};
+        e.type=type;
+        if (key) e.key.key=key;
+        app.event(e);
+        app.flush();
+    };
+    send(SDL_EVENT_WINDOW_EXPOSED);
+    send(SDL_EVENT_KEY_DOWN,SDLK_C);
+    send(SDL_EVENT_MOUSE_MOTION);
+    send(SDL_EVENT_KEY_DOWN,SDLK_C);
+    check(d.presents==before+4 && d.uploads==1 && app.draws==1,"Overlay or expose");
+    send(SDL_EVENT_KEY_DOWN,SDLK_F9);
+    before=d.presents;
+    send(SDL_EVENT_WINDOW_EXPOSED);
+    check(app.asleep && before==d.presents,"Sleep");
+    send(SDL_EVENT_KEY_DOWN,SDLK_RIGHT);
+    check(!app.asleep && before+1==d.presents && d.uploads==1,"Wake consumed key");
+    send(SDL_EVENT_WINDOW_MINIMIZED);
+    send(SDL_EVENT_KEY_DOWN,SDLK_RIGHT);
+    send(SDL_EVENT_WINDOW_RESTORED);
+    check(d.uploads==1 && app.draws==1,"Hidden update");
+    send(SDL_EVENT_RENDER_DEVICE_RESET);
+    check(d.uploads==2 && app.draws==1,"Texture recovery");
+    send(SDL_EVENT_KEY_DOWN,SDLK_RIGHT);
+    check(d.uploads==3 && app.draws==2,"Keyboard transition");
+    check(translate(SDLK_TAB,SDL_KMOD_SHIFT)==Key::backTab,"Reverse navigation");
+    for (int i=0;i<6;++i) {
+        send(SDL_EVENT_KEY_DOWN,SDLK_1+i);
+        for (int j=0;j<3;++j) {
+            send(SDL_EVENT_KEY_DOWN,SDLK_T);
+            verifyPixels(app);
+        }
+    }
+    send(SDL_EVENT_KEY_DOWN,SDLK_F11);
+    require(SDL_SyncWindow(d.handle()));
+    check(SDL_GetWindowFlags(d.handle())&SDL_WINDOW_FULLSCREEN,"Enter fullscreen");
+    send(SDL_EVENT_KEY_DOWN,SDLK_F11);
+    require(SDL_SyncWindow(d.handle()));
+    check(!(SDL_GetWindowFlags(d.handle())&SDL_WINDOW_FULLSCREEN),"Leave fullscreen");
+    send(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
+    check(app.quit,"Exit");
+    std::cout<<"SDL3 "<<SDL_GetCurrentVideoDriver()<<" / "<<SDL_GetRendererName(d.output())
+             <<" passed readback, scale, idle, overlay, sleep, input, reset and fullscreen\n";
+}
+
+void idleCheck(App& app) {
+    // Let the window manager finish placement before counting clean frames.
+    for (int i=0;i<2;++i) {
+        auto start=SDL_GetTicks();
+        auto cpu=std::clock();
+        auto uploads=app.screen.uploads, presents=app.screen.presents, draws=app.draws;
+        int duration=i ? 3000 : 500;
+        while (!app.quit) {
+            auto elapsed=SDL_GetTicks()-start;
+            if (elapsed>=unsigned(duration)) break;
+            SDL_Event event;
+            if (SDL_WaitEventTimeout(&event,duration-int(elapsed))) {
+                app.event(event);
+                app.flush();
+            }
+        }
+        if (app.quit) return;
+        if (i) {
+            auto ms=SDL_GetTicks()-start;
+            std::cout<<"{\"duration_ms\":"<<ms<<",\"cpu_percent_one_core\":"
+                     <<100000.0*(std::clock()-cpu)/CLOCKS_PER_SEC/ms
+                     <<",\"draws\":"<<app.draws-draws<<",\"uploads\":"<<app.screen.uploads-uploads
+                     <<",\"presents\":"<<app.screen.presents-presents<<"}\n";
+        }
+    }
+}
+void benchmark(App& app) {
+    auto& d=app.screen;
+    constexpr int N=300;
+    std::array<double,N> stages[4];
+    double total=0;
+    int w,h,sync=-1;
+    require(SDL_GetRenderOutputSize(d.output(),&w,&h));
+    SDL_GetRenderVSync(d.output(),&sync);
+    for (int i=-30;i<N;++i) {
+        SDL_PumpEvents();
+        auto a=SDL_GetTicksNS();
+        app.render(int(Key::right));
+        auto b=SDL_GetTicksNS();
+        d.upload(app.pixels);
+        auto c=SDL_GetTicksNS();
+        d.compose();
+        auto e=SDL_GetTicksNS();
+        d.present();
+        auto f=SDL_GetTicksNS();
+        if (i<0) continue;
+        stages[0][i]=(b-a)/1000.;
+        stages[1][i]=(c-b)/1000.;
+        stages[2][i]=(e-c)/1000.;
+        stages[3][i]=(f-e)/1000.;
+        total+=(f-a)/1e9;
+    }
+    auto mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(d.handle()));
+    std::cout<<"{\n  \"driver\": \""<<SDL_GetCurrentVideoDriver()<<"\", \"renderer\": \""
+             <<SDL_GetRendererName(d.output())<<"\", \"sdl_version\": "<<SDL_GetVersion()
+             <<",\n  \"output\": ["<<w<<","<<h<<"], \"vsync\": "<<sync
+             <<", \"reported_hz\": "<<(mode?mode->refresh_rate:0)
+             <<",\n  \"samples\": "<<N<<", \"warmup\": 30, \"displayed_fps\": null,"
+             <<"\n  \"workload\": \"receiver navigation\", \"pipeline_frames_per_second\": "<<N/total;
+#ifdef __linux__
+    rusage usage{};
+    if (!getrusage(RUSAGE_SELF,&usage)) std::cout<<", \"peak_rss_kib\": "<<usage.ru_maxrss;
+#endif
+    int j=0;
+    for (auto name : {"render","upload","compose","present"}) {
+        auto& values=stages[j++];
+        std::sort(values.begin(),values.end());
+        std::cout<<",\n  \""<<name<<"\": {\"median_us\": "<<(values[149]+values[150])/2
+                 <<", \"p95_us\": "<<values[284]<<"}";
+    }
+    std::cout<<"\n}\n";
+}
+
+int run(int argc,char** argv) {
+    bool full=false,testing=false,bench=false,idle=false,sync=true;
+    int scale=1;
+    for (int i=1;i<argc;++i) {
+        std::string arg=argv[i];
+        if (arg=="--fullscreen") full=true;
+        else if (arg=="--test") testing=true;
+        else if (arg=="--idle-check") idle=true;
+        else if (arg=="--benchmark") bench=true;
+        else if (arg=="--no-vsync") sync=false;
+        else if (arg=="--2x") scale=2;
+        else {
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--test | --benchmark | --idle-check]\n"
+                     <<"1-6 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
+            return arg=="--help"?0:2;
+        }
+    }
+    require(SDL_Init(SDL_INIT_VIDEO));
+    Display display("Amber8",W,H,scale,full,sync && !testing && !bench);
+    App app{display};
+    app.title();
+    app.render();
+    app.flush();
+    if (testing) test(app);
+    else if (bench) benchmark(app);
+    else if (idle) idleCheck(app);
+    else while (!app.quit) {
+        SDL_Event e;
+        require(SDL_WaitEvent(&e));
+        do { app.event(e); } while (!app.quit && SDL_PollEvent(&e));
+        if (!app.quit) app.flush();
+    }
+    return 0;
+}
+}
+int main(int argc,char** argv) {
+    int result=1;
+    try { result=run(argc,argv); }
+    catch (const std::exception& e) { std::cerr<<"Amber8: "<<e.what()<<"\n"; }
+    SDL_Quit();
+    return result;
+}

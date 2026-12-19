@@ -1,5 +1,5 @@
 #pragma once
-#include "../examples/art.hpp"
+#include "art.hpp"
 
 namespace art {
 using namespace amber8;
