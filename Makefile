@@ -58,7 +58,7 @@ build/widgets: benchmarks/text.cpp $(headers)
 	$(CXX) $(flags) -DRECEIVER $< -o $@
 
 EMXX ?= em++
-webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected -sEXPORTED_RUNTIME_METHODS=HEAPU32 --no-entry
+webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
 .PHONY: web test-web test-browser
 build/show.js: web/show.cpp $(headers)
 	@mkdir -p build

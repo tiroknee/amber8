@@ -15,6 +15,23 @@ Radio radio;
 int active = -1;
 Menu<6> list{std::array<Item,6>{{{"VOLUME"},{"SQUELCH"},{"BALANCE"},{"GAIN"},{"FILTER"},{"OUTPUT"}}}};
 int levels[] = {72,38,50,88,64,22};
+char sample[25] = "Amber8 / Radio 145.5 MHz";
+int zoom = 4;
+bool edited = false;
+
+void specimen() {
+    Theme t = receiver.themes[receiver.palette];
+    canvas.clear(t.paper);
+    canvas.text(sample, 24, 20, zoom, t.accent);
+    canvas.rect(24, 69, 592, 2, t.track);
+    canvas.text("ABCDEFGHIJKLMNOPQRSTUVWXYZ",24,92,3,t.text,1,false,2);
+    canvas.text("abcdefghijklmnopqrstuvwxyz",24,135,3,t.text,1,false,2);
+    canvas.text("0123456789",24,182,3,t.text,1,false,2);
+    canvas.text("0O 1Il 5S 8B",320,182,3,t.accent);
+    canvas.rect(24,222,592,2,t.track);
+    canvas.text(R"SYM(!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~)SYM",24,246,3,t.text);
+    canvas.text("The quick brown fox jumps over the lazy dog.",24,310,2,t.muted);
+}
 
 void widgets() {
     Theme t = receiver.themes[receiver.palette];
@@ -31,6 +48,12 @@ void widgets() {
 }
 }
 
+extern "C" void setSample(const char* value) {
+    std::size_t n = std::min(std::string_view(value).size(), sizeof(sample)-1);
+    std::copy_n(value, n, sample);
+    sample[n] = 0;
+    edited = true;
+}
 extern "C" int palette() { return receiver.palette; }
 extern "C" int selected() { return int(receiver.menu.selected()); }
 // Scenes 0..2 are interactive examples. The test-only build adds two pinned scenes.
@@ -64,6 +87,11 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
     } else if (scene == 2) {
         if (!changed) return nullptr;
         radio.draw(canvas);
+    } else if (scene == 5) {
+        if (key >= 1 && key <= 4 && zoom != key) { zoom = key; changed = true; }
+        if (!changed && !edited) return nullptr;
+        edited = false;
+        specimen();
 #ifdef ORACLE
     } else if (scene == 3 || scene == 4) {
         static runtime::Controller app(8);

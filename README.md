@@ -6,7 +6,7 @@ A header-only C++17 software renderer for Raspberry Pi applications. The frozen 
 
 Run `make web` with Emscripten 4.0.15 on PATH and Python 3. The resulting build/index.html embeds the C++17 WASM renderer and license. It needs no network or external assets. Open in a local browser or serve the build directory on loopback with `python3 -m http.server 3000 --bind 127.0.0.1 --directory build`.
 
-Choose Receiver, Widgets or Bitmap text. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the first two scenes. The text fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
+Choose Receiver, Widgets, Reference or Bitmap text. Open #font to type a custom 24-character sample and change its scale from 1× to 4×. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the receiver, widgets and font specimen. The Reference fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
 
 The footer counts successful WASM draws and requestAnimationFrame canvas writes separately. Multiple inputs can share one canvas write. Idle pages schedule no continuous loop. Last render time covers the WASM call only. Browser timer precision varies. Neither counter measures monitor refreshes or Pi throughput.
 
@@ -41,7 +41,7 @@ Tests compare all four 640×26 Phosphor command strips on identical backgrounds,
 
 ## Standalone core
 
-Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text uses the original uppercase 5×7 font. Unknown characters advance without drawing. Scale and spacing are unsigned, spacing is in unscaled columns.
+Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Unicode is unsupported. Unknown characters advance without drawing. Scale and spacing are unsigned, spacing is in unscaled columns.
 
 ```cpp
 #include <amber8/canvas.hpp>

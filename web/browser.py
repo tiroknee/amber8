@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     page.keyboard.press("Space")
     page.wait_for_function("!pending")
     assert page.evaluate("ctx.getImageData(220,105,1,1).data[0]") == 25
-    page.get_by_text("Bitmap text", exact=True).click()
+    page.get_by_text("Reference", exact=True).click()
     assert color() == [2,12,9,255]
     rgb = base64.b64encode(Path("baseline/text.ppm").read_bytes()[-640*360*3:]).decode()
     assert page.evaluate("""encoded => {
@@ -44,6 +44,15 @@ with sync_playwright() as pw:
         page.locator("#save").click()
     assert download.value.path().read_bytes().startswith(b"\x89PNG")
     page.set_viewport_size({"width":375,"height":800})
+    page.get_by_text("Bitmap text", exact=True).click()
+    assert color() == [8,19,35,255]
+    page.locator("#sample").fill("aAzZ 1Il 0O !@#$%^&*")
+    page.locator("#size").press("Home")
+    page.wait_for_function("!pending")
+    assert page.locator("#factor").inner_text() == "1×"
+    assert page.evaluate("ctx.getImageData(25,22,1,1).data[0]") == 104
+    page.locator("#size").press("End")
+    assert page.locator("#factor").inner_text() == "4×"
     page.get_by_text("Receiver", exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     box = page.locator("canvas").bounding_box()

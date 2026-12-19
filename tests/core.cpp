@@ -23,6 +23,22 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 int main() {
     using namespace amber8;
+    CHECK(font::chars.size() == 95);
+    for (int ch = 32; ch <= 126; ++ch) {
+        auto index = font::chars.find(char(ch));
+        CHECK(index != std::string_view::npos);
+        auto bits = font::glyph[index];
+        CHECK((bits == 0) == (ch == ' '));
+        CHECK(!(bits & 0xffe0e0e0e0e0e0e0ULL));
+        for (std::size_t i = 0; i < index; ++i) CHECK(font::glyph[i] != bits);
+        for (int scale = 1; scale <= 4; ++scale) {
+            Canvas tile(6*scale, 8*scale);
+            tile.text(font::chars.substr(index,1),0,0,scale);
+            auto end = tile.data()+tile.width()*tile.height();
+            auto count = std::count(tile.data(),end,ink);
+            CHECK(count == __builtin_popcountll(bits)*scale*scale);
+        }
+    }
     Canvas canvas;
     lake::Frame oracle;
     for (double a : {-.1, 0., .35, .5, .99, 1., 2.}) {
@@ -31,7 +47,7 @@ int main() {
         canvas.pixel(639, 0, ink, a);
         oracle.box(639, 0, 1, 1, a);
         for (int z : {1, 2, 4}) {
-            std::string label = std::string(font::chars) + "?A";
+            std::string label = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:>-. /%()+A";
             canvas.text(label, 320, z*30, z, ink, a, true, 0);
             oracle.text(label, 320, z*30, z, a, true, ink, 0);
             CHECK(std::equal(oracle.pixels.begin(), oracle.pixels.end(), canvas.data()));

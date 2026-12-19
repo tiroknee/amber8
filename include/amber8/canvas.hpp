@@ -65,10 +65,11 @@ public:
             auto index = font::chars.find(ch);
             if (index != std::string_view::npos) {
                 auto bits = font::glyph[index];
+                int drop = std::string_view("gjpqy,;").find(ch) != std::string_view::npos;
                 for (int r = 0; r < 7; ++r)
                     for (int b = 0; b < 5; ++b)
                         if ((bits >> ((6-r)*8+4-b)) & 1)
-                            fill(pen+b*scale, Wide(y)+r*scale, scale, scale, c, opacity);
+                            fill(pen+b*scale, Wide(y)+(r+drop)*scale, scale, scale, c, opacity);
             }
             pen += step;
         }

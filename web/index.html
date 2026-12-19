@@ -41,11 +41,17 @@ footer{justify-content:space-between;border-top:1px solid #c9c9bf;padding-top:18
 #save{margin-left:auto;font-weight:400;border:0;color:#333}
 [disabled]{opacity:.48;cursor:default}
 @media(max-width:830px){section{grid-template-columns:1fr;gap:5px}main{padding:0 16px 24px}.themes{flex-direction:row;flex-wrap:wrap}.themes button{padding:8px;gap:5px}.device{padding:12px}nav{gap:14px;flex-wrap:wrap}.tag,footer,.metrics,output{font-size:10px}#save{margin:0}}
+
+[hidden]{display:none!important}
+#type{display:grid;gap:10px}
+#sample{font:14px monospace;background:white;color:#20231f;width:100%;border:1px solid #aaa;border-radius:6px;padding:10px}
+#size{accent-color:#252c24;width:100%}
+nav{flex-wrap:wrap}
 </style>
 <main>
 <header><strong><svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><path fill="#ea9126" fill-rule="evenodd" d="M1 0H7V1H8V3H7V5H8V7H7V8H1V7H0V5H1V3H0V1H1ZM2 1V3H6V1ZM2 5V7H6V5Z"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Bitmap text</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
 <div class="device"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div>
@@ -58,7 +64,12 @@ footer{justify-content:space-between;border-top:1px solid #c9c9bf;padding-top:18
 <button><i style="background:#ffb43e"></i>Amber</button>
 <button><i style="background:#68dcff"></i>Ice</button>
 </div>
-<hr><small>Controls</small>
+<hr><div id="type" hidden>
+<label for="sample"><small>Try your own text</small></label>
+<input maxlength="24" id="sample" spellcheck="false" value="Amber8 / Radio 145.5 MHz">
+<label for="size"><small>Sample size · <span id="factor">4×</span></small></label>
+<input type="range" id="size" min="1" max="4" value="4">
+</div><small id="controls">Controls</small>
 <div class="keys"><button aria-label="Previous">←</button><button aria-label="Next">→</button><button>Enter</button><button>Space</button></div>
 <p id="hint"></p>
 </aside>
@@ -72,15 +83,15 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.'];
-let scene=0, renders=0, frames=0, pending=false, engine, point;
+'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Type up to 24 characters in the sample.'];
+let scene=location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
 function inspect(){
  if(!point) return;
  const [x,y]=point,i=(640*y+x)*4;
  $('#pixel').textContent=x+', '+y+'   #'+[...image.data.slice(i,i+3)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
 function update(k=-1,t=-1){
- const start=performance.now(),p=engine._step(scene,k,t),ms=performance.now()-start;
+ const start=performance.now(),p=engine._step(scene===3?5:scene,k,t),ms=performance.now()-start;
  if(!p)return;
  renders++;
  const pixels=engine.HEAPU32,base=p>>>2;
@@ -88,6 +99,8 @@ function update(k=-1,t=-1){
    const v=pixels[base+i],o=i*4;
    image.data[o]=v>>>16;image.data[o+1]=(v>>>8)&255;image.data[o+2]=v&255;image.data[o+3]=255;
  }
+ $('#type').hidden=scene!==3;
+ $('#controls').hidden=$('.keys').hidden=scene===3;
  scenes.forEach((b,i)=>b.setAttribute('aria-pressed',i===scene));
  themes.forEach((b,i)=>{b.disabled=scene===2;b.setAttribute('aria-pressed',i===(scene===2?0:engine._palette()))});
  keys.forEach(b=>b.disabled=scene===2);
@@ -110,7 +123,15 @@ function position(e){
 }
 Amber8().then(m=>{
  engine=m;
- scenes.forEach((b,i)=>b.onclick=()=>{scene=i;update();focusScreen()});
+ $('#sample').oninput=e=>{
+   const value=e.target.value.replace(/[^ -~]/g,'?');
+   e.target.value=value;
+   engine.ccall('setSample',null,['string'],[value]);update();
+ };
+ $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
+ window.onhashchange=()=>{if(location.hash==='#font' && scene!==3){scene=3;update()}};
+
+ scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===3?'#font':'#');update();focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
  canvas.onpointermove=e=>{point=position(e);inspect()};
@@ -123,6 +144,7 @@ Amber8().then(m=>{
    if(i>=0){update(6);while(i-->0)update(1);update(8)}
  };
  canvas.onkeydown=e=>{
+   if(scene===3)return;
    if(e.key==='Escape'){canvas.blur();return}
    const k=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','','','Home','End','Enter',' '].indexOf(e.key);
    if(k>=0){e.preventDefault();update(k)}
