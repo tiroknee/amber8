@@ -120,6 +120,9 @@ int main(int argc, char** argv) try {
     }
     rusage usage{};
     check(getrusage(RUSAGE_SELF, &usage)==0, "memory");
+#ifdef __APPLE__
+    usage.ru_maxrss /= 1024; // Darwin reports bytes.
+#endif
     cout << "\n  },\n  \"process_peak_rss_kib\": " << usage.ru_maxrss << "\n}\n";
 } catch (const exception& e) {
     cerr << e.what() << '\n';

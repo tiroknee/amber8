@@ -46,6 +46,9 @@ int main() {
     std::sort(times.begin(), times.end());
     rusage usage{};
     if (getrusage(RUSAGE_SELF, &usage)) return 1;
+#ifdef __APPLE__
+    usage.ru_maxrss /= 1024; // Darwin reports bytes.
+#endif
     std::cout << "{\"median_us\":" << (times[149]+times[150])/2
               << ",\"p95_us\":" << times[284] << ",\"uncapped_render_fps\":" << 300e6/total
               << ",\"process_peak_rss_kib\":" << usage.ru_maxrss << "}\n";

@@ -5,7 +5,7 @@ verify:
 
 build/run: main.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) -std=c++17 -Ireference/core main.cpp -o $@
+	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core main.cpp -o $@
 
 test: build/bitmap build/menu build/receiver verify build/run build/frame build/core
 	@./build/core
@@ -94,6 +94,13 @@ build/bitmap: tests/bitmap.cpp examples/radio/rnet_bitmap.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) $< -o $@
 
+ifeq ($(shell uname),Darwin)
+ifeq ($(shell command -v pkg-config),)
+sdlprefix := $(shell brew --prefix sdl3)
+SDL_CFLAGS ?= -I$(sdlprefix)/include
+SDL_LIBS ?= -L$(sdlprefix)/lib -lSDL3
+endif
+endif
 SDL_CFLAGS ?= $(shell pkg-config --cflags sdl3)
 SDL_LIBS ?= $(shell pkg-config --libs sdl3)
 .PHONY: sdl3 showroom test-sdl benchmark-sdl
