@@ -75,7 +75,7 @@ section.symbols{display:block}
 @media(max-width:750px){#studio{grid-template-columns:1fr}#pad{max-width:320px;margin:auto}#ramp button{width:32px}}
 </style>
 <main>
-<header><strong><svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><path fill="#ea9126" fill-rule="evenodd" d="M1 0H7V1H8V3H7V5H8V7H7V8H1V7H0V5H1V3H0V1H1ZM2 1V3H6V1ZM2 5V7H6V5Z"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
+<header><strong><svg width="25" height="35" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea9126" d="GLYPH_EIGHT"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
 <nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button id="save">↓ Save PNG</button></nav>
 <section>
@@ -124,7 +124,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.'];
+'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];

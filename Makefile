@@ -77,8 +77,13 @@ test-web: verify build/native build/show.js build/oracle.js backends/wasm/parity
 	TZ=UTC node backends/wasm/parity.cjs
 
 web: build/index.html
-build/index.html: build/show.js backends/wasm/index.html backends/wasm/symbols.json include/amber8/LICENSE
-	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("backends/wasm/index.html").read_text().replace("/*CATALOG*/",P("backends/wasm/symbols.json").read_text()).replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->"))'
+build/logo.path: tools/logo.cpp include/amber8/font.hpp
+	@mkdir -p build
+	$(CXX) $(flags) $< -o build/logo
+	./build/logo > $@
+
+build/index.html: build/show.js build/logo.path backends/wasm/index.html backends/wasm/symbols.json include/amber8/LICENSE
+	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("backends/wasm/index.html").read_text().replace("GLYPH_EIGHT", P("build/logo.path").read_text()).replace("/*CATALOG*/",P("backends/wasm/symbols.json").read_text()).replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->"))'
 
 test-browser: web
 	python3 backends/wasm/browser.py

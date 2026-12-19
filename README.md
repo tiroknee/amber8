@@ -124,7 +124,7 @@ Tests compare all four 640×26 Phosphor command strips on identical backgrounds,
 
 ## Standalone core
 
-Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Extended UTF-8 support is described above. Scale and spacing are unsigned, spacing is in unscaled columns.
+Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Amber8 Font is the built-in 5×7 bitmap typeface derived from Phosphor. Its digit 8 also supplies the showroom mark. It supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Extended UTF-8 support is described above. Scale and spacing are unsigned, spacing is in unscaled columns.
 
 ```cpp
 #include <amber8/canvas.hpp>
@@ -178,3 +178,13 @@ All captures use 640×360, seed 8, UTC noon on January 1, 2025, frozen interacti
 baseline/cloud.json records one x86-64 Linux cloud run with GCC 14.2 and -O2. Each scene gets 30 warmups and 300 steady-clock samples. The median averages the middle pair. p95 uses nearest rank. Uncapped render FPS divides sample count by total timed seconds. Timing includes invalidation where applicable and excludes setup, file output and presentation. Linux getrusage reports whole-process high-water RSS in KiB including idle checks and fixtures. Shared host load can affect timing. Pixel comparisons are strict and floating-point differences on other targets need investigation.
 
 Phase 0 skipped upstream suites (unchanged source), WASM, SDL3, browser, ARM emulation and physical Pi Zero 2 W. No displayed FPS or hardware performance is inferred. See [roadmap](ROADMAP.md).
+
+### Isolate the cost of redundant redraws
+
+With SDL3 development files installed, run the following from the repository root.
+
+    mkdir -p build
+    c++ -std=c++17 -O2 -Iinclude -Ibackends benchmarks/redraw.cpp $(pkg-config --cflags --libs sdl3) -o build/redraw
+    SDL_RENDER_DRIVER=software SDL_FRAMEBUFFER_ACCELERATION=0 ./build/redraw
+
+The receiver stays visually identical. Each three-second trial schedules 180 checks and forces a redraw at 60, 0 or 1 Hz. Compare process CPU as a percentage of one core. The actual presentation count indicates how many frames were submitted. The normal interactive host blocks on events and can spend less CPU at idle. This experiment excludes compositor and GPU costs and does not measure power or panel refresh.
