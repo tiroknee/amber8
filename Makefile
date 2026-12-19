@@ -71,7 +71,7 @@ build/oracle.js: examples/showroom/show.cpp examples/showroom/show.hpp examples/
 
 build/native: examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
-	$(CXX) $(flags) -DORACLE -Ireference/core $< -o $@
+	$(CXX) $(flags) -ffp-contract=off -DORACLE -Ireference/core $< -o $@
 
 test-web: verify build/native build/show.js build/oracle.js backends/wasm/parity.cjs
 	TZ=UTC node backends/wasm/parity.cjs
@@ -115,3 +115,28 @@ test-sdl: sdl3
 benchmark-sdl: sdl3
 	@./build/showroom --benchmark > build/sdl.json
 	@cat build/sdl.json
+
+compare = benchmarks/compare
+compare_src = $(compare)/run.cpp $(compare)/scene.hpp $(compare)/renderer.hpp $(headers)
+compare_flags = -O2 -std=c++17 -Iinclude -pthread $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-Wl$(comma)--gc-sections)
+comma := ,
+build/lv.a: $(compare)/lvgl.sh
+	@mkdir -p build
+	sh $<
+build/cmp-amber build/cmp-spans: $(compare_src)
+	@mkdir -p build
+	$(CXX) $(compare_flags) $(if $(filter build/cmp-amber,$@),-DNATIVE_TEXT) $< -o $@
+build/cmp-sdl: $(compare_src)
+	@mkdir -p build
+	$(CXX) $(compare_flags) -DRAW_SDL $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
+build/cmp-lvgl: $(compare_src) build/lv.a
+	$(CXX) $(compare_flags) -DLV_SW -DLV_CONF_SKIP -DLV_COLOR_DEPTH=32 -Ibuild/lvgl-9.2.2 $< build/lv.a -o $@
+
+ENGINES ?= amber spans sdl lvgl
+.PHONY: benchmark-compare benchmark-pi report
+benchmark-compare: $(addprefix build/cmp-,$(ENGINES))
+	python3 $(compare)/measure.py $(ENGINES)
+report:
+	python3 $(compare)/report.py
+benchmark-pi:
+	sh $(compare)/pi.sh
