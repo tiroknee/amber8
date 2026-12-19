@@ -5,7 +5,7 @@ case "$PI" in -*|*[!a-zA-Z0-9_.@-]*) exit 2;; esac
 remote() {
     ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 "$PI" "$@"
 }
-remote 'set -e
+probe=$(remote 'set -e
 cat /proc/device-tree/model; echo
 uname -smr; cat /etc/os-release; free -h; df -h "$HOME"
 for tool in make c++ cc python3 strip tar; do command -v "$tool"; done
@@ -16,13 +16,15 @@ for f in /sys/class/drm/*/status /sys/class/drm/*/modes; do
 done
 command -v kmsprint >/dev/null && kmsprint || :
 command -v vcgencmd >/dev/null && vcgencmd get_throttled || :
-grep -aq "Raspberry Pi" /proc/device-tree/model'
+grep -aq "Raspberry Pi" /proc/device-tree/model') || { printf '%s\n' "$probe"; exit 1; }
+printf '%s\n' "$probe"
 if test "${PROBE_ONLY:-0}" = 1; then exit; fi
 git diff --quiet HEAD -- || { echo "Commit tracked changes before deployment"; exit 1; }
 revision=$(git rev-parse HEAD)
 dir=$(remote 'umask 077; mktemp -d amber8.XXXXXXXX')
 echo "$dir" | grep -Ex 'amber8\.[a-zA-Z0-9]{8}' >/dev/null
 mkdir -p "build/$dir"
+printf '%s\n' "$probe" > "build/$dir/probe.txt"
 git archive "$revision" > "build/$dir/source.tar"
 remote "cd $dir && tar xf -" < "build/$dir/source.tar"
 duration=${DURATION:-30}

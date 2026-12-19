@@ -1,4 +1,4 @@
-# Amber8 · Phase 4
+# Amber8 · Phase 5 in progress
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
 
@@ -188,3 +188,9 @@ With SDL3 development files installed, run the following from the repository roo
     SDL_RENDER_DRIVER=software SDL_FRAMEBUFFER_ACCELERATION=0 ./build/redraw
 
 The receiver stays visually identical. Each three-second trial schedules 180 checks and forces a redraw at 60, 0 or 1 Hz. Compare process CPU as a percentage of one core. The actual presentation count indicates how many frames were submitted. The normal interactive host blocks on events and can spend less CPU at idle. This experiment excludes compositor and GPU costs and does not measure power or panel refresh.
+
+## Phase 5
+
+See the [RNET comparison and Pi workflow](benchmarks/compare/README.md).
+Run `make benchmark-compare && make report` for the headless comparison.
+Results stay in build/compare. Physical Pi and display validation remain open.
