@@ -1,0 +1,10 @@
+{
+  "reference": "a2bdb4f3d55b8a9222dbb458101089c68367af37", "arch": "x86_64", "mode": "headless", "displayed_fps": null,
+  "size": [640,360], "warmup": 30, "samples": 300, "idle_polls": 1000, "idle_updates": 0,
+  "workloads": {
+    "text": {"median_us": 88.7485, "p95_us": 119.871, "uncapped_render_fps": 10700},
+    "menu": {"median_us": 11018.8, "p95_us": 12010.7, "uncapped_render_fps": 89.6847},
+    "redraw": {"median_us": 10281.4, "p95_us": 11663.9, "uncapped_render_fps": 95.4679}
+  },
+  "process_peak_rss_kib": 7276
+}
