@@ -26,6 +26,8 @@ int main() {
     using namespace amber8;
     constexpr auto colors=ramp(0xffb43e);
     static_assert(colors[0]==0 && colors[7]==0xffb43e);
+    constexpr Sprite<4,1,2> four{{0xe4}};
+    static_assert(four.shade(0)==0 && four.shade(1)==2 && four.shade(2)==5 && four.shade(3)==7);
     constexpr Sprite<4,2,3,true> eight{{0x88,0xc6,0xfa,0xfd}};
     static_assert(eight.at(0,0)==0 && eight.at(1,0)==-1 && eight.at(2,0)==2);
     static_assert(eight.at(1,1)==5 && eight.at(3,1)==7 && eight.at(4,1)==-1);
@@ -35,8 +37,8 @@ int main() {
     eight.draw(spriteTest,0,0,colors,2);
     CHECK(spriteTest.data()[0]==0 && spriteTest.data()[2]==0x123456);
     CHECK(spriteTest.data()[31]==colors[7]);
-    eight.draw(spriteTest,-2,0,colors);
-    CHECK(spriteTest.data()[0]==colors[2] && spriteTest.data()[1]==colors[3]);
+    four.draw(spriteTest,-1,0,colors);
+    CHECK(spriteTest.data()[0]==colors[2] && spriteTest.data()[2]==colors[7]);
     constexpr Sprite<3,2,1> mono{{0x2a}};
     CHECK(mono.at(0,1)==1 && mono.at(1,1)==0);
     CHECK(font::chars.size() == 95);

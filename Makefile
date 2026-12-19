@@ -7,8 +7,9 @@ build/run: main.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 -Ireference/core main.cpp -o $@
 
-test: build/menu build/receiver verify build/run build/frame build/core
+test: build/bitmap build/menu build/receiver verify build/run build/frame build/core
 	@./build/core
+	@./build/bitmap
 	@./build/menu
 	@./build/receiver Right Right Return > build/amber.ppm
 	@./build/frame > build/amber8.ppm
@@ -81,5 +82,9 @@ build/index.html: build/show.js web/index.html web/symbols.json include/amber8/L
 
 test-browser: web
 	python3 web/browser.py
-	@for bits in 1 3; do $(CXX) $(flags) -Ibuild -DEXPORT_BITS=$$bits tests/export.cpp -o build/check-export && ./build/check-export || exit 1; done
-	@echo "Packed sprite exports verified at both depths"
+	@for bits in 1 2 3; do $(CXX) $(flags) -Ibuild -DEXPORT_BITS=$$bits tests/export.cpp -o build/check-export && ./build/check-export || exit 1; done
+	@echo "Packed sprite exports verified at all three depths"
+
+build/bitmap: tests/bitmap.cpp examples/rnet_bitmap.hpp $(headers)
+	@mkdir -p build
+	$(CXX) $(flags) $< -o $@

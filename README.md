@@ -3,8 +3,9 @@
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
 
 ## Indexed pixel art
+See [MeshCore sizing and RNET bitmap v1](MESHCORE.md) for the proposed on-air format and its offline tests.
 
-Open #art for a portable radio, mountain lake and icons rendered at two depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the export depth to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
+Open #art for a portable radio, mountain lake and icons rendered at three depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the export depth to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
 
 ```cpp
 #include "sprite.hpp" // downloaded header defining mySprite
@@ -18,9 +19,9 @@ void paintSprite(amber8::Canvas& canvas) {
 
 The library header is amber8/sprite.hpp. Sprite<W,H,Bits,Masked> holds a fixed array of packed indices. Pixel i = y*W+x begins at bit i*Bits, least significant bit first. Rows have no padding. A mask, if present, starts at the next whole byte after the color plane and uses one bit per pixel in the same order. One means opaque. Index zero is true black. at(x,y) returns -1 for a transparent or out-of-bounds pixel.
 
-- One bit uses shades 0 and 7. Three bits use all eight.
+- One bit uses shades 0 and 7. Two bits map RNET values 0–3 to 0, 2, 5 and 7. Three bits use all eight.
 - The ramp rounds each RGB channel times the index divided by seven to the nearest integer. The theme accent supplies the full color. Precompute once per theme change. Text and the existing 32-bit framebuffer are unchanged.
-- A masked 16×16 sprite occupies 64 or 128 bytes at the two depths. An unmasked 640×360 three-bit image takes 86,400 bytes.
+- A masked 16×16 sprite occupies 64, 96 or 128 bytes at the three depths. An unmasked 640×360 three-bit image takes 86,400 bytes.
 - Run python3 tools/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all three themes.
 
 ## Extended character set

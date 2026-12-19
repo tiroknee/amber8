@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     page.wait_for_function("!pending")
     page.screenshot(path="build/art.png",full_page=True)
     assert page.evaluate("engine._swatch(7)") == 0xffb43e
-    for x, shades in [(96,2),(352,8)]:
+    for x, shades in [(16,2),(224,4),(432,8)]:
         assert page.evaluate("""x=>new Set(Array.from({length:8},(_,i)=>
             ctx.getImageData(x+i*24,40,1,1).data[0])).size""",x)==shades
     page.locator('#clear').click()
@@ -90,11 +90,11 @@ with sync_playwright() as pw:
     page.locator('#ramp button').nth(7).click()
     page.locator('#pad').click(position={'x':30,'y':10})
     page.wait_for_function("!pending")
-    assert page.evaluate('ctx.getImageData(499,298,1,1).data[0]')==255
+    assert page.evaluate('ctx.getImageData(579,298,1,1).data[0]')==255
     page.locator('#undo').click()
     assert page.evaluate('sprite[1]')==-1
     page.locator('#restore').click()
-    for bits in (1,3):
+    for bits in (1,2,3):
         page.locator('#depth').select_option(str(bits))
         with page.expect_download() as file:
             page.locator('#export').click()

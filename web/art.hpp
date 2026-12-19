@@ -30,7 +30,8 @@ inline void draw(Canvas& c,Color accent) {
     using namespace artwork;
     auto colors=ramp(accent);
     c.clear(colors[0]);
-    column(c,96,colors,"1 BIT / 2",radio1,lake1,smile1,folder1,heart1);
-    column(c,352,colors,"3 BIT / 8",radio3,lake3,smile3,folder3,heart3);
+    column(c,16,colors,"1 BIT / 2",radio1,lake1,smile1,folder1,heart1);
+    column(c,224,colors,"2 BIT / 4",radio2,lake2,smile2,folder2,heart2);
+    column(c,432,colors,"3 BIT / 8",radio3,lake3,smile3,folder3,heart3);
 }
 }

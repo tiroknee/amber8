@@ -40,6 +40,6 @@ if __name__ == '__main__':
     print('one_byte_id',*budget(1,a),sep=',')
     print('catalog_id',*budget(2,a),sep=',')
     for side in (12,16,20,24,32,48,64):
-        for bits,mask in [(1,0),(1,1),(3,0),(3,1)]:
+        for bits,mask in [(1,0),(1,1),(2,0),(2,1),(3,0),(3,1)]:
             size=ceil(side*side*bits/8)+mask*ceil(side*side/8)
             print(f'{side}x{side}_{bits}b'+('_mask' if mask else ''),*budget(size,a),sep=',')
