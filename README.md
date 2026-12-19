@@ -1,6 +1,20 @@
-# Amber8 · Phase 2
+# Amber8 · Phase 3
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
+
+## Interactive showroom
+
+Run `make web` with Emscripten 4.0.15 on PATH and Python 3. The resulting build/index.html embeds the C++17 WASM renderer and license. It needs no network or external assets. Open in a local browser or serve the build directory on loopback with `python3 -m http.server 3000 --bind 127.0.0.1 --directory build`.
+
+Choose Receiver, Widgets or Bitmap text. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the first two scenes. The text fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
+
+The footer counts successful WASM draws and requestAnimationFrame canvas writes separately. Multiple inputs can share one canvas write. Idle pages schedule no continuous loop. Last render time covers the WASM call only. Browser timer precision varies. Neither counter measures monitor refreshes or Pi throughput.
+
+## Cross-platform checks
+
+- `make test-web` uses GCC, em++, Node and UTC. The same event stream drives the native executable and the actual single-file showroom module. A second test-only module includes the pinned Phosphor controller for menu and lake checks. Tests compare every update decision and every emitted pixel on little-endian hosts, reporting the first mismatch. Text, menu and lake also match the frozen PPMs. Counts are written to build/parity.json.
+- `make test-browser` needs Chromium and Python Playwright. It injects the generated HTML into an offline page, checks canvas bytes, navigation, themes, inspection, narrow layout and PNG export, and saves build/showroom.png.
+- `make test` and `make benchmark` remain native-only. No browser dependencies enter the library. Keep generated web files out of Git.
 
 ## Receiver demo
 

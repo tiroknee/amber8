@@ -1,0 +1,54 @@
+"""Offline integration check using system Chromium and Python Playwright."""
+from pathlib import Path
+import shutil
+import base64
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width":1280,"height":850}, offline=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(5000)
+    page.set_content(Path("build/index.html").read_text())
+    page.wait_for_selector(".ready")
+    page.wait_for_function("frames === 1")
+    page.screenshot(path="build/showroom.png", full_page=True)
+    def color():
+        page.wait_for_function("!pending")
+        return page.evaluate("Array.from(ctx.getImageData(0,0,1,1).data)")
+    assert color() == [2,12,9,255]
+    page.keyboard.press("Home")
+    assert page.evaluate("renders") == 1
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    assert page.evaluate("engine._selected()") == 1
+    page.get_by_text("Amber", exact=True).click()
+    assert color() == [19,14,9,255]
+    page.get_by_text("Ice", exact=True).click()
+    assert color() == [8,19,35,255]
+    page.get_by_text("Widgets", exact=True).click()
+    page.keyboard.press("Space")
+    page.wait_for_function("!pending")
+    assert page.evaluate("ctx.getImageData(220,105,1,1).data[0]") == 25
+    page.get_by_text("Bitmap text", exact=True).click()
+    assert color() == [2,12,9,255]
+    rgb = base64.b64encode(Path("baseline/text.ppm").read_bytes()[-640*360*3:]).decode()
+    assert page.evaluate("""encoded => {
+        const data = ctx.getImageData(0,0,640,360).data, expected = atob(encoded);
+        return data.every((v,i) => i%4 === 3 ? v === 255 : v === expected.charCodeAt(i-(i>>2)));
+    }""", rgb)
+    page.locator("canvas").hover()
+    assert "#" in page.locator("#pixel").inner_text()
+    with page.expect_download() as download:
+        page.locator("#save").click()
+    assert download.value.path().read_bytes().startswith(b"\x89PNG")
+    page.set_viewport_size({"width":375,"height":800})
+    page.get_by_text("Receiver", exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    box = page.locator("canvas").bounding_box()
+    page.mouse.click(box["x"]+box["width"]*400/640,box["y"]+box["height"]*276/360)
+    assert color() == [2,12,9,255]
+    assert not errors, errors
+    browser.close()
+    print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

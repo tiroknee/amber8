@@ -56,3 +56,28 @@ demo: build/receiver
 build/widgets: benchmarks/text.cpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) -DRECEIVER $< -o $@
+
+EMXX ?= em++
+webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected -sEXPORTED_RUNTIME_METHODS=HEAPU32 --no-entry
+.PHONY: web test-web test-browser
+build/show.js: web/show.cpp $(headers)
+	@mkdir -p build
+	$(EMXX) $(webflags) $< -o $@
+
+build/oracle.js: web/show.cpp $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p build
+	$(EMXX) $(webflags) -DORACLE -Ireference/core $< -o $@
+
+build/native: web/show.cpp $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p build
+	$(CXX) $(flags) -DORACLE -Ireference/core $< -o $@
+
+test-web: verify build/native build/show.js build/oracle.js web/parity.cjs
+	TZ=UTC node web/parity.cjs
+
+web: build/index.html
+build/index.html: build/show.js web/index.html include/amber8/LICENSE
+	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("web/index.html").read_text().replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->"))'
+
+test-browser: web
+	python3 web/browser.py
