@@ -47,11 +47,26 @@ footer{justify-content:space-between;border-top:1px solid #c9c9bf;padding-top:18
 #sample{font:14px monospace;background:white;color:#20231f;width:100%;border:1px solid #aaa;border-radius:6px;padding:10px}
 #size{accent-color:#252c24;width:100%}
 nav{flex-wrap:wrap}
+
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px}
+#grid button{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:center}
+#grid canvas{width:100%;box-shadow:none;border-radius:0}
+#grid span{padding:9px 4px;font:12px Arial;overflow-wrap:anywhere;margin:auto;text-transform:capitalize}
+#grid button:hover{outline:2px solid #ed9428}
+#tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+#tools input,#tools select{font:15px Arial;padding:10px;border:1px solid #bbb;border-radius:6px;background:#fffefa;max-width:100%}
+#query{flex:1;min-width:155px}
+#copied{font:14px Arial;display:block;min-height:26px}
+section.symbols{display:block}
+.symbols aside{gap:6px}
+.symbols aside>small,.symbols hr,.symbols .device,.symbols .metrics{display:none}
+.symbols .themes{flex-direction:row;flex-wrap:wrap}
+.symbols .themes button{padding:7px 10px}
 </style>
 <main>
 <header><strong><svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><path fill="#ea9126" fill-rule="evenodd" d="M1 0H7V1H8V3H7V5H8V7H7V8H1V7H0V5H1V3H0V1H1ZM2 1V3H6V1ZM2 5V7H6V5Z"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
 <div class="device"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div>
@@ -66,7 +81,7 @@ nav{flex-wrap:wrap}
 </div>
 <hr><div id="type" hidden>
 <label for="sample"><small>Try your own text</small></label>
-<input maxlength="24" id="sample" spellcheck="false" value="Amber8 / Radio 145.5 MHz">
+<input maxlength="48" id="sample" spellcheck="false" value="Amber8 / Radio 145.5 MHz">
 <label for="size"><small>Sample size · <span id="factor">4×</span></small></label>
 <input type="range" id="size" min="1" max="4" value="4">
 </div><small id="controls">Controls</small>
@@ -74,6 +89,11 @@ nav{flex-wrap:wrap}
 <p id="hint"></p>
 </aside>
 </section>
+<div id="gallery" hidden>
+<div id="tools"><input id="query" type="search" placeholder="Search by name, character or U+ code" aria-label="Search symbols">
+<select id="group" aria-label="Category"><option value="">All categories</option></select><output id="count"></output></div>
+<output id="copied" aria-live="polite"></output>
+<div id="grid"></div><p id="empty" hidden>No matches. Try another keyword or category.</p></div>
 <footer><span id="stats"></span><span>AMBER8 / C++17 + WASM</span></footer>
 </main>
 <script>/*ENGINE*/</script>
@@ -83,15 +103,67 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Type up to 24 characters in the sample.'];
-let scene=location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
+'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.'];
+const catalog=/*CATALOG*/;
+const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
+const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
+for(const name of order)group.add(new Option(name,name));
+function filter(){
+ const search=query.value.trim().toLowerCase().replace(/[\uFE0E\uFE0F]/g,'');
+ let hits=0;
+ for(const b of grid.children){
+   b.hidden=(group.value && group.value!==b.dataset.group)||!b.dataset.search.includes(search);
+   if(!b.hidden)hits++;
+ }
+ $('#count').textContent=hits+' of '+catalog.length;
+ $('#empty').hidden=hits!==0;
+}
+async function copyGlyph(char,name){
+ const status=$('#copied');
+ try {
+   await navigator.clipboard.writeText(char);
+   status.textContent='Copied '+name;
+ }catch{
+   const field=document.createElement('input');
+   field.value=char;
+   field.readOnly=true;
+   status.replaceChildren('Copy manually ',field);
+   field.select();
+ }
+}
+function drawGallery(){
+ grid.replaceChildren();
+ for(const category of order){
+   catalog.forEach(([char,family,name],i)=>{
+     if(family!==category)return;
+     const b=document.createElement('button'),tile=document.createElement('canvas');
+     const code='U+'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
+     tile.width=32;tile.height=30;
+     tile.getContext('2d').drawImage(canvas,i%20*32,Math.floor(i/20)*30,32,30,0,0,32,30);
+     b.dataset.group=family;
+     b.dataset.search=[char,family,name,code].join(' ').toLowerCase();
+     b.title='Copy '+char+' · '+code+' · '+name;
+     b.setAttribute('aria-label','Copy '+name+' '+code);
+     const caption=document.createElement('span');
+     caption.textContent=name.replace(/^latin (small|capital) letter /,'').replace(' with ',' ');
+     if(family==='Latin')caption.textContent=char+' · '+code;
+     b.append(tile,caption);
+     b.onclick=()=>copyGlyph(char,name);
+     grid.append(b);
+   });
+ }
+ filter();
+}
+query.oninput=group.onchange=filter;
+
+let scene=location.hash==="#symbols"?4:location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
 function inspect(){
  if(!point) return;
  const [x,y]=point,i=(640*y+x)*4;
  $('#pixel').textContent=x+', '+y+'   #'+[...image.data.slice(i,i+3)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
 function update(k=-1,t=-1){
- const start=performance.now(),p=engine._step(scene===3?5:scene,k,t),ms=performance.now()-start;
+ const start=performance.now(),p=engine._step(scene>=3?scene+2:scene,k,t),ms=performance.now()-start;
  if(!p)return;
  renders++;
  const pixels=engine.HEAPU32,base=p>>>2;
@@ -100,7 +172,9 @@ function update(k=-1,t=-1){
    image.data[o]=v>>>16;image.data[o+1]=(v>>>8)&255;image.data[o+2]=v&255;image.data[o+3]=255;
  }
  $('#type').hidden=scene!==3;
- $('#controls').hidden=$('.keys').hidden=scene===3;
+ $('#controls').hidden=$('.keys').hidden=scene>=3;
+ gallery.hidden=scene!==4;
+ $('section').classList.toggle('symbols',scene===4);
  scenes.forEach((b,i)=>b.setAttribute('aria-pressed',i===scene));
  themes.forEach((b,i)=>{b.disabled=scene===2;b.setAttribute('aria-pressed',i===(scene===2?0:engine._palette()))});
  keys.forEach(b=>b.disabled=scene===2);
@@ -109,14 +183,14 @@ function update(k=-1,t=-1){
  if(!pending){
    pending=true;
    requestAnimationFrame(()=>{
-     pending=false;ctx.putImageData(image,0,0);frames++;inspect();
+     pending=false;ctx.putImageData(image,0,0);frames++;inspect();if(scene===4)drawGallery();
      $('#stats').textContent=renders+' renders  /  '+frames+' canvas frames  /  '+last.toFixed(3)+' ms last render';
    });
  }
  last=ms;
 }
 let last=0;
-function focusScreen(){canvas.focus({preventScroll:true})}
+function focusScreen(){if(scene===4)return;canvas.focus({preventScroll:true})}
 function position(e){
  const r=canvas.getBoundingClientRect();
  return [Math.min(639,Math.max(0,Math.floor(640*(e.clientX-r.left)/r.width))),Math.min(359,Math.max(0,Math.floor(360*(e.clientY-r.top)/r.height)))];
@@ -124,14 +198,14 @@ function position(e){
 Amber8().then(m=>{
  engine=m;
  $('#sample').oninput=e=>{
-   const value=e.target.value.replace(/[^ -~]/g,'?');
+   const value=Array.from(e.target.value.normalize('NFC')).slice(0,24).join('');
    e.target.value=value;
    engine.ccall('setSample',null,['string'],[value]);update();
  };
  $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
- window.onhashchange=()=>{if(location.hash==='#font' && scene!==3){scene=3;update()}};
+ window.onhashchange=()=>{scene=location.hash==='#symbols'?4:location.hash==='#font'?3:0;update()};
 
- scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===3?'#font':'#');update();focusScreen()});
+ scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===4?'#symbols':i===3?'#font':'#');update();focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
  canvas.onpointermove=e=>{point=position(e);inspect()};
@@ -144,7 +218,7 @@ Amber8().then(m=>{
    if(i>=0){update(6);while(i-->0)update(1);update(8)}
  };
  canvas.onkeydown=e=>{
-   if(scene===3)return;
+   if(scene>=3)return;
    if(e.key==='Escape'){canvas.blur();return}
    const k=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','','','Home','End','Enter',' '].indexOf(e.key);
    if(k>=0){e.preventDefault();update(k)}

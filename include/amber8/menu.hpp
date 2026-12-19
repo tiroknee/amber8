@@ -50,7 +50,7 @@ public:
 
     void row(Widgets ui, int x, int y, int gap = 12) const {
         for (std::size_t i = 0; i < N; ++i) {
-            int width = int(items_[i].title.size())*12 + 24;
+            int width = int(font::width(items_[i].title))*2 + 26;
             ui.button(x, y, width, items_[i].title, i == focus_, items_[i].enabled);
             x += width + gap;
         }

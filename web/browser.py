@@ -58,6 +58,22 @@ with sync_playwright() as pw:
     box = page.locator("canvas").bounding_box()
     page.mouse.click(box["x"]+box["width"]*400/640,box["y"]+box["height"]*276/360)
     assert color() == [2,12,9,255]
+    page.get_by_role("button",name="Symbols",exact=True).click()
+    page.wait_for_selector("#grid button")
+    assert page.locator("#grid button").count()==228
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#query").fill("copyright")
+    assert page.locator("#grid button:visible").count()==1
+    page.locator("#grid button:visible").click()
+    page.wait_for_selector("#copied input")
+    assert page.locator("#copied input").input_value()=="©"
+    page.locator("#query").fill("")
+    page.locator("#group").select_option("Faces")
+    assert page.locator("#grid button:visible").count()==17
+    page.get_by_text("Bitmap text",exact=True).click()
+    page.locator("#sample").fill("Café © 😀 ❤️")
+    page.wait_for_function("!pending")
+    assert page.evaluate("ctx.getImageData(24+4*45+4*4,20,1,1).data[0]")==137
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

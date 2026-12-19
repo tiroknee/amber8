@@ -1,12 +1,31 @@
-# Amber8 · Phase 3
+# Amber8 · Phase 3.5
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
+
+## Extended character set
+
+Open #symbols to browse 228 additional glyphs. Filter by category, name, pasted character or Unicode code point. Select a tile to copy the Unicode text. If clipboard access is unavailable, copy from the selected field. Paste into Bitmap text to try a mixed line. Save PNG exports the complete 640×360 atlas in the selected palette. Other apps use their own fonts for pasted text.
+
+The collection includes 17 faces, 15 reactions, 36 device and application icons, 36 terminal glyphs, 61 symbols and 63 accented or extended Latin letters. Use UTF-8 source files with C++17.
+
+```cpp
+screen.text(u8"📻 Café 21°C  © 2026", 12, 12, 2);
+screen.text(u8"┌───────┐", 12, 44, 2);
+screen.text(u8"│ RNET  │", 12, 60, 2);
+screen.text(u8"└───────┘", 12, 76, 2);
+```
+
+Measure in unscaled pixels with amber8::font::width(label) and height(label). Use fit(label, available) to trim at UTF-8 boundaries with default spacing. Glyphs align at the top. Allow 12 rows for mixed lines with faces, 8 for standard text and icons. Terminal blocks and lines use contiguous 6×8 cells. Glyphs inherit the text color and opacity.
+
+The decoder supports a fixed repertoire of individual code points and skips text and emoji presentation selectors. Unknown characters and malformed sequences use a question mark. Complex emoji sequences, skin tones, flag pairs and combining marks have no shaping support. Use precomposed letters in native code. The browser sample normalizes to NFC.
+
+Edit tools/symbols.py and run `python3 tools/symbols.py` to regenerate the checked-in C++ tables and search metadata. Rebuild and run native, WASM and browser checks after changes. The reference renderer and snapshots stay frozen.
 
 ## Interactive showroom
 
 Run `make web` with Emscripten 4.0.15 on PATH and Python 3. The resulting build/index.html embeds the C++17 WASM renderer and license. It needs no network or external assets. Open in a local browser or serve the build directory on loopback with `python3 -m http.server 3000 --bind 127.0.0.1 --directory build`.
 
-Choose Receiver, Widgets, Reference or Bitmap text. Open #font to type a custom 24-character sample and change its scale from 1× to 4×. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the receiver, widgets and font specimen. The Reference fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
+Choose Receiver, Widgets, Reference, Bitmap text or Symbols. Open #font to type a custom 24-character sample and change its scale from 1× to 4×. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the receiver, widgets and font specimen. The Reference fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
 
 The footer counts successful WASM draws and requestAnimationFrame canvas writes separately. Multiple inputs can share one canvas write. Idle pages schedule no continuous loop. Last render time covers the WASM call only. Browser timer precision varies. Neither counter measures monitor refreshes or Pi throughput.
 
@@ -41,7 +60,7 @@ Tests compare all four 640×26 Phosphor command strips on identical backgrounds,
 
 ## Standalone core
 
-Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Unicode is unsupported. Unknown characters advance without drawing. Scale and spacing are unsigned, spacing is in unscaled columns.
+Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Text supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Extended UTF-8 support is described above. Scale and spacing are unsigned, spacing is in unscaled columns.
 
 ```cpp
 #include <amber8/canvas.hpp>

@@ -2,6 +2,7 @@
 // Drawing adapted from Phosphor a2bdb4f, copyright 2026 tiroknee (MIT, see LICENSE).
 #include "color.hpp"
 #include "font.hpp"
+#include "utf8.hpp"
 #include <algorithm>
 #include <vector>
 
@@ -59,8 +60,23 @@ public:
         if (!scale || label.empty()) return;
         Wide step = (5 + Wide(spacing))*scale;
         Wide pen = x;
-        if (center) pen -= (Wide(label.size())*step - Wide(spacing)*scale)/2;
-        for (char ch : label) {
+        if (center) pen -= (font::width(label,spacing)*scale)/2;
+        while (!label.empty()) {
+            auto code = font::decode(label);
+            if (font::selector(code)) continue;
+            if (code >= 128) {
+                if (auto symbol = font::lookup(code)) {
+                    for (int r=0; r<symbol->height; ++r) {
+                        auto row=font::rows[symbol->offset+r];
+                        for (int b=0; b<symbol->width; ++b)
+                            if (row & (1 << (symbol->width-b-1)))
+                                fill(pen+b*scale, Wide(y)+r*scale, scale, scale, c, opacity);
+                    }
+                    pen += Wide(font::advance(symbol,spacing))*scale;
+                    continue;
+                }
+            }
+            char ch = code>=32 && code<=126 ? char(code) : '?';
             if (pen >= w_) break;
             auto index = font::chars.find(ch);
             if (index != std::string_view::npos) {

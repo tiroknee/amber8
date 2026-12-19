@@ -15,7 +15,7 @@ Radio radio;
 int active = -1;
 Menu<6> list{std::array<Item,6>{{{"VOLUME"},{"SQUELCH"},{"BALANCE"},{"GAIN"},{"FILTER"},{"OUTPUT"}}}};
 int levels[] = {72,38,50,88,64,22};
-char sample[25] = "Amber8 / Radio 145.5 MHz";
+char sample[193] = "Amber8 / Radio 145.5 MHz";
 int zoom = 4;
 bool edited = false;
 
@@ -101,6 +101,15 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         auto view = app.render(0,1735732800);
         return view.updated ? view.pixels : nullptr;
 #endif
+    } else if (scene == 6) {
+        if (!changed) return nullptr;
+        auto themeColor = receiver.themes[receiver.palette];
+        canvas.clear(themeColor.paper);
+        for (int i=0; i<int(std::size(font::symbols)); ++i) {
+            auto s = font::symbols[i];
+            int x = (i%20)*32+16-s.width, y = (i/20)*30+15-s.height;
+            canvas.text(font::catalog[i],x,y,2,themeColor.accent);
+        }
     } else return nullptr;
     return canvas.data();
 }

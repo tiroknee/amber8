@@ -24,6 +24,28 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 int main() {
     using namespace amber8;
     CHECK(font::chars.size() == 95);
+    CHECK(font::width("©A😀")==27);
+    CHECK(font::width("❤️")==8);
+    CHECK(font::width("┌─┐")==18);
+    CHECK(font::fit("é😀X",19)=="é😀");
+    CHECK(font::fit("é😀X",18)=="é");
+    CHECK(font::height("🙂")==12);
+    for (std::string_view invalid : {"\x80","\xe0\x80\x80","\xf0\x9f","\xed\xa0\x80","\xf4\x90\x80\x80"})
+        CHECK(font::decode(invalid)==0xfffd);
+    Canvas fallback(12,12), question(12,12);
+    fallback.text("🦄",0,0);
+    question.text("?",0,0);
+    CHECK(std::equal(fallback.data(),fallback.data()+144,question.data()));
+    for (std::size_t i=0; i<std::size(font::symbols); ++i) {
+        auto& s=font::symbols[i];
+        std::string_view utf=font::catalog[i];
+        CHECK(font::lookup(font::decode(utf))==&s && utf.empty());
+        Canvas tile(12,12);
+        tile.text(font::catalog[i],0,0);
+        int area=0;
+        for(int r=0;r<s.height;++r)area+=__builtin_popcount(font::rows[s.offset+r]);
+        CHECK(area>0 && std::count(tile.data(),tile.data()+144,ink)==area);
+    }
     for (int ch = 32; ch <= 126; ++ch) {
         auto index = font::chars.find(char(ch));
         CHECK(index != std::string_view::npos);
@@ -79,6 +101,7 @@ int main() {
         dirty.invalidate();
         CHECK(dirty.consume() && !dirty.consume());
         radio.draw(canvas);
+        canvas.text("Café © 📻 😀",0,0,2,ink,1,true);
         receiver.press(amber8::Key::right);
         receiver.press(amber8::Key::enter);
         CHECK(receiver.paint(canvas));

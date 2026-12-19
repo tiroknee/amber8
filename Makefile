@@ -76,8 +76,8 @@ test-web: verify build/native build/show.js build/oracle.js web/parity.cjs
 	TZ=UTC node web/parity.cjs
 
 web: build/index.html
-build/index.html: build/show.js web/index.html include/amber8/LICENSE
-	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("web/index.html").read_text().replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->"))'
+build/index.html: build/show.js web/index.html web/symbols.json include/amber8/LICENSE
+	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("web/index.html").read_text().replace("/*CATALOG*/",P("web/symbols.json").read_text()).replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->"))'
 
 test-browser: web
 	python3 web/browser.py

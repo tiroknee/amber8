@@ -24,7 +24,8 @@ struct Widgets {
         focused = focused && enabled;
         if (focused) canvas.rect(x, y, width, 26, theme.accent);
         auto color = focused ? theme.paper : enabled ? theme.text : theme.muted;
-        canvas.text(title.substr(0, width/12), x+width/2, y+6, 2, color,
+        auto visible = font::fit(title, width/2);
+        canvas.text(visible, x+width/2, y+13-font::height(visible), 2, color,
                     focused ? 1 : enabled ? .9 : .55, true);
     }
 
