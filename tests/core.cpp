@@ -1,3 +1,4 @@
+#include <amber8/sprite.hpp>
 #include "../examples/receiver.hpp"
 #include "../examples/rnet.hpp"
 #include <amber8/invalidation.hpp>
@@ -23,6 +24,23 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 int main() {
     using namespace amber8;
+    constexpr auto colors=ramp(0xffb43e);
+    static_assert(colors[0]==0 && colors[7]==0xffb43e);
+    constexpr Sprite<4,1,2> four{{0xe4}};
+    static_assert(four.shade(0)==0 && four.shade(1)==2 && four.shade(2)==5 && four.shade(3)==7);
+    constexpr Sprite<4,2,3,true> eight{{0x88,0xc6,0xfa,0xfd}};
+    static_assert(eight.at(0,0)==0 && eight.at(1,0)==-1 && eight.at(2,0)==2);
+    static_assert(eight.at(1,1)==5 && eight.at(3,1)==7 && eight.at(4,1)==-1);
+    static_assert(sizeof(Sprite<640,360,3>)==86400);
+    Canvas spriteTest(8,4);
+    spriteTest.clear(0x123456);
+    eight.draw(spriteTest,0,0,colors,2);
+    CHECK(spriteTest.data()[0]==0 && spriteTest.data()[2]==0x123456);
+    CHECK(spriteTest.data()[31]==colors[7]);
+    four.draw(spriteTest,-1,0,colors);
+    CHECK(spriteTest.data()[0]==colors[2] && spriteTest.data()[2]==colors[7]);
+    constexpr Sprite<3,2,1> mono{{0x2a}};
+    CHECK(mono.at(0,1)==1 && mono.at(1,1)==0);
     CHECK(font::chars.size() == 95);
     CHECK(font::width("©A😀")==27);
     CHECK(font::width("❤️")==8);
@@ -102,6 +120,7 @@ int main() {
         CHECK(dirty.consume() && !dirty.consume());
         radio.draw(canvas);
         canvas.text("Café © 📻 😀",0,0,2,ink,1,true);
+        eight.draw(canvas,8,10,colors,2);
         receiver.press(amber8::Key::right);
         receiver.press(amber8::Key::enter);
         CHECK(receiver.paint(canvas));

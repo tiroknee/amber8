@@ -58,17 +58,17 @@ build/widgets: benchmarks/text.cpp $(headers)
 	$(CXX) $(flags) -DRECEIVER $< -o $@
 
 EMXX ?= em++
-webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
+webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample,_setSprite,_swatch,_initialSprite -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
 .PHONY: web test-web test-browser
-build/show.js: web/show.cpp $(headers)
+build/show.js: web/show.cpp web/art.hpp examples/art.hpp $(headers)
 	@mkdir -p build
 	$(EMXX) $(webflags) $< -o $@
 
-build/oracle.js: web/show.cpp $(headers) $(wildcard reference/core/*.hpp)
+build/oracle.js: web/show.cpp web/art.hpp examples/art.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
 	$(EMXX) $(webflags) -DORACLE -Ireference/core $< -o $@
 
-build/native: web/show.cpp $(headers) $(wildcard reference/core/*.hpp)
+build/native: web/show.cpp web/art.hpp examples/art.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
 	$(CXX) $(flags) -DORACLE -Ireference/core $< -o $@
 
@@ -81,3 +81,5 @@ build/index.html: build/show.js web/index.html web/symbols.json include/amber8/L
 
 test-browser: web
 	python3 web/browser.py
+	@for bits in 1 2 3; do $(CXX) $(flags) -Ibuild -DEXPORT_BITS=$$bits tests/export.cpp -o build/check-export && ./build/check-export || exit 1; done
+	@echo "Packed sprite exports verified at all three depths"

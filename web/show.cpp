@@ -1,3 +1,4 @@
+#include "art.hpp"
 #include "../examples/receiver.hpp"
 #include "../examples/rnet.hpp"
 #ifndef __EMSCRIPTEN__
@@ -53,6 +54,12 @@ extern "C" void setSample(const char* value) {
     std::copy_n(value, n, sample);
     sample[n] = 0;
     edited = true;
+}
+extern "C" const unsigned char* initialSprite() { return artwork::star3.data.data(); }
+extern "C" unsigned swatch(int i) { return amber8::ramp(receiver.themes[receiver.palette].accent)[i&7]; }
+extern "C" void setSprite(const unsigned char* bytes) {
+    std::copy_n(bytes,art::custom.data.size(),art::custom.data.begin());
+    art::changed=true;
 }
 extern "C" int palette() { return receiver.palette; }
 extern "C" int selected() { return int(receiver.menu.selected()); }
@@ -110,6 +117,10 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
             int x = (i%20)*32+16-s.width, y = (i/20)*30+15-s.height;
             canvas.text(font::catalog[i],x,y,2,themeColor.accent);
         }
+    } else if (scene == 7) {
+        if (!changed && !art::changed) return nullptr;
+        art::draw(canvas,receiver.themes[receiver.palette].accent);
+        art::changed=false;
     } else return nullptr;
     return canvas.data();
 }

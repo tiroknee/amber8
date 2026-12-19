@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         const data = ctx.getImageData(0,0,640,360).data, expected = atob(encoded);
         return data.every((v,i) => i%4 === 3 ? v === 255 : v === expected.charCodeAt(i-(i>>2)));
     }""", rgb)
-    page.locator("canvas").hover()
+    page.locator(".device canvas").hover()
     assert "#" in page.locator("#pixel").inner_text()
     with page.expect_download() as download:
         page.locator("#save").click()
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     assert page.locator("#factor").inner_text() == "4×"
     page.get_by_text("Receiver", exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    box = page.locator("canvas").bounding_box()
+    box = page.locator(".device canvas").bounding_box()
     page.mouse.click(box["x"]+box["width"]*400/640,box["y"]+box["height"]*276/360)
     assert color() == [2,12,9,255]
     page.get_by_role("button",name="Symbols",exact=True).click()
@@ -74,6 +74,35 @@ with sync_playwright() as pw:
     page.locator("#sample").fill("Café © 😀 ❤️")
     page.wait_for_function("!pending")
     assert page.evaluate("ctx.getImageData(24+4*45+4*4,20,1,1).data[0]")==137
+    page.get_by_text('Pixel Art',exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width":1200,"height":1100})
+    page.get_by_text('Amber',exact=True).click()
+    page.wait_for_function("!pending")
+    page.screenshot(path="build/art.png",full_page=True)
+    assert page.evaluate("engine._swatch(7)") == 0xffb43e
+    for x, shades in [(16,2),(224,4),(432,8)]:
+        assert page.evaluate("""x=>new Set(Array.from({length:8},(_,i)=>
+            ctx.getImageData(x+i*24,40,1,1).data[0])).size""",x)==shades
+    page.locator('#clear').click()
+    page.locator('#ramp button').nth(0).click()
+    page.locator('#pad').click(position={'x':10,'y':10})
+    page.locator('#ramp button').nth(7).click()
+    page.locator('#pad').click(position={'x':30,'y':10})
+    page.wait_for_function("!pending")
+    assert page.evaluate('ctx.getImageData(579,298,1,1).data[0]')==255
+    page.locator('#undo').click()
+    assert page.evaluate('sprite[1]')==-1
+    page.locator('#restore').click()
+    for bits in (1,2,3):
+        page.locator('#depth').select_option(str(bits))
+        with page.expect_download() as file:
+            page.locator('#export').click()
+        file.value.save_as(f'build/art{bits}.hpp')
+        assert f'Sprite<16,16,{bits},true>' in Path(f'build/art{bits}.hpp').read_text()
+    with page.expect_download() as png:
+        page.locator('#spritePNG').click()
+    assert png.value.path().read_bytes()[16:24]==bytes.fromhex('0000001000000010')
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

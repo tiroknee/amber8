@@ -62,11 +62,22 @@ section.symbols{display:block}
 .symbols aside>small,.symbols hr,.symbols .device,.symbols .metrics{display:none}
 .symbols .themes{flex-direction:row;flex-wrap:wrap}
 .symbols .themes button{padding:7px 10px}
+
+#studio{display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:32px;border-top:1px solid #c9c9bf;margin:16px 0;padding:26px 0}
+#pad{image-rendering:pixelated;touch-action:none;box-shadow:none;cursor:crosshair}
+#studio h2{font-size:28px;letter-spacing:-1px;margin:0 0 8px}
+#studio .line,#ramp{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+#ramp button{padding:0;width:42px;height:44px;border:0}
+#ramp button:last-child{width:68px;border:1px dashed #777}
+#ramp button[aria-pressed=true]{outline:2px solid #292925;outline-offset:2px}
+#depth{padding:9px;border:1px solid #c9c9bf;border-radius:7px;background:#fff}
+#export{background:#222621;color:white}
+@media(max-width:750px){#studio{grid-template-columns:1fr}#pad{max-width:320px;margin:auto}#ramp button{width:32px}}
 </style>
 <main>
 <header><strong><svg width="32" height="32" viewBox="0 0 8 8" aria-hidden="true"><path fill="#ea9126" fill-rule="evenodd" d="M1 0H7V1H8V3H7V5H8V7H7V8H1V7H0V5H1V3H0V1H1ZM2 1V3H6V1ZM2 5V7H6V5Z"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
 <div class="device"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div>
@@ -94,6 +105,16 @@ section.symbols{display:block}
 <select id="group" aria-label="Category"><option value="">All categories</option></select><output id="count"></output></div>
 <output id="copied" aria-live="polite"></output>
 <div id="grid"></div><p id="empty" hidden>No matches. Try another keyword or category.</p></div>
+<div id="studio" hidden>
+<canvas id="pad" width="320" height="320" aria-label="16 by 16 sprite editor"></canvas>
+<div><h2>Sprite editor</h2>
+<p>Paint the star or start with Clear. Watch the last icon in each column change. Checkerboard pixels are transparent.</p>
+<div id="ramp"></div>
+<output id="hex"></output>
+<div class="line"><button id="undo">Undo</button><button id="clear">Clear</button><button id="restore">Restore star</button></div>
+<div class="line"><select id="depth" aria-label="Export depth"><option value="1">1 bit</option><option value="2">2 bit</option><option selected value="3">3 bit</option></select>
+<button id="export">Export C++</button><button id="spritePNG">Sprite PNG</button></div>
+<p>16 × 16 pixels · Export before leaving the page to keep your edits.</p></div></div>
 <footer><span id="stats"></span><span>AMBER8 / C++17 + WASM</span></footer>
 </main>
 <script>/*ENGINE*/</script>
@@ -103,7 +124,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.'];
+'Fixed Phosphor reference. Inspect the 5 × 7 bitmap font at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
@@ -156,7 +177,108 @@ function drawGallery(){
 }
 query.oninput=group.onchange=filter;
 
-let scene=location.hash==="#symbols"?4:location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
+const pad=$('#pad'), pen=pad.getContext('2d');
+let sprite, original, brush=7, stroke=null;
+const undo=[];
+function packed(bits){
+ const bytes=new Uint8Array(32*(bits+1));
+ sprite.forEach((v,i)=>{
+   if(v<0)return;
+   const level=Math.round(v*((1<<bits)-1)/7);
+   const pos=i*bits;
+   bytes[pos>>3]|=level<<(pos%8);
+   if(pos%8+bits>8)bytes[(pos>>3)+1]|=level>>(8-pos%8);
+   bytes[32*bits+(i>>3)]|=1<<(i%8);
+ });
+ return bytes;
+}
+function paletteHex(i){return '#'+engine._swatch(i).toString(16).padStart(6,'0')}
+function paintPad(){
+ const colors=Array.from({length:8},(_,i)=>paletteHex(i));
+ sprite.forEach((v,i)=>{
+   const x=i%16,y=i>>4;
+   pen.fillStyle=v<0?((x+y)%2?'#d5d5cb':'#eeeee7'):colors[v];
+   pen.fillRect(x*20,y*20,20,20);
+ });
+ pen.fillStyle='#88888855';
+ for(let j=0;j<320;j+=20){pen.fillRect(j,0,1,320);pen.fillRect(0,j,320,1)}
+ all('#ramp button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',brush===i);
+   if(i<8){
+     b.style.background=colors[i];b.title=colors[i];b.style.color=i<4?'white':'black';
+   }
+ });
+ $('#hex').textContent=brush===8?'Transparent':colors[brush].toUpperCase();
+ $('#undo').disabled=!undo.length;
+}
+function commitSprite(){
+ paintPad();
+ engine.ccall('setSprite',null,['array'],[packed(3)]);
+ update();
+}
+function stash(){undo.push(sprite.slice());if(undo.length>64)undo.shift()}
+function drawTo(e){
+ const [x,y]=positionOnPad(e);
+ const [a,b]=stroke.last||[x,y],n=Math.max(1,Math.abs(x-a),Math.abs(y-b));
+ for(let i=1;i<=n;i++){
+   const p=Math.round(a+(x-a)*i/n)+16*Math.round(b+(y-b)*i/n);
+   sprite[p]=stroke.value;
+ }
+ stroke.last=[x,y];commitSprite();
+}
+function positionOnPad(e){
+ const r=pad.getBoundingClientRect();
+ return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height].map(v=>Math.min(15,Math.max(0,Math.floor(v*16))));
+}
+function initPad(){
+ const raw=new Uint8Array(engine.HEAPU32.buffer,engine._initialSprite(),128);
+ original=Int8Array.from({length:256},(_,i)=>{
+   if(!(raw[96+(i>>3)]&(1<<(i%8))))return -1;
+   const p=i*3,j=p>>3;
+   return ((raw[j]|raw[j+1]<<8)>>(p%8))&7;
+ });
+ sprite=original.slice();
+ for(let i=0;i<=8;i++){
+   const b=document.createElement('button');
+   b.textContent=i===8?'Erase':i;
+   b.onclick=()=>{brush=i;paintPad()};
+   $('#ramp').append(b);
+ }
+ pad.oncontextmenu=e=>e.preventDefault();
+ pad.onpointerdown=e=>{
+   if(stroke)return;
+   stash();pad.setPointerCapture(e.pointerId);
+   stroke={id:e.pointerId,value:brush===8||e.button===2?-1:brush};
+   drawTo(e);
+ };
+ pad.onpointermove=e=>{if(stroke?.id===e.pointerId)drawTo(e)};
+ pad.onlostpointercapture=()=>{stroke=null};
+ $('#undo').onclick=()=>{if(undo.length){sprite=undo.pop();commitSprite()}};
+ $('#clear').onclick=()=>{stash();sprite.fill(-1);commitSprite()};
+ $('#restore').onclick=()=>{stash();sprite=original.slice();commitSprite()};
+ $('#export').onclick=()=>{
+   const bits=Number($('#depth').value), data=packed(bits);
+   const rows=[];
+   for(let i=0;i<data.length;i+=16)rows.push('    '+Array.from(data.slice(i,i+16)).join(',')+',');
+   const source=['#pragma once','#include <amber8/sprite.hpp>',
+    'inline constexpr amber8::Sprite<16,16,'+bits+',true> mySprite{{',...rows,'}};',''].join('\n');
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([source],{type:'text/plain'}));a.download='sprite.hpp';a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ };
+ $('#spritePNG').onclick=()=>{
+   const tile=document.createElement('canvas');tile.width=tile.height=16;
+   const context=tile.getContext('2d'),max=(1<<Number($('#depth').value))-1;
+   sprite.forEach((v,i)=>{
+     if(v<0)return;
+     context.fillStyle=paletteHex(Math.round(Math.round(v*max/7)*7/max));
+     context.fillRect(i%16,i>>4,1,1);
+   });
+   const a=document.createElement('a');a.href=tile.toDataURL();a.download='sprite.png';a.click();
+ };
+}
+
+let scene=location.hash==="#art"?5:location.hash==="#symbols"?4:location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
 function inspect(){
  if(!point) return;
  const [x,y]=point,i=(640*y+x)*4;
@@ -173,6 +295,7 @@ function update(k=-1,t=-1){
  }
  $('#type').hidden=scene!==3;
  $('#controls').hidden=$('.keys').hidden=scene>=3;
+ $('#studio').hidden=scene!==5;if(scene===5)paintPad();
  gallery.hidden=scene!==4;
  $('section').classList.toggle('symbols',scene===4);
  scenes.forEach((b,i)=>b.setAttribute('aria-pressed',i===scene));
@@ -196,16 +319,16 @@ function position(e){
  return [Math.min(639,Math.max(0,Math.floor(640*(e.clientX-r.left)/r.width))),Math.min(359,Math.max(0,Math.floor(360*(e.clientY-r.top)/r.height)))];
 }
 Amber8().then(m=>{
- engine=m;
+ engine=m;initPad();
  $('#sample').oninput=e=>{
    const value=Array.from(e.target.value.normalize('NFC')).slice(0,24).join('');
    e.target.value=value;
    engine.ccall('setSample',null,['string'],[value]);update();
  };
  $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
- window.onhashchange=()=>{scene=location.hash==='#symbols'?4:location.hash==='#font'?3:0;update()};
+ window.onhashchange=()=>{scene=location.hash==='#art'?5:location.hash==='#symbols'?4:location.hash==='#font'?3:0;update()};
 
- scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===4?'#symbols':i===3?'#font':'#');update();focusScreen()});
+ scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===5?'#art':i===4?'#symbols':i===3?'#font':'#');update();focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
  canvas.onpointermove=e=>{point=position(e);inspect()};
