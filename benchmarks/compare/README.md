@@ -53,3 +53,29 @@ All 48 final captures matched within each mode. SDL also links a 2,522,016-byte 
 A separate Cocoa receiver run reported a 50 Hz display. With VSync off, Metal submitted 312 frames/s and software 326 frames/s. Present p95 was 8.58 and 7.41 ms respectively. Cocoa rejected disabled framebuffer acceleration, so software used the default framebuffer. The default window's three-second idle check consumed 0.652% of one core with zero draws, uploads or presents. These single trials cannot rank display paths or establish panel refresh.
 
 **Provisional choice A.** Keep the current API and renderer through Pi validation. The public path required only a Canvas and its text call, and led full redraw throughput in both local runs. An exploratory run placed LVGL ahead on paced p95, and the repeat reversed that result. Short paced runs are too variable to justify switching. Option B adds a private LVGL adapter and build dependency with no clear win here. Evaluate C with a retained widget implementation if its development savings could offset integration cost. Revisit D if RNET remains the only consumer and general-purpose widget maintenance grows. Avoid optimizing until a real board baseline is recorded.
+
+## Physical Zero W • Rev 1.1, ARMv6
+
+Revision ab4be65, Raspbian 13.6, kernel 6.18.65+rpt-rpi-v6, GCC 14.2.0, ondemand governor, 426 MiB OS-visible memory, SDL 3.2.10, LVGL 9.2.2. This is the original single-core Zero W. Zero 2 W remains open. Native and dummy SDL tests passed. The initial legacy benchmark shared CPU with the clock. The clock and its timer were disabled before the competitive suite. The showroom was stopped for those trials.
+
+All 48 comparisons passed final-frame checks. Each active trial completed 900 frames in 30 seconds. Trial medians follow, using process RSS near the end of active runs.
+
+| Backend | Idle CPU % | Active CPU % | Active RSS KiB | Synthetic input p95 ms | Full frames/s |
+|---|---:|---:|---:|---:|---:|
+| Amber8 | 0.508 | 7.473 | 3652 | 2.471 | 559.9 |
+| Amber8 shared runs | 0.487 | 7.020 | 3644 | 2.333 | 598.7 |
+| SDL surface | 0.526 | 13.611 | 6992 | 4.698 | 271.6 |
+| LVGL software | 0.543 | 16.888 | 3836 | 5.682 | 211.8 |
+
+The JSON peak_kib field at this revision is unreliable on Linux. All processes reported roughly 16,270 KiB via getrusage, consistent with launcher memory carried through exec. Independent /proc/PID/status VmHWM samples two seconds into separate three-second runs were 3636, 3628, 6996 and 3804 KiB respectively. These spot checks cannot establish the full-run peak. Maximum sampled competitive temperature was 44.4°C. All throttling samples were zero.
+
+### Connected HDMI
+
+Three runs per renderer on KMSDRM at 1280×720, reported 60 Hz, VSync off for the receiver benchmark. Each run used 30 warmups and 300 samples. Idle used separate three-second timed waits. No idle draws, uploads or presents occurred.
+
+| SDL renderer | Median pipeline frames/s | Median idle CPU % | Worst peak KiB | Present p95 ms |
+|---|---:|---:|---:|---:|
+| OpenGL | 39.92 | 11.81 | 60660 | 2.44 |
+| Software | 9.01 | 11.87 | 67780 | 99.77 |
+
+Keep Amber8 for now (A). The headless results favor it for this specific RNET workload. The displayed application exceeds both the 1% idle and 16 MiB targets. Investigate event polling, loaded libraries and buffer costs before changing the drawing engine. The OpenGL upload alone took about 17 ms per frame. Neither physical FPS nor acceleration, physical input latency, power, or unattended reboot was verified. The interactive showroom uses its normal VSync request. The startup service runs the showroom, leaving the benchmark suite on demand.
