@@ -27,6 +27,7 @@ public:
         : w_(width), h_(height), pixels_(std::size_t(width)*height, background) {}
     int width() const { return w_; }
     int height() const { return h_; }
+    Color* data() { return pixels_.data(); }
     const Color* data() const { return pixels_.data(); }
     void clear(Color c = background) { std::fill(pixels_.begin(), pixels_.end(), c); }
     void pixel(int x, int y, Color c = ink, double opacity = 1) {

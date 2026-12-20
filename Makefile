@@ -7,9 +7,10 @@ build/run: main.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core main.cpp -o $@
 
-test: build/test-spectrum build/animation build/bitmap build/menu build/receiver verify build/run build/frame build/core
+test: build/test-rescue build/test-spectrum build/animation build/bitmap build/menu build/receiver verify build/run build/frame build/core
 	@./build/animation
 	@./build/test-spectrum
+	@./build/test-rescue
 	@./build/core
 	@./build/bitmap
 	@./build/menu
@@ -109,9 +110,10 @@ SDL_LIBS ?= $(shell pkg-config --libs sdl3)
 sdl3: build/showroom
 showroom: sdl3
 	./build/showroom
-build/showroom: examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
+rescue_headers = $(wildcard examples/rescue/*.hpp) examples/rescue/REVISION examples/rescue/LICENSE
+build/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
 	@mkdir -p build
-	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/main.cpp examples/showroom/show.cpp -o $@ $(SDL_LIBS)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/main.cpp examples/showroom/show.cpp examples/rescue/host.cpp -o $@ $(SDL_LIBS)
 test-sdl: sdl3
 	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/showroom --test
 benchmark-sdl: sdl3
@@ -150,3 +152,22 @@ build/animation: tests/animation.cpp $(headers)
 build/test-spectrum: tests/spectrum.cpp examples/showroom/spectrum.hpp examples/showroom/show.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) $< -o $@
+
+build/test-rescue: tests/rescue.cpp $(rescue_headers) $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p build
+	@cmp reference/REVISION examples/rescue/REVISION
+	@cmp reference/LICENSE examples/rescue/LICENSE
+	$(CXX) $(flags) -ffp-contract=off -Ireference/core $< -o $@
+
+.PHONY: rescue
+rescue: build/showroom
+	./build/showroom --rescue
+
+.PHONY: benchmark-rescue
+benchmark-rescue: verify build/rescue-pair
+	./build/rescue-pair build/rescue.ppm > build/rescue-pair.jsonl
+	@cat build/rescue-pair.jsonl
+
+build/rescue-pair: benchmarks/rescue.cpp $(rescue_headers) $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p build
+	$(CXX) $(flags) -ffp-contract=off -Ireference/core $< -o $@

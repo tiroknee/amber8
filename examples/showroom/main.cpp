@@ -1,6 +1,7 @@
 #include <ctime>
 #include <amber8/adaptive.hpp>
 #include "show.hpp"
+#include "../rescue/host.hpp"
 #include <sdl3/display.hpp>
 #include <sdl3/input_wait.hpp>
 #include <array>
@@ -54,11 +55,11 @@ struct App {
     SDL_Point pointer{320,180};
     const std::uint32_t* pixels=nullptr;
     unsigned draws=0;
-    bool partial=false;
+    bool partial=false, rescueRequested=false;
     ScanDamage pending{};
 
     void title() {
-        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
+        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    8 Sound Rescue    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
         SDL_SetWindowTitle(screen.handle(),text.c_str());
     }
     void render(int key=-1,int theme=-1) {
@@ -125,7 +126,8 @@ struct App {
             auto w=screen.handle();
             require(SDL_SetWindowFullscreen(w,!(SDL_GetWindowFlags(w)&SDL_WINDOW_FULLSCREEN)));
             refresh=true;
-        } else if (k==SDLK_7) play(rate);
+        } else if (k==SDLK_8) rescueRequested=true;
+        else if (k==SDLK_7) play(rate);
         else if (k>=SDLK_1 && k<=SDLK_6) {
             stopScan();
             page=int(k-SDLK_1);
@@ -260,6 +262,9 @@ void test(App& app) {
     send(SDL_EVENT_KEY_DOWN,SDLK_F11);
     require(SDL_SyncWindow(d.handle()));
     check(!(SDL_GetWindowFlags(d.handle())&SDL_WINDOW_FULLSCREEN),"Leave fullscreen");
+    send(SDL_EVENT_KEY_DOWN,SDLK_8);
+    check(app.rescueRequested,"Sound Rescue shortcut");
+    app.rescueRequested=false;
     send(SDL_EVENT_KEY_DOWN,SDLK_7);
     verifyPixels(app);
     partialScans(true);
@@ -423,12 +428,15 @@ void benchmark(App& app) {
 }
 
 int run(int argc,char** argv) {
+    bool flight=false, flightTest=false;
     bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
     int scale=1,budget=25;
     bool adaptiveTest=false,partial=true;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
         if (arg=="--fullscreen") full=true;
+        else if (arg=="--rescue") flight=true;
+        else if (arg=="--rescue-check") flightTest=true;
         else if (arg=="--partial") partial=true;
         else if (arg=="--full") partial=false;
         else if (arg=="--input-wait") inputWait=true;
@@ -446,8 +454,8 @@ int run(int argc,char** argv) {
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
-                     <<"1-7 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
+                     <<"1-7 scenes, 8 Sound Rescue, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
     }
@@ -461,12 +469,26 @@ int run(int argc,char** argv) {
     app.title();
     app.render();
     app.flush();
-    if (testing) test(app);
+    if (flight || flightTest) rescue::run(display,wait,budget,refreshLimit(display),partial,flightTest);
+    else if (testing) test(app);
     else if (bench) benchmark(app);
     else if (idle) idleCheck(app,wait);
     else if (adaptiveTest) adaptiveCheck(app,wait);
     else if (animate) animationCheck(app,wait);
-    else while (!app.quit) app.pump(wait);
+    else while (!app.quit) {
+        app.pump(wait);
+        if (app.rescueRequested && !app.quit) {
+            app.rescueRequested=false;
+            stopScan();
+            if (!rescue::run(display,wait,budget,refreshLimit(display),partial,false)) break;
+            app.page=0;
+            app.title();
+            app.render();
+            app.pending.count=0;
+            app.dirty=true;
+            app.flush();
+        }
+    }
     return 0;
 }
 }

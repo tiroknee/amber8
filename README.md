@@ -18,6 +18,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 |---|---|
 | 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
 | 7 | Start a 15-second spectrum sweep, initially in Auto mode |
+| 8 | Open [Sound Rescue](examples/rescue/README.md) in the native showroom |
 | A in Spectrum | Recalibrate Auto mode |
 | Left, Right / Space in Spectrum | Switch to manual rates (5, 15, 30 FPS) and restart / replay |
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
@@ -29,6 +30,10 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Escape, Q | Exit while awake |
 
 The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the sprite editor belong to the browser host in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+### Sound Rescue
+
+Run `make rescue` or press **8** in the native showroom. Press **1**, **Enter**, then hold **W** to take off in Free Play. Fly with WASD, hold Shift to boost, and hold Space to lower the basket. Release Space to lift. Esc pauses, Enter resumes, and Esc from pause or mode selection returns to the showroom or exits standalone play. See the [flight guide and performance tests](examples/rescue/README.md).
 
 ### Adaptive playback on native SDL3
 

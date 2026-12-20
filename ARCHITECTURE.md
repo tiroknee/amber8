@@ -151,3 +151,22 @@ Local raw evidence lives under `build/` and is excluded from Git. The paths belo
 - Mac comparison in `build/compare/results.json` and `results.csv`.
 - Pi comparison in `build/amber8.pbyZbzww/compare/`, including JSON, CSV and matching PNG captures.
 - Pi HDMI runs in `build/amber8.pbyZbzww/` under `default-*.json`, `software-*.json`, `sdl-idle.log`, `input-test/` and `animation.json`.
+
+## 7. Sound Rescue on the original Zero W
+
+The [native game port](examples/rescue/README.md) exercises a scrolling panorama, physics, weather and input. It keeps the original game artwork and scoring outside the UI library. Amber8 supplies drawing, scheduling, SDL presentation and input waiting. The game uses two 640×360 canvases to identify changes in 12-row bands. When the background shifts, it submits the whole image. The spectrum demo's 60 FPS result does not generalize to this workload.
+
+The headless pair matched the original Phosphor a2bdb4f game pixels on 30 warmup and 300 timed frames. A separate test compared 26 additional frames including all six sky and weather previews. Median drawing on the Pi took 13.27 ms in the original and 11.96 ms in Amber8. The corresponding p95 values were 13.74 and 12.24 ms. These timings exclude physics, presentation, glow and scanlines.
+
+Two alternating pairs of full and partial trials used the 50% budget on KMSDRM HDMI. Each case included 10 seconds of learning and 10 seconds of continued adaptation. Values below average the second windows. Each trial began from a seeded, warmed Free Play scene.
+
+| Flight | Texture policy | Submissions/s | CPU | Area per submission |
+|---|---|---:|---:|---:|
+| Hover | Full | 13.16 | 46.06% | 100% |
+| Hover | Changed bands | 17.23 | 46.32% | 3.37% |
+| Westbound | Full | 13.25 | 46.22% | 100% |
+| Westbound | Changed bands | 13.45 | 46.67% | 100% |
+
+The hover gain was about 31%. Westbound results overlapped because both policies used full uploads. The Pi showed no throttling flags at checks. One windowed Mac session reached about 50 submissions/s in both cases. The measurements exclude panel cadence and physical key response. For faster scrolling, investigate keeping the panorama resident on the GPU and moving a source rectangle, then measure compositing overhead and verify pixels before adopting that change.
+
+Original local results live in `build/amber8.pbyZbzww/rescue/`, `build/rescue-pair.jsonl` and `build/rescue-mac.jsonl`.
