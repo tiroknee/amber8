@@ -111,7 +111,7 @@ sdl3: build/showroom
 showroom: sdl3
 	./build/showroom
 rescue_headers = $(wildcard examples/rescue/*.hpp) examples/rescue/REVISION examples/rescue/LICENSE
-build/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
+build/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/editor_host.hpp examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/main.cpp examples/showroom/show.cpp examples/rescue/host.cpp -o $@ $(SDL_LIBS)
 test-sdl: sdl3

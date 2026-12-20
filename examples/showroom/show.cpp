@@ -1,4 +1,5 @@
 #include "show.hpp"
+#include <amber8/pixel_editor.hpp>
 #include <amber8/animation.hpp>
 #include "spectrum.hpp"
 #include "../pixelart/comparison.hpp"
@@ -110,6 +111,13 @@ extern "C" void setSprite(const unsigned char* bytes) {
 }
 extern "C" int palette() { return receiver.palette; }
 extern "C" int selected() { return int(receiver.menu.selected()); }
+const std::uint32_t* drawEditor(const amber8::PixelEditor& editor,int theme,const char* status) {
+    active=-1; // Force a full repaint when returning to a comparison or other scene.
+    if (theme>=0 && theme<3) receiver.palette=theme;
+    editor.draw(canvas,receiver.themes[receiver.palette],status);
+    return canvas.data();
+}
+
 // Scenes 0..2 are interactive examples. The test-only build adds two pinned scenes.
 // Key -1 polls without input. Palette -1 keeps the current theme.
 extern "C" const std::uint32_t* step(int scene, int key, int theme) {

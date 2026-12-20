@@ -28,3 +28,6 @@ struct ScanDamage {
 };
 void partialScans(bool enabled);
 const ScanDamage& scanDamage();
+
+namespace amber8 { class PixelEditor; }
+const std::uint32_t* drawEditor(const amber8::PixelEditor&,int theme,const char* status);

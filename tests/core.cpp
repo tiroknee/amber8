@@ -1,4 +1,5 @@
 #include <amber8/sprite.hpp>
+#include <amber8/pixel_editor.hpp>
 #include "../examples/radio/receiver.hpp"
 #include "../examples/radio/rnet.hpp"
 #include <amber8/invalidation.hpp>
@@ -24,6 +25,35 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 int main() {
     using namespace amber8;
+    PixelEditor editor;
+    using Edit=PixelEditor::Command;
+    auto cell=[](int n){return n*PixelEditor::cell+9;};
+    auto col=[&](int n){return PixelEditor::left+cell(n);};
+    auto row=[&](int n){return PixelEditor::top+cell(n);};
+    for (int y=0;y<16;++y) {
+        editor.apply(Edit::lighter);
+        editor.press(col(0),row(y));
+        CHECK(editor.drag(col(15),row(y)));
+        editor.endStroke();
+    }
+    for (int y=0;y<16;++y) for (int x=0;x<16;++x)
+        CHECK(editor.sprite().at(x,y)==y%8);
+    auto painted=editor.sprite();
+    editor.press(col(0),row(0),true);
+    CHECK(editor.drag(col(15),row(15)));
+    for (int i=0;i<16;++i) CHECK(editor.sprite().at(i,i)==-1);
+    editor.apply(Edit::undo);
+    CHECK(editor.sprite().data==painted.data);
+    editor.apply(Edit::clear);
+    CHECK(editor.sprite().at(15,15)==-1);
+    editor.apply(Edit::undo);
+    CHECK(editor.sprite().data==painted.data);
+    editor.press(col(0),row(0),true);
+    CHECK(!editor.drag(-1,-1));
+    CHECK(editor.drag(col(15),row(0)));
+    CHECK(editor.sprite().at(8,0)==0);
+    editor.endStroke();
+    CHECK(!editor.drag(col(8),row(0)));
     constexpr auto colors=ramp(0xffb43e);
     static_assert(colors[0]==0 && colors[7]==0xffb43e);
     constexpr Sprite<4,1,2> four{{0xe4}};

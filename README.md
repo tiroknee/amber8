@@ -19,6 +19,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
 | 7 | Start a 15-second spectrum sweep, initially in Auto mode |
 | 8 | Open [Sound Rescue](examples/rescue/README.md) in the native showroom |
+| 9 or E in Pixel art | Open the 16×16 pixel editor |
 | A in Spectrum | Recalibrate Auto mode |
 | Left, Right / Space in Spectrum | Switch to manual rates (5, 15, 30 FPS) and restart / replay |
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
@@ -29,7 +30,17 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | F9 | Blank once, then consume the first key or mouse button to wake |
 | Escape, Q | Exit while awake |
 
-The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the sprite editor belong to the browser host in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the browser sprite controls live in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+### Native pixel editor
+
+Run `./build/showroom --editor --2x` after `make sdl3`, or press **9**. Amber8 draws the editor directly on its 640×360 canvas. Custom icons remain separate from the font.
+
+Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at three bit depths and E to resume editing.
+
+S saves one 128-byte masked sprite to `icon.a8` and L loads it. H exports `icon.hpp` with a C++17 `mySprite` definition. Both files use the SDL preference directory for tiroknee/Amber8. The console reports each saved path. Saving or exporting again replaces the corresponding file. Save before quitting.
+
+The portable component in `include/amber8/pixel_editor.hpp` accepts logical coordinates and commands. The SDL3 host handles window scaling, shortcuts and file access.
 
 ### Sound Rescue
 
