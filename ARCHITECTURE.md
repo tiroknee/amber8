@@ -1,0 +1,121 @@
+# Amber8 architecture findings and decisions
+
+Phase 5 · Evidence through `bcc6dc9` · 19 December 2026
+
+**Keep Amber8’s renderer and SDL3 for now.** On the original Pi Zero W, changing how the application waits for input cut idle CPU by about 95% without replacing the graphics backend. The remaining cost is most visible during sustained full-screen animation. If we need more CPU for RNET, measure the cost of moving changed pixels to the screen before replacing the drawing engine.
+
+The **Zero 2 W remains the primary target and has not been measured**. All Pi numbers below come from a physical **Zero W Rev 1.1**, single-core ARMv6. CPU percentages refer to one core. Rates describe work completed by software. HDMI reported 60 Hz and the user confirmed a visible picture. We have no measurement of how many distinct frames reached the panel.
+
+## What we kept and why
+
+| Layer | Current decision | Reason to revisit |
+|---|---|---|
+| Application | Keep radio protocols and real message handling outside the UI. Use synthetic fixtures for testing. | A real workload might need different timing or scrolling behavior. |
+| Drawing | Keep the portable C++17 Canvas, widgets, Amber8 Font and eight-level palette. | Another engine demonstrates lower cost or substantially easier maintenance with matching output. |
+| Input | Use `--input-wait` on the dedicated Linux KMSDRM showroom. Preserve normal SDL waits elsewhere. | Device changes, background messages or keyboard tests reveal missed or delayed input. |
+| Presentation | Keep SDL3 and the default OpenGL renderer on this Pi. | Sustained CPU, memory pressure, or visible frame misses justify another backend. |
+| Animation | Schedule frames only during playback and skip obsolete samples. | A measured workload needs multiple simultaneous animations or lower presentation cost. |
+
+The portable core draws a 640×360 image into 921,600 bytes. The [SDL adapter](backends/sdl3/display.hpp) uploads the whole image to a texture and scales it to 1280×720. The browser uses the same drawing code through WebAssembly. SDL already uses Linux DRM/KMS on the Pi. A **direct DRM/KMS backend** would take responsibility for buffers, scaling, display modes and presentation outside SDL. That alternative has not been built or measured.
+
+## 1. Drawing the RNET screen
+
+The [comparison](benchmarks/compare/README.md) used history, scrolling, simulated arrivals, keyboard navigation, icons, pixel art and theme changes. All paths shared the same menu logic, invalidation, font assets and output dimensions. The clock and showroom were stopped for the competitive trials. An earlier legacy baseline shared the core with the clock and is unsuitable for this comparison.
+
+Three trials per case, 30 warmups, GCC 14.2 at -O2, Raspbian 13.6, Linux 6.18.65+rpt-rpi-v6, ondemand governor, 426 MiB visible RAM. Each active run completed 900 frames in 30 seconds. The table shows medians. Input timing starts at synthetic dispatch and ends with pixels in RAM.
+
+| Headless path | Active CPU | Active RSS KiB | Input p95 ms | Uncapped full draws/s | Stripped executable bytes |
+|---|---:|---:|---:|---:|---:|
+| Amber8 public API | 7.47% | 3,652 | 2.47 | 560 | 67,196 |
+| Amber8 with shared glyph runs | 7.02% | 3,644 | 2.33 | 599 | 67,196 |
+| SDL 3.2.10 software surface | 13.61% | 6,992 | 4.70 | 272 | 67,236 |
+| LVGL 9.2.2 software fills | 16.89% | 3,836 | 5.68 | 212 | 263,832 |
+
+All 48 final captures matched within their respective workloads. Only final states were compared. The second Amber8 row isolates how the font is drawn. The SDL surface uses batched rectangles. LVGL uses a private software drawing interface, which adds maintenance risk. A full LVGL application with retained widgets, caching and automatic damage tracking could behave differently. The comparison cannot settle framework productivity.
+
+A 140×30 indicator update took Amber8 **42 µs at p95**. That measures drawing in memory only. It gives us a reason to test partial texture uploads. It does not predict the savings on HDMI.
+
+**Measurement corrections.** The Linux comparison's `peak_kib` values clustered near 16,270 KiB across all engines, likely reflecting the launcher. Use the sampled active RSS above. Separate Linux high-water spot checks broadly agreed with those samples. Isolated library size remains unknown because Amber8 is header-only and the stripped programs include the harness. SDL's executable also depends on dynamically loaded libraries.
+
+## 2. Why an unchanged screen used CPU
+
+A live trace showed SDL checking five input devices, finding no data and sleeping for 1 ms, repeatedly. There were no redraws. A [standalone SDL probe](benchmarks/sdl-idle.c) reproduced the behavior without Amber8. One three-second wait used 12.36% CPU. Sleeping without processing input used 0.006%. Polling at 4, 8 and 16 ms used 4.62%, 2.52% and 1.36% respectively.
+
+The [Linux input adapter](backends/sdl3/input_wait.hpp) now asks the kernel to wake the application when an existing input device has data. SDL still reads and interprets it. The host checks other events every 50 ms, or every 16 ms if no devices are found. It refreshes the descriptor list once a second. Earlier animation deadlines shorten the wait.
+
+| Live HDMI evidence | Original wait | Input readiness |
+|---|---:|---:|
+| Three paired idle checks, median | 11.97% | 0.61% |
+| Approximate voluntary switches/s | 848 | 20 |
+| Idle redraws, uploads and presents | 0 | 0 |
+
+A separate 30-second service sample averaged **0.63% CPU** and 59,684 KiB RSS. The CPU target was met while keeping SDL3. The implementation relies on Linux `/proc/self/fd` and assumes SDL manages the process's input devices. Keyboard latency and unplug/replug behavior still need hardware checks. A radio message arriving on another thread may wait for the backup check. Consider an explicit wake signal if that delay matters.
+
+## 3. Where memory and presentation time went
+
+| Standalone SDL process | OpenGL RSS | GLES2 RSS | SDL software RSS |
+|---|---:|---:|---:|
+| Video initialized | 6.0 MiB | 6.0 MiB | 6.0 MiB |
+| Fullscreen window created | 45.1 MiB | 45.1 MiB | 45.1 MiB |
+| First frame submitted | 58.0 MiB | 56.4 MiB | 67.1 MiB |
+
+Most of the increase occurred when opening the window. LLVM and Mesa Gallium accounted for about 40 MiB of resident mappings after presentation. The live process had about 14.5 MiB of anonymous memory. File-backed pages may be shared or reclaimed. These categories overlap and graphics allocations may exist outside process RSS. The probe reported a VC4 V3D 2.1 context even on the SDL software path. The presence of LLVM alone does not establish software rendering.
+
+**The 16 MiB total application target was missed.** The project accepted the extra memory for now and prioritized idle CPU. Reopen this if RNET experiences memory pressure, swapping or allocation failures.
+
+In three separate receiver navigation runs with VSync off, OpenGL submitted **39.92 frames/s** versus **9.01** for SDL software. Median OpenGL texture upload was about 17 ms, roughly one 60 Hz refresh interval. Software presentation p95 was about 100 ms. Switching to SDL software made both throughput and memory worse here. These timings may include deferred work and differ from the animation workload.
+
+## 4. How much animation costs
+
+The [scheduler](include/amber8/animation.hpp) uses explicit monotonic time and deadlines measured from the start of playback. Late draws skip old samples, keeping the animation on schedule. The [spectrum demo](examples/showroom/spectrum.hpp) redraws and uploads a full frame each time. Press **7** in the native showroom, use Left/Right to select the rate and Space to replay. The browser has the same demo under Spectrum.
+
+Three HDMI runs using `--fullscreen --input-wait --animation-check` with normal VSync requested gave identical submission counts. Each 15-second sweep includes its initial and final states.
+
+| Stage | SDL presents | Median process CPU |
+|---|---:|---:|
+| Initial 5 seconds including window settling | 1 | 0.77% |
+| 5 FPS | 76 | 17.24% |
+| 15 FPS | 226 | 39.94% |
+| 30 FPS | 451 | 74.93% |
+| Final 5 seconds | 0 | 0.59% |
+
+**15 FPS is a suggested compromise for short effects.** The showroom starts at 30 FPS. Even 5 FPS exceeds the provisional 10% active budget during a continuous sweep. A mostly static terminal needs a realistic duty-cycle test before judging typical active CPU. The headless RNET and displayed spectrum workloads differ, so subtracting their CPU figures would give a misleading estimate of display overhead.
+
+Animation boundary temperatures ranged from 39.5 to 41.2°C. The headless comparison sampled up to 44.4°C. Throttling flags were zero at recorded checks. Long thermal soak and power measurements remain open.
+
+## 5. Evidence from other hosts
+
+- The [x86 cloud baseline](benchmarks/cloud.json) and [virtual X11 trials](benchmarks/sdl-cloud.json) established reproducible workloads. The earlier reported roughly 88% CPU reduction came from suppressing redundant redraws. The Pi input-wait experiment addresses a separate cost. These savings cannot be added.
+- On an Apple M1 Pro, 16 GiB, macOS 27.2.1, Clang 21 and SDL 3.4.20, Amber8 reached 20,239 full draws/s versus 11,777 for SDL surfaces and 12,354 for LVGL. Short paced latency rankings changed on repeat. A separate Mac window used 0.65% idle CPU. The Mac did not predict the Pi's polling cost.
+- Disabling floating-point contraction for the native reference harness restored frozen pixel parity on ARM Clang. Darwin reports RSS in bytes, which the benchmark now converts to KiB. The reference snapshot and baseline stayed untouched. Native, SDL dummy, WASM parity and offline browser tests passed. Unit tests cover deadline rounding, skipping, cancellation and completion.
+
+## 6. When to change architecture
+
+| Option | Evidence that would justify it |
+|---|---|
+| A. Continue independently, current choice | The small API meets RNET needs, and measured costs stay acceptable under real use. |
+| B. Keep the API and replace a backend | A matched test shows a material reduction in CPU, latency or memory after accounting for maintenance and visual parity. First try partial texture uploads. Evaluate direct DRM/KMS if the SDL window remains the limiting cost. |
+| C. Adopt a full framework | A complete RNET screen using supported framework APIs reduces implementation and maintenance effort enough to justify the dependencies. Include focus, scrolling, accessibility needs and theme fidelity in that review. |
+| D. Narrow Amber8 to graphics and widgets | Supporting multiple hosts or general application features starts consuming more effort than the product needs. |
+
+Before changing course, repeat the same tests on the Zero 2 W. Compare one change at a time. Keep the 640×360 logical output, eight shades, font, synthetic event sequence and display settings fixed. Record full and partial updates separately. Check keyboard and message latency under load, visible cadence, missed refreshes, memory pressure and startup to first visible frame.
+
+The remaining provisional targets need their own evidence. Headless startup was about 25 ms against a 250 ms goal. Synthetic input p95 was 2.47 ms against 16 ms. Neither includes the physical display. Ordinary C++ drawing allocations counted zero, with aligned allocations, C allocation and framework pools outside the counter. The 256 KiB library target and sustained 30 FPS on the panel are still open. A 1-bit u8g2 comparison would need a conversion strategy for eight shades. Nuklear and Dear ImGui remain untested.
+
+## Reproduction and evidence index
+
+See [benchmark methodology and commands](benchmarks/compare/README.md) and the [showroom instructions](README.md#scheduled-playback). For a future comparison, retain the commit, board, OS, compiler, library versions, output mode, governor, background services and raw trial files. Append a dated finding here when a decision changes.
+
+| Milestone | Revision |
+|---|---|
+| Mac comparison | `ace9873` |
+| Original Zero W comparison | `ab4be65` |
+| Standalone SDL diagnosis | `984916c` |
+| Input readiness | `f556282` |
+| Animation scheduler and playback | `bcc6dc9` |
+
+Local raw evidence lives under `build/` and is excluded from Git. The paths below identify the original checkout only. A fresh checkout retains the findings above. Copy local results before rebuilding or cleaning.
+
+- Mac comparison in `build/compare/results.json` and `results.csv`.
+- Pi comparison in `build/amber8.pbyZbzww/compare/`, including JSON, CSV and matching PNG captures.
+- Pi HDMI runs in `build/amber8.pbyZbzww/` under `default-*.json`, `software-*.json`, `sdl-idle.log`, `input-test/` and `animation.json`.

@@ -2,6 +2,8 @@
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
 
+See [architecture findings and decisions](ARCHITECTURE.md) for the Pi measurements, trade-offs and reasons to revisit the design.
+
 ## Native SDL3 showroom
 
 Install a C++17 compiler, Make, pkg-config and SDL 3.2 or newer development files (Debian 13 has libsdl3-dev). The optional backend lives in backends/sdl3. The header-only core, native baseline tests and browser builds remain independent of SDL. For a custom installation set SDL_CFLAGS and SDL_LIBS and make the runtime library available to the loader.
