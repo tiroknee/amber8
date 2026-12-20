@@ -23,10 +23,10 @@ git diff --quiet HEAD -- || { echo "Commit tracked changes before deployment"; e
 revision=$(git rev-parse HEAD)
 dir=$(remote 'umask 077; mktemp -d amber8.XXXXXXXX')
 echo "$dir" | grep -Ex 'amber8\.[a-zA-Z0-9]{8}' >/dev/null
-mkdir -p "build/$dir"
-printf '%s\n' "$probe" > "build/$dir/probe.txt"
-git archive "$revision" > "build/$dir/source.tar"
-remote "cd $dir && tar xf -" < "build/$dir/source.tar"
+mkdir -p "build/logs/$dir"
+printf '%s\n' "$probe" > "build/logs/$dir/probe.txt"
+git archive "$revision" > "build/logs/$dir/source.tar"
+remote "cd $dir && tar xf -" < "build/logs/$dir/source.tar"
 duration=${DURATION:-30}
 case "$duration" in ''|*[!0-9]*) exit 2;; esac
 remote "cd $dir && export REVISION=$revision DURATION=$duration JOBS=1 && sh -s" <<'REMOTE'
@@ -40,7 +40,7 @@ if pkg-config --atleast-version=3.2 sdl3; then
 else
     echo "SKIP SDL3 development files unavailable"
 fi
-if command -v curl >/dev/null && make build/lv.a; then
+if command -v curl >/dev/null && make build/benchmarks/lv.a; then
     engines="$engines lvgl"
 else
     echo "SKIP LVGL archive or build unavailable"
@@ -48,6 +48,6 @@ fi
 make benchmark-compare ENGINES="$engines"
 make report
 REMOTE
-remote "cd $dir/build && tar cf - compare *.json" > "build/$dir/results.tar"
-tar xf "build/$dir/results.tar" -C "build/$dir"
-echo "Local results in build/$dir/compare. Remote checkout retained in ~/$dir"
+remote "cd $dir/build/benchmarks && tar cf - compare *.json" > "build/logs/$dir/results.tar"
+tar xf "build/logs/$dir/results.tar" -C "build/logs/$dir"
+echo "Local results in build/logs/$dir/compare. Remote checkout retained in ~/$dir"

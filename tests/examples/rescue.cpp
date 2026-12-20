@@ -2,7 +2,7 @@
 #define rescue original
 #include <rescue.hpp>
 #undef rescue
-#include "../examples/rescue/controls.hpp"
+#include "../../examples/rescue/controls.hpp"
 #include <cassert>
 #include <iostream>
 

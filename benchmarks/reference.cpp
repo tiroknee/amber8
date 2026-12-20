@@ -66,7 +66,7 @@ void capture(Scene& scene) {
     auto p = scene.draw();
     vector<Pixel> saved(p, p + countPixels);
     check(equal(saved.begin(), saved.end(), scene.draw()), "unstable frame");
-    ofstream out("build/" + scene.name + ".ppm", ios::binary);
+    ofstream out("build/native/" + scene.name + ".ppm", ios::binary);
     out << "P6\n640 360\n255\n";
     for (auto c : saved)
         for (int shift : {16, 8, 0}) out.put(char(c >> shift));

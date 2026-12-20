@@ -1,4 +1,4 @@
-"""Optional Tk keyboard host. Run from the project root after make build/receiver."""
+"""Optional Tk keyboard host. Run from the project root after make build/native/receiver."""
 import subprocess
 import tkinter as tk
 
@@ -6,7 +6,7 @@ root = tk.Tk()
 root.title("Amber8 / RNET")
 screen = tk.Label(root, borderwidth=0)
 screen.pack()
-with subprocess.Popen(["build/receiver", "--stream"], stdin=subprocess.PIPE,
+with subprocess.Popen(["build/native/receiver", "--stream"], stdin=subprocess.PIPE,
                       stdout=subprocess.PIPE) as app:
     def update(event=None):
         if event:

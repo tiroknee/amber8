@@ -13,7 +13,7 @@ import time
 import zlib
 from pathlib import Path
 
-dest = Path("build/compare")
+dest = Path("build/benchmarks/compare")
 dest.mkdir(exist_ok=True)
 mac = sys.platform == "darwin"
 
@@ -48,7 +48,7 @@ def png(rgb):
 def run(engine, mode, trial):
     before = system()
     start = time.monotonic_ns()
-    with sp.Popen(["build/cmp-"+engine, mode, str(seconds)], stdout=sp.PIPE) as proc:
+    with sp.Popen(["build/benchmarks/cmp-"+engine, mode, str(seconds)], stdout=sp.PIPE) as proc:
         if proc.stdout.readline()!=b"ready\n":
             raise RuntimeError(engine)
         startup = (time.monotonic_ns()-start)/1e6
@@ -83,7 +83,7 @@ info = dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),os=plat
             sdl=command("pkg-config","--modversion","sdl3") or command("brew","list","--versions","sdl3"),
             binaries={})
 for engine in engines:
-    binary = "build/cmp-"+engine
+    binary = "build/benchmarks/cmp-"+engine
     stripped = dest/(engine+".stripped")
     sp.run(["strip","-o",stripped,binary],check=True)
     deps = command("otool","-L",binary) if mac else command("ldd",binary)

@@ -1,4 +1,4 @@
-#include "../examples/radio/rnet_bitmap.hpp"
+#include "../../examples/radio/rnet_bitmap.hpp"
 #include <cstdlib>
 #include <iostream>
 

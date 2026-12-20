@@ -16,11 +16,11 @@ The **Zero 2 W remains the primary target and has not been measured**. All Pi nu
 | Presentation | Keep SDL3 and the default OpenGL renderer on this Pi. | Sustained CPU, memory pressure, or visible frame misses justify another backend. |
 | Animation | Schedule frames only during playback and skip obsolete samples. | A measured workload needs multiple simultaneous animations or lower presentation cost. |
 
-The portable core draws a 640×360 image into 921,600 bytes. The [SDL adapter](backends/sdl3/display.hpp) updates a texture and scales it to 1280×720. The browser uses the same drawing code through WebAssembly. SDL already uses Linux DRM/KMS on the Pi. A **direct DRM/KMS backend** would take responsibility for buffers, scaling, display modes and presentation outside SDL. That alternative has not been built or measured.
+The portable core draws a 640×360 image into 921,600 bytes. The [SDL adapter](../backends/sdl3/display.hpp) updates a texture and scales it to 1280×720. The browser uses the same drawing code through WebAssembly. SDL already uses Linux DRM/KMS on the Pi. A **direct DRM/KMS backend** would take responsibility for buffers, scaling, display modes and presentation outside SDL. That alternative has not been built or measured.
 
 ## 1. Drawing the RNET screen
 
-The [comparison](benchmarks/compare/README.md) used history, scrolling, simulated arrivals, keyboard navigation, icons, pixel art and theme changes. All paths shared the same menu logic, invalidation, font assets and output dimensions. The clock and showroom were stopped for the competitive trials. An earlier legacy baseline shared the core with the clock and is unsuitable for this comparison.
+The [comparison](../benchmarks/compare/README.md) used history, scrolling, simulated arrivals, keyboard navigation, icons, pixel art and theme changes. All paths shared the same menu logic, invalidation, font assets and output dimensions. The clock and showroom were stopped for the competitive trials. An earlier legacy baseline shared the core with the clock and is unsuitable for this comparison.
 
 Three trials per case, 30 warmups, GCC 14.2 at -O2, Raspbian 13.6, Linux 6.18.65+rpt-rpi-v6, ondemand governor, 426 MiB visible RAM. Each active run completed 900 frames in 30 seconds. The table shows medians. Input timing starts at synthetic dispatch and ends with pixels in RAM.
 
@@ -39,9 +39,9 @@ A 140×30 indicator update took Amber8 **42 µs at p95**. That measures drawing 
 
 ## 2. Why an unchanged screen used CPU
 
-A live trace showed SDL checking five input devices, finding no data and sleeping for 1 ms, repeatedly. There were no redraws. A [standalone SDL probe](benchmarks/sdl-idle.c) reproduced the behavior without Amber8. One three-second wait used 12.36% CPU. Sleeping without processing input used 0.006%. Polling at 4, 8 and 16 ms used 4.62%, 2.52% and 1.36% respectively.
+A live trace showed SDL checking five input devices, finding no data and sleeping for 1 ms, repeatedly. There were no redraws. A [standalone SDL probe](../benchmarks/sdl-idle.c) reproduced the behavior without Amber8. One three-second wait used 12.36% CPU. Sleeping without processing input used 0.006%. Polling at 4, 8 and 16 ms used 4.62%, 2.52% and 1.36% respectively.
 
-The [Linux input adapter](backends/sdl3/input_wait.hpp) now asks the kernel to wake the application when an existing input device has data. SDL still reads and interprets it. The host checks other events every 50 ms, or every 16 ms if no devices are found. It refreshes the descriptor list once a second. Earlier animation deadlines shorten the wait.
+The [Linux input adapter](../backends/sdl3/input_wait.hpp) now asks the kernel to wake the application when an existing input device has data. SDL still reads and interprets it. The host checks other events every 50 ms, or every 16 ms if no devices are found. It refreshes the descriptor list once a second. Earlier animation deadlines shorten the wait.
 
 | Live HDMI evidence | Original wait | Input readiness |
 |---|---:|---:|
@@ -67,7 +67,7 @@ In three separate receiver navigation runs with VSync off, OpenGL submitted **39
 
 ## 4. How much animation costs
 
-The [scheduler](include/amber8/animation.hpp) uses explicit monotonic time and deadlines measured from the start of playback. Late draws skip old samples, keeping the animation on schedule. The original [spectrum demo](examples/showroom/spectrum.hpp) redrew and uploaded a full frame each time. Press **7** in the native showroom, use Left/Right to select the rate and Space to replay. The browser has the same demo under Spectrum.
+The [scheduler](../include/amber8/animation.hpp) uses explicit monotonic time and deadlines measured from the start of playback. Late draws skip old samples, keeping the animation on schedule. The original [spectrum demo](../examples/showroom/spectrum.hpp) redrew and uploaded a full frame each time. Press **7** in the native showroom, use Left/Right to select the rate and Space to replay. The browser has the same demo under Spectrum.
 
 Three HDMI runs using `--fullscreen --input-wait --animation-check` with normal VSync requested gave identical submission counts. Each 15-second sweep includes its initial and final states.
 
@@ -85,7 +85,7 @@ Animation boundary temperatures ranged from 39.5 to 41.2°C. The headless compar
 
 ### Adaptive rate selection with a 25% CPU budget
 
-The native [controller](include/amber8/adaptive.hpp) starts Spectrum at 5 FPS. It measures whole-process CPU and submission cadence over at least two seconds, then adjusts future deadlines without restarting the sweep. It targets 25% of one core and caps the request at 60 FPS or the rounded reported refresh rate, whichever is lower. This is a feedback target, not a hard CPU limit. See [controls and reproduction](README.md#adaptive-playback-on-native-sdl3).
+The native [controller](../include/amber8/adaptive.hpp) starts Spectrum at 5 FPS. It measures whole-process CPU and submission cadence over at least two seconds, then adjusts future deadlines without restarting the sweep. It targets 25% of one core and caps the request at 60 FPS or the rounded reported refresh rate, whichever is lower. This is a feedback target, not a hard CPU limit. See [controls and reproduction](SHOWROOM.md#adaptive-playback-on-native-sdl3).
 
 One fullscreen session per device, VSync enabled, three consecutive 15-second sweeps. The first learned a rate and the following two retained and refined it. Both drew the same 640×360 logical scene. Output resolution and display stacks differed.
 
@@ -94,7 +94,7 @@ One fullscreen session per device, VSync enabled, three consecutive 15-second sw
 | Original Zero W, KMSDRM OpenGL, 60 Hz | 7 → 8 → 8 FPS | 21.44%, 24.30%, 24.61% | 121 in 15.032 s | 0.60% |
 | M1 Pro Mac, Cocoa Metal, 50 Hz | 50 → 50 → 50 FPS | 11.28%, 14.79%, 14.69% | 751 in 15.025 s | 0.13% |
 
-The Pi used nearly the entire CPU budget. The Mac reached the display limit with CPU to spare. Neither run establishes 60 FPS on a panel. Both returned to zero idle draws, uploads and presents. The Pi reported no throttling flags at the end. These rates apply to this full-frame spectrum effect. Recalibrate for different work, displays or background load. The browser still uses manual rates. Original local logs are `build/mac-adaptive.jsonl` and `build/amber8.pbyZbzww/pi-adaptive.jsonl`.
+The Pi used nearly the entire CPU budget. The Mac reached the display limit with CPU to spare. Neither run establishes 60 FPS on a panel. Both returned to zero idle draws, uploads and presents. The Pi reported no throttling flags at the end. These rates apply to this full-frame spectrum effect. Recalibrate for different work, displays or background load. The browser still uses manual rates. Original local logs are `build/logs/history/mac-adaptive.jsonl` and `build/logs/history/amber8.pbyZbzww/pi-adaptive.jsonl`.
 
 ### Partial Spectrum updates on the Zero W
 
@@ -113,11 +113,11 @@ At both budgets the same-budget gain was about **3.1×**. At 50% the two follow-
 
 Every post-run idle check showed zero draws, uploads and presents at 0.59–0.60% CPU. Boundary temperatures ranged from 40.1 to 42.8°C, with zero throttling flags at checks. Pixel reconstruction tests covered three themes and changing rates on the Mac and Pi. SDL dummy readback also passed. Actual panel cadence, end-to-end input lag and sustained thermal behavior remain unmeasured.
 
-The Pi test service now uses `--partial --cpu-budget 50`. The general native default remains 25%. See the [reproduction commands](README.md#adaptive-playback-on-native-sdl3) and the original local `build/amber8.pbyZbzww/regions/` JSONL files, `summary.csv` and `session.log`.
+The Pi test service now uses `--partial --cpu-budget 50`. The general native default remains 25%. See the [reproduction commands](SHOWROOM.md#adaptive-playback-on-native-sdl3) and the original local `build/logs/history/amber8.pbyZbzww/regions/` JSONL files, `summary.csv` and `session.log`.
 
 ## 5. Evidence from other hosts
 
-- The [x86 cloud baseline](benchmarks/cloud.json) and [virtual X11 trials](benchmarks/sdl-cloud.json) established reproducible workloads. The earlier reported roughly 88% CPU reduction came from suppressing redundant redraws. The Pi input-wait experiment addresses a separate cost. These savings cannot be added.
+- The [x86 cloud baseline](../benchmarks/results/cloud.json) and [virtual X11 trials](../benchmarks/results/sdl-cloud.json) established reproducible workloads. The earlier reported roughly 88% CPU reduction came from suppressing redundant redraws. The Pi input-wait experiment addresses a separate cost. These savings cannot be added.
 - On an Apple M1 Pro, 16 GiB, macOS 27.2.1, Clang 21 and SDL 3.4.20, Amber8 reached 20,239 full draws/s versus 11,777 for SDL surfaces and 12,354 for LVGL. Short paced latency rankings changed on repeat. A separate Mac window used 0.65% idle CPU. The Mac did not predict the Pi's polling cost.
 - Disabling floating-point contraction for the native reference harness restored frozen pixel parity on ARM Clang. Darwin reports RSS in bytes, which the benchmark now converts to KiB. The reference snapshot and baseline stayed untouched. Native, SDL dummy, WASM parity and offline browser tests passed. Unit tests cover deadline rounding, skipping, cancellation and completion.
 
@@ -136,7 +136,7 @@ The remaining provisional targets need their own evidence. Headless startup was 
 
 ## Reproduction and evidence index
 
-See [benchmark methodology and commands](benchmarks/compare/README.md) and the [showroom instructions](README.md#scheduled-playback). For a future comparison, retain the commit, board, OS, compiler, library versions, output mode, governor, background services and raw trial files. Append a dated finding here when a decision changes.
+See [benchmark methodology and commands](../benchmarks/compare/README.md) and the [showroom instructions](SHOWROOM.md#scheduled-playback). For a future comparison, retain the commit, board, OS, compiler, library versions, output mode, governor, background services and raw trial files. Append a dated finding here when a decision changes.
 
 | Milestone | Revision |
 |---|---|
@@ -146,15 +146,15 @@ See [benchmark methodology and commands](benchmarks/compare/README.md) and the [
 | Input readiness | `f556282` |
 | Animation scheduler and playback | `bcc6dc9` |
 
-Local raw evidence lives under `build/` and is excluded from Git. The paths below identify the original checkout only. A fresh checkout retains the findings above. Copy local results before rebuilding or cleaning.
+Local raw evidence lives under `build/logs/history/` and is excluded from Git. The paths below identify the original checkout only. A fresh checkout retains the findings above. Copy local results before rebuilding or cleaning.
 
-- Mac comparison in `build/compare/results.json` and `results.csv`.
-- Pi comparison in `build/amber8.pbyZbzww/compare/`, including JSON, CSV and matching PNG captures.
-- Pi HDMI runs in `build/amber8.pbyZbzww/` under `default-*.json`, `software-*.json`, `sdl-idle.log`, `input-test/` and `animation.json`.
+- Mac comparison in `build/logs/history/compare/results.json` and `results.csv`.
+- Pi comparison in `build/logs/history/amber8.pbyZbzww/compare/`, including JSON, CSV and matching PNG captures.
+- Pi HDMI runs in `build/logs/history/amber8.pbyZbzww/` under `default-*.json`, `software-*.json`, `sdl-idle.log`, `input-test/` and `animation.json`.
 
 ## 7. Sound Rescue on the original Zero W
 
-The [native game port](examples/rescue/README.md) exercises a scrolling panorama, physics, weather and input. It keeps the original game artwork and scoring outside the UI library. Amber8 supplies drawing, scheduling, SDL presentation and input waiting. The game uses two 640×360 canvases to identify changes in 12-row bands. When the background shifts, it submits the whole image. The spectrum demo's 60 FPS result does not generalize to this workload.
+The [native game port](../examples/rescue/README.md) exercises a scrolling panorama, physics, weather and input. It keeps the original game artwork and scoring outside the UI library. Amber8 supplies drawing, scheduling, SDL presentation and input waiting. The game uses two 640×360 canvases to identify changes in 12-row bands. When the background shifts, it submits the whole image. The spectrum demo's 60 FPS result does not generalize to this workload.
 
 The headless pair matched the original Phosphor a2bdb4f game pixels on 30 warmup and 300 timed frames. A separate test compared 26 additional frames including all six sky and weather previews. Median drawing on the Pi took 13.27 ms in the original and 11.96 ms in Amber8. The corresponding p95 values were 13.74 and 12.24 ms. These timings exclude physics, presentation, glow and scanlines.
 
@@ -169,15 +169,15 @@ Two alternating pairs of full and partial trials used the 50% budget on KMSDRM H
 
 The hover gain was about 31%. Westbound results overlapped because both policies used full uploads. The Pi showed no throttling flags at checks. One windowed Mac session reached about 50 submissions/s in both cases. The measurements exclude panel cadence and physical key response. For faster scrolling, investigate keeping the panorama resident on the GPU and moving a source rectangle, then measure compositing overhead and verify pixels before adopting that change.
 
-Original local results live in `build/amber8.pbyZbzww/rescue/`, `build/rescue-pair.jsonl` and `build/rescue-mac.jsonl`.
+Original local results live in `build/logs/history/amber8.pbyZbzww/rescue/`, `build/logs/history/rescue-pair.jsonl` and `build/logs/history/rescue-mac.jsonl`.
 
 ## 8. Building for the original Zero W on a Mac
 
-Use the [Mac build and deployment workflow](tools/PI.md) for the existing test service. A clean parallel build of the Sound Rescue showroom at c5d7b49 took 1.93 seconds on the Mac after setup and produced a 337,684-byte ARMv6 hard-float Linux executable. This excludes the one-time system snapshot, emulation, SSH and display trial. Rebuild the snapshot after changing the target OS or libraries. The 64-bit Zero 2 W environment cannot provide the original Zero's ABI.
+Use the [Mac build and deployment workflow](../tools/pi/PI.md) for the existing test service. A clean parallel build of the Sound Rescue showroom at c5d7b49 took 1.93 seconds on the Mac after setup and produced a 337,684-byte ARMv6 hard-float Linux executable. This excludes the one-time system snapshot, emulation, SSH and display trial. Rebuild the snapshot after changing the target OS or libraries. The 64-bit Zero 2 W environment cannot provide the original Zero's ABI.
 
 QEMU boots the physical Zero W's kernel with a disposable, minimal userspace. Its copied board description disables the unsupported power controller, secondary MMC and extra serial devices and routes PL011 to the test console. The checks cover SDL software rendering and two scripted flight states. Only physical tests exercise HDMI and KMSDRM. Keep QEMU timings out of performance comparisons.
 
-The QEMU-tested SHA-256 `ee09bc1950cb8828b701cf6f58e555b6f2084864669c138bbd7c53bb5b52541f` matched the upload and the restarted service's live executable. In one fullscreen KMSDRM run at the 50% budget, the second 10-second hover window measured 17.27 submissions/s at 47.79% CPU and 3.36% upload area. Westbound flight measured 15.06 submissions/s at 46.25% CPU and 100% upload area. This single trial verifies deployment. It cannot establish a compiler speed advantage over section 7. Local logs are in `build/pi-release/build/deploy.log` and `build/pi-release/build/pi/qemu.log`.
+The QEMU-tested SHA-256 `ee09bc1950cb8828b701cf6f58e555b6f2084864669c138bbd7c53bb5b52541f` matched the upload and the restarted service's live executable. In one fullscreen KMSDRM run at the 50% budget, the second 10-second hover window measured 17.27 submissions/s at 47.79% CPU and 3.36% upload area. Westbound flight measured 15.06 submissions/s at 46.25% CPU and 100% upload area. This single trial verifies deployment. It cannot establish a compiler speed advantage over section 7. Local logs are in `build/logs/history/pi-release/build/deploy.log` and `build/logs/history/pi-release/build/pi/qemu.log`.
 
 ## 9. Separate gameplay budget on the original Zero W
 
@@ -190,4 +190,4 @@ One `make deploy-pi PI_FLIGHT=compare` comparison used the same Mac-built execut
 | Hover | 16.66 | 47.40% | 29.54 | 80.00% | 77% |
 | Westbound | 15.86 | 47.56% | 28.00 | 81.28% | 77% |
 
-The higher budget helped even when scrolling required full uploads. These short trials measure SDL submissions, leaving panel cadence, keyboard latency and sustained thermal behavior unverified. The service restarted with the tested binary. Local log in `build/pi-game/build/compare.log`.
+The higher budget helped even when scrolling required full uploads. These short trials measure SDL submissions, leaving panel cadence, keyboard latency and sustained thermal behavior unverified. The service restarted with the tested binary. Local log in `build/logs/history/pi-game/build/compare.log`.

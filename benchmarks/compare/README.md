@@ -11,7 +11,7 @@ Use a clean checkout with C++17, a C compiler, Make, binutils or Xcode tools, Py
     DURATION=60 TRIALS=5 make benchmark-compare
     make benchmark-compare ENGINES="amber spans"
 
-Each comparison overwrites build/compare. Keep a copy before rerunning. The Markdown report, JSON, CSV and lossless PNGs live there. Rebuild from a fresh worktree after changing compilers, flags or SDL. For web tests use Emscripten 4.0.15, Node, Python Playwright and Chromium on PATH, then run `make test-web && make test-browser`.
+Each comparison overwrites build/benchmarks/compare. Keep a copy before rerunning. The Markdown report, JSON, CSV and lossless PNGs live there. Rebuild from a fresh worktree after changing compilers, flags or SDL. For web tests use Emscripten 4.0.15, Node, Python Playwright and Chromium on PATH, then run `make test-web && make test-browser`.
 
 ## What each trial measures
 
@@ -35,7 +35,7 @@ Use a verified SSH configuration alias with key authentication. For a new host c
 
 The probe reads board identity, OS, RAM, tools, DRM modes and available status utilities. Deployment requires a clean tracked tree, sends only committed HEAD into a fresh private home subdirectory, runs native baselines first and retrieves results into a unique local build directory. No sudo, package installs, service stops or changes to the running display. Allow room for a fresh checkout, the 68 MiB LVGL archive and extracted build per run. A missing SDL or failed LVGL setup is logged. Keep original Zero and Zero 2 W results separate by model and architecture.
 
-For presentation, from an available local graphical session run `make benchmark-sdl` and `./build/showroom --idle-check`. Save separate results with default settings and with SDL_RENDER_DRIVER=software and SDL_FRAMEBUFFER_ACCELERATION=0. On an available KMS console use SDL_VIDEO_DRIVER=kmsdrm and --fullscreen. Record actual renderer and refresh, repeat after thermal soak, and check missed refreshes with presentation timestamps. The showroom measures receiver submission, a different workload. Panel cadence, key-to-photon delay and power need external evidence. Never infer these from headless results.
+For presentation, from an available local graphical session run `make benchmark-sdl` and `./build/native/showroom --idle-check`. Save separate results with default settings and with SDL_RENDER_DRIVER=software and SDL_FRAMEBUFFER_ACCELERATION=0. On an available KMS console use SDL_VIDEO_DRIVER=kmsdrm and --fullscreen. Record actual renderer and refresh, repeat after thermal soak, and check missed refreshes with presentation timestamps. The showroom measures receiver submission, a different workload. Panel cadence, key-to-photon delay and power need external evidence. Never infer these from headless results.
 
 ## Interim decision • Mac only
 
@@ -86,11 +86,11 @@ The user confirmed visible HDMI output. A short live trace of the idle showroom 
 
 The standalone Linux probe in benchmarks/sdl-idle.c uses SDL alone. Run on a free KMS console with the same SDL3 build, without touching input during sampling. Each interval lasts three seconds. The optional wait argument runs just the SDL wait case. The optional memory argument exits after setup. The sleep control ignores all input.
 
-    mkdir -p build
-    cc -O2 benchmarks/sdl-idle.c $(pkg-config --cflags --libs sdl3) -o build/sdl-idle
-    SDL_VIDEO_DRIVER=kmsdrm build/sdl-idle
-    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 build/sdl-idle wait
-    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=software build/sdl-idle wait
+    mkdir -p build/benchmarks
+    cc -O2 benchmarks/sdl-idle.c $(pkg-config --cflags --libs sdl3) -o build/benchmarks/sdl-idle
+    SDL_VIDEO_DRIVER=kmsdrm build/benchmarks/sdl-idle
+    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 build/benchmarks/sdl-idle wait
+    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=software build/benchmarks/sdl-idle wait
 
 | OpenGL idle strategy | One core | Voluntary switches/s |
 |---|---:|---:|

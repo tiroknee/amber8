@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-folder = Path("build/compare")
+folder = Path("build/benchmarks/compare")
 data = json.loads((folder/"results.json").read_text())
 host = data["host"]
 lines = ["# RNET software rendering", "",

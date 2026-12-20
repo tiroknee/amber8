@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 const size = 640*360;
 const report = {};
 async function run(name, events) {
-  const wasm = await require('../../build/'+name+'.js')();
+  const wasm = await require('../../build/web/'+name+'.js')();
   const input = events.map(e=>e.join(' ')).join('\n');
-  const native = execFileSync('build/native',{input,maxBuffer:64*1024*1024});
+  const native = execFileSync('build/web/oracle-native',{input,maxBuffer:64*1024*1024});
   let offset=0,frames=0;
   for (const [i,event] of events.entries()) {
     const ptr = wasm._step(...event);
@@ -39,6 +39,6 @@ async function run(name, events) {
     ...keys(2,-1,-1),...keys(0,-1),...Array(1000).fill([0,-1,-1])
   ]);
   await run('oracle',[...keys(3,-1,-1,8,-1),...keys(4,-1,-1,8,-1)]);
-  fs.writeFileSync('build/parity.json',JSON.stringify(report,null,2));
+  fs.writeFileSync('build/web/parity.json',JSON.stringify(report,null,2));
   console.log(report);
 })().catch(e=>{console.error(e);process.exitCode=1});

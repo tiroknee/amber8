@@ -25,10 +25,10 @@ Active flight targets 85% of one CPU core, up to 60 FPS. This is a soft target. 
 
     make test test-sdl
     make benchmark-rescue
-    ./build/showroom --rescue-check --partial
-    ./build/showroom --rescue-check --game-cpu-budget 50 --partial
-    ./build/showroom --rescue-check --game-cpu-budget 50 --full
+    ./build/native/showroom --rescue-check --partial
+    ./build/native/showroom --rescue-check --game-cpu-budget 50 --partial
+    ./build/native/showroom --rescue-check --game-cpu-budget 50 --full
 
-The headless pair alternates draw order for 300 fixed flight frames after 30 warmups, checks every pixel, and writes build/rescue.ppm and build/rescue-pair.jsonl. It excludes physics, clock effects and presentation from timings. The test suite also checks six lighting/weather combinations, moving birds, the winch and controls. It does not prove every mission is completable.
+The headless pair alternates draw order for 300 fixed flight frames after 30 warmups, checks every pixel, and writes build/benchmarks/rescue.ppm and build/benchmarks/rescue-pair.jsonl. It excludes physics, clock effects and presentation from timings. The test suite also checks six lighting/weather combinations, moving birds, the winch and controls. It does not prove every mission is completable.
 
 For a free Pi console prefix the display commands with `SDL_VIDEO_DRIVER=kmsdrm` and append `--fullscreen --input-wait`. Avoid keyboard input during the test. The display check uses a seeded Free Play flight at clear dusk. It warms the landscape, then samples hover and westward flight separately. Each has a 10-second learning period (sample 0) followed by 10 seconds of continued adaptation (sample 1). Results give process CPU as a percent of one core, texture upload area as a percent of full frames, and SDL submissions per second. This does not measure panel refreshes or physical input latency. In partial mode each frame is redrawn to an alternate canvas. The host compares 12-row bands against the last submission while stationary and bypasses comparison when the panorama scrolls.

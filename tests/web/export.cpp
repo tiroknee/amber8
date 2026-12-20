@@ -1,5 +1,5 @@
 // Compile each actual browser download with -DEXPORT_BITS=1, 2 or 3.
-#include "../examples/pixelart/art.hpp"
+#include "../../examples/pixelart/art.hpp"
 #if EXPORT_BITS == 1
 #include "art1.hpp"
 constexpr auto& expected = artwork::star1;

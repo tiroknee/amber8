@@ -12,7 +12,7 @@ import tempfile
 import time
 
 OUT = Path("build/pi")
-ROOT = OUT / "sysroot"
+ROOT = Path("build/toolchains/pi-sysroot")
 APP = OUT / "showroom"
 PASS = "AMBER8-ZERO-PASS"
 
@@ -23,12 +23,13 @@ def ssh(host, key):
 
 
 def setup(host, key):
+    ROOT.parent.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         base = Path(tmp)
         with (base / "inputs.tar").open("wb") as out:
             sp.run(ssh(host, key) + ["sh -s"],
-                   input=Path("tools/pi-snapshot.sh").read_bytes(), stdout=out, check=True)
+                   input=Path("tools/pi/pi-snapshot.sh").read_bytes(), stdout=out, check=True)
         new = base / "root"
         new.mkdir()
         with tarfile.open(base / "inputs.tar") as archive:
@@ -52,7 +53,7 @@ def initramfs(binary):
         os.link(ROOT / "usr/bin/busybox", root / "busybox")
         (root / "showroom").write_bytes(binary)
         (root / "showroom").chmod(0o755)
-        shutil.copyfile("tools/pi-init.sh", root / "init")
+        shutil.copyfile("tools/pi/pi-init.sh", root / "init")
         (root / "init").chmod(0o755)
         files = sorted(str(p.relative_to(root)) for p in root.rglob("*"))
         with (OUT / "init.cpio").open("wb") as out:
@@ -85,7 +86,8 @@ def test():
            "-dtb", dtb, "-initrd", OUT / "init.cpio", "-display", "none",
            "-icount", "shift=4,sleep=off", "-serial", "stdio", "-monitor", "none", "-nic", "none", "-no-reboot",
            "-append", "console=ttyAMA0,115200 panic=-1"]
-    log = OUT / "qemu.log"
+    log = Path("build/logs/qemu.log")
+    log.parent.mkdir(parents=True, exist_ok=True)
     with log.open("wb") as out, sp.Popen(cmd, stdin=sp.DEVNULL, stdout=out, stderr=sp.STDOUT) as vm:
         try:
             for _ in range(1200):
@@ -109,7 +111,7 @@ def deploy(host, key):
     if digest != (OUT / "tested.sha256").read_text():
         raise SystemExit("Binary changed since QEMU test")
     mode = {"1": "flight", "compare": "compare"}.get(os.getenv("PI_FLIGHT"), "normal")
-    script = Path("tools/pi-deploy.sh").read_text()
+    script = Path("tools/pi/pi-deploy.sh").read_text()
     command = shlex.join(["sh", "-c", script, "amber8", digest, mode])
     sp.run(ssh(host, key) + [command], input=binary, check=True)
 

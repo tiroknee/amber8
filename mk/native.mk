@@ -1,0 +1,79 @@
+build/native/run: benchmarks/reference.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile mk/native.mk
+	@mkdir -p $(@D)
+	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core benchmarks/reference.cpp -o $@
+
+test: build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+	@./build/native/test-animation
+	@./build/native/test-spectrum
+	@./build/native/test-rescue
+	@./build/native/test-core
+	@./build/native/test-bitmap
+	@./build/native/test-menu
+	@./build/native/receiver Right Right Return > build/native/amber.ppm
+	@./build/native/frame > build/native/amber8.ppm
+	@cmp baseline/text.ppm build/native/amber8.ppm
+	@./build/native/run test
+	@for scene in text menu redraw; do cmp baseline/$$scene.ppm build/native/$$scene.ppm || exit 1; done
+	@echo "Frames and idle checks passed"
+
+build/native/frame: examples/radio/frame.cpp $(radio_headers) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+build/native/test-core: tests/core/core.cpp $(radio_headers) $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ireference/core $< -o $@
+
+build/native/test-menu: tests/core/menu.cpp $(radio_headers) $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ireference/core $< -o $@
+
+build/native/receiver: examples/radio/receiver.cpp $(radio_headers) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+.PHONY: demo
+demo: build/native/receiver
+	python3 examples/radio/live.py
+
+build/native/test-bitmap: tests/examples/bitmap.cpp examples/radio/rnet_bitmap.hpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+build/native/test-spectrum: tests/examples/spectrum.cpp examples/showroom/spectrum.hpp examples/showroom/show.hpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+build/native/test-rescue: tests/examples/rescue.cpp $(rescue_headers) $(headers) $(wildcard reference/core/*.hpp)
+	@mkdir -p $(@D)
+	@cmp reference/REVISION examples/rescue/REVISION
+	@cmp reference/LICENSE examples/rescue/LICENSE
+	$(CXX) $(flags) -ffp-contract=off -Ireference/core $< -o $@
+
+build/native/test-animation: tests/core/animation.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+ifeq ($(shell uname),Darwin)
+ifeq ($(shell command -v pkg-config),)
+sdlprefix := $(shell brew --prefix sdl3)
+SDL_CFLAGS ?= -I$(sdlprefix)/include
+SDL_LIBS ?= -L$(sdlprefix)/lib -lSDL3
+endif
+endif
+SDL_CFLAGS ?= $(shell pkg-config --cflags sdl3)
+SDL_LIBS ?= $(shell pkg-config --libs sdl3)
+.PHONY: sdl3 showroom test-sdl benchmark-sdl
+sdl3: build/native/showroom
+showroom: sdl3
+	./build/native/showroom
+
+build/native/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/native/editor_host.hpp examples/showroom/native/main.cpp $(showroom_src) backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/native/main.cpp examples/showroom/show.cpp examples/rescue/host.cpp -o $@ $(SDL_LIBS)
+test-sdl: sdl3
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/native/showroom --test
+
+.PHONY: rescue
+rescue: build/native/showroom
+	./build/native/showroom --rescue

@@ -10,10 +10,10 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(5000)
-    page.set_content(Path("build/index.html").read_text())
+    page.set_content(Path("build/web/index.html").read_text())
     page.wait_for_selector(".ready")
     page.wait_for_function("frames === 1")
-    page.screenshot(path="build/showroom.png", full_page=True)
+    page.screenshot(path="build/web/showroom.png", full_page=True)
     def color():
         page.wait_for_function("!pending")
         return page.evaluate("Array.from(ctx.getImageData(0,0,1,1).data)")
@@ -84,7 +84,7 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width":1200,"height":1100})
     page.get_by_text('Amber',exact=True).click()
     page.wait_for_function("!pending")
-    page.screenshot(path="build/art.png",full_page=True)
+    page.screenshot(path="build/web/art.png",full_page=True)
     assert page.evaluate("engine._swatch(7)") == 0xffb43e
     for x, shades in [(16,2),(224,4),(432,8)]:
         assert page.evaluate("""x=>new Set(Array.from({length:8},(_,i)=>
@@ -103,8 +103,8 @@ with sync_playwright() as pw:
         page.locator('#depth').select_option(str(bits))
         with page.expect_download() as file:
             page.locator('#export').click()
-        file.value.save_as(f'build/art{bits}.hpp')
-        assert f'Sprite<16,16,{bits},true>' in Path(f'build/art{bits}.hpp').read_text()
+        file.value.save_as(f'build/web/art{bits}.hpp')
+        assert f'Sprite<16,16,{bits},true>' in Path(f'build/web/art{bits}.hpp').read_text()
     with page.expect_download() as png:
         page.locator('#spritePNG').click()
     assert png.value.path().read_bytes()[16:24]==bytes.fromhex('0000001000000010')
@@ -115,7 +115,7 @@ with sync_playwright() as pw:
     assert page.evaluate("rate === 1")
     page.keyboard.press("Space")
     page.wait_for_function("engine._scanWait(performance.now()) < 0 && !pending", timeout=18000)
-    page.screenshot(path="build/spectrum.png", full_page=True)
+    page.screenshot(path="build/web/spectrum.png", full_page=True)
     idle = page.evaluate("renders")
     page.wait_for_timeout(250)
     assert page.evaluate("renders") == idle

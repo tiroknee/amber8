@@ -1,4 +1,4 @@
-#include "../examples/showroom/spectrum.hpp"
+#include "../../examples/showroom/spectrum.hpp"
 #include <cassert>
 #include <vector>
 

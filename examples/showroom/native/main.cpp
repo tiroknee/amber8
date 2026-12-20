@@ -1,9 +1,9 @@
 #include <ctime>
 #include <amber8/adaptive.hpp>
-#include "show.hpp"
+#include "../show.hpp"
 #include "editor_host.hpp"
-#include "../pixelart/art.hpp"
-#include "../rescue/host.hpp"
+#include "../../pixelart/art.hpp"
+#include "../../rescue/host.hpp"
 #include <sdl3/display.hpp>
 #include <sdl3/input_wait.hpp>
 #include <array>

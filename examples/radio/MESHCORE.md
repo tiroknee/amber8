@@ -13,10 +13,10 @@ This is a planning model. Amber8 has no radio dependency. Check the actual sende
 
 ## Reproduce
 
-    python3 tools/mesh_budget.py
-    python3 tools/mesh_budget.py --sf 7 --bw 62.5 --cr 6
-    python3 tools/mesh_budget.py --relays 2 --path-bytes 2
-    python3 tools/mesh_budget.py --limit 153
+    python3 examples/radio/mesh_budget.py
+    python3 examples/radio/mesh_budget.py --sf 7 --bw 62.5 --cr 6
+    python3 examples/radio/mesh_budget.py --relays 2 --path-bytes 2
+    python3 examples/radio/mesh_budget.py --limit 153
 
 The calculator uses the [RadioLib 7.8.1 SX126x equation](https://github.com/jgromes/RadioLib/blob/7.8.1/src/modules/SX126x/SX126x.cpp#L739-L767), explicit header, CRC, low-rate optimization for symbols at least 16 ms and MeshCore RadioLibWrappers.h preamble (32 symbols for SF7–8, 16 above). The example SF8, 62.5 kHz, 4/5 comes from platformio.ini and companion MyMesh.h. Check actual settings. Route totals sum the sender and each relay once as path entries are consumed. This is calculated transmission airtime. Scheduling, duty-cycle waits, collisions, losses, acknowledgments, retries and delivery latency require separate measurements.
 
