@@ -33,15 +33,25 @@ bool edited = false;
 void specimen() {
     Theme t = receiver.themes[receiver.palette];
     canvas.clear(t.paper);
-    canvas.text(sample, 24, 20, zoom, t.accent);
-    canvas.rect(24, 69, 592, 2, t.track);
-    canvas.text("ABCDEFGHIJKLMNOPQRSTUVWXYZ",24,92,3,t.text,1,false,2);
-    canvas.text("abcdefghijklmnopqrstuvwxyz",24,135,3,t.text,1,false,2);
-    canvas.text("0123456789",24,182,3,t.text,1,false,2);
-    canvas.text("0O 1Il 5S 8B",320,182,3,t.accent);
-    canvas.rect(24,222,592,2,t.track);
-    canvas.text(R"SYM(!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~)SYM",24,246,3,t.text);
-    canvas.text("The quick brown fox jumps over the lazy dog.",24,310,2,t.muted);
+    using font::Weight;
+    for (auto weight : {Weight::Regular,Weight::Bold}) {
+        bool bold = weight == Weight::Bold;
+        int y = bold ? 72 : 0;
+        canvas.text(bold ? "BOLD" : "REGULAR",24,y+7,1,t.muted);
+        canvas.text(sample,24,y+20,zoom,weight,t.accent);
+        canvas.rect(24,y+69,592,2,t.track);
+
+        int x = bold ? 340 : 24;
+        canvas.text(bold ? "BOLD" : "REGULAR",x,160,2,weight,t.accent);
+        canvas.text("ABCDEFGHIJKLM",x,191,2,weight,t.text,1,false,3);
+        canvas.text("NOPQRSTUVWXYZ",x,212,2,weight,t.text,1,false,3);
+        canvas.text("abcdefghijklm",x,239,2,weight,t.text,1,false,3);
+        canvas.text("nopqrstuvwxyz",x,260,2,weight,t.text,1,false,3);
+        canvas.text("0123456789  0O 1Il 5S 8B",x,289,2,weight,t.accent);
+        canvas.text(R"SYM(!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~)SYM",x,319,1,weight,t.text);
+        canvas.text("The quick brown fox jumps over the lazy dog.",x,337,1,weight,t.text);
+    }
+    canvas.rect(319,158,2,188,t.track);
 }
 
 void widgets() {

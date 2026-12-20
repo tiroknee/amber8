@@ -24,7 +24,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
 | Enter, Space | Activate, adjust or mute |
 | T | Cycle the palette except on the frozen text scene |
-| Up, Down | Change sample size on the font scene |
+| Up, Down | Resize both Regular and Bold samples on the font scene |
 | C | Toggle a crosshair that tracks the mouse without uploading pixels |
 | F9 | Blank once, then consume the first key or mouse button to wake |
 | Escape, Q | Exit while awake |
@@ -122,6 +122,16 @@ screen.text(u8"│ RNET  │", 12, 60, 2);
 screen.text(u8"└───────┘", 12, 76, 2);
 ```
 
+Regular is the default. Pass a weight after the scale to select it explicitly.
+
+```cpp
+using amber8::font::Weight;
+screen.text("North relay", 12, 12, 3, Weight::Regular);
+screen.text("North relay", 12, 44, 3, Weight::Bold, amber8::amber.accent);
+```
+
+Bold uses the eight-shade ink ramp for ASCII and extended Latin. Icons and terminal graphics retain their original pixels. At 1×, shaded strokes include hand-tuned edges for `MWm8@0Be`. Larger sizes expand strokes by 35% horizontally and 26.25% vertically, using the available spacing. Both weights share advances and centering. Reserve the full cell for drawing or clearing Bold, including the trailing spacing and eighth row. With zero spacing the right edge stops at the glyph boundary.
+
 Measure in unscaled pixels with amber8::font::width(label) and height(label). Use fit(label, available) to trim at UTF-8 boundaries with default spacing. Glyphs align at the top. Allow 12 rows for mixed lines with faces, 8 for standard text and icons. Terminal blocks and lines use contiguous 6×8 cells. Glyphs inherit the text color and opacity.
 
 The decoder supports a fixed repertoire of individual code points and skips text and emoji presentation selectors. Unknown characters and malformed sequences use a question mark. Complex emoji sequences, skin tones, flag pairs and combining marks have no shaping support. Use precomposed letters in native code. The browser sample normalizes to NFC.
@@ -132,7 +142,7 @@ Edit tools/symbols.py and run `python3 tools/symbols.py` to regenerate the check
 
 Run `make web` with Emscripten 4.0.15 on PATH and Python 3. The resulting build/index.html embeds the C++17 WASM renderer and license. It needs no network or external assets. Open in a local browser or serve the build directory on loopback with `python3 -m http.server 3000 --bind 127.0.0.1 --directory build`.
 
-Choose Receiver, Widgets, Reference, Bitmap text or Symbols. Open #font to type a custom 24-character sample and change its scale from 1× to 4×. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the receiver, widgets and font specimen. The Reference fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
+Choose Receiver, Widgets, Reference, Bitmap text or Symbols. Open #font to compare Regular and Bold with the same 24-character sample at 1× through 4×. Click the display to focus it. Arrows and Home/End select controls, Enter activates them and Space toggles a channel in Widgets. Escape releases focus and Tab visits page controls. Click a receiver command or widget row to activate it directly. Phosphor, Amber and Ice apply to the receiver, widgets and font specimen. The Reference fixture keeps its reference colors. Hover or tap to inspect RGB values. Save PNG exports the original 640×360 pixels.
 
 The footer counts successful WASM draws and requestAnimationFrame canvas writes separately. Multiple inputs can share one canvas write. Idle pages schedule no continuous loop. Last render time covers the WASM call only. Browser timer precision varies. Neither counter measures monitor refreshes or Pi throughput.
 

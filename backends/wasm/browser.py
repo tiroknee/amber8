@@ -51,6 +51,9 @@ with sync_playwright() as pw:
     page.wait_for_function("!pending")
     assert page.locator("#factor").inner_text() == "1×"
     assert page.evaluate("ctx.getImageData(25,22,1,1).data[0]") == 104
+    # The 1x 'a' has a shaded pixel just inside its right stroke in Bold.
+    assert page.evaluate("ctx.getImageData(27,23,1,1).data[0]") == 8
+    assert page.evaluate("ctx.getImageData(27,95,1,1).data[0]") == 45
     page.locator("#size").press("End")
     assert page.locator("#factor").inner_text() == "4×"
     page.get_by_text("Receiver", exact=True).click()

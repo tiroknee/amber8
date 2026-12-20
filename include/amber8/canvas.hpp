@@ -1,7 +1,7 @@
 #pragma once
 // Drawing adapted from Phosphor a2bdb4f, copyright 2026 tiroknee (MIT, see LICENSE).
 #include "color.hpp"
-#include "font.hpp"
+#include "bold.hpp"
 #include "utf8.hpp"
 #include <algorithm>
 #include <vector>
@@ -58,16 +58,31 @@ public:
     void text(std::string_view label, int x, int y, std::uint16_t scale = 1,
               Color c = ink, double opacity = 1, bool center = false,
               std::uint16_t spacing = 1) {
+        text(label,x,y,scale,font::Weight::Regular,c,opacity,center,spacing);
+    }
+
+    void text(std::string_view label, int x, int y, std::uint16_t scale,
+              font::Weight weight, Color c = ink, double opacity = 1,
+              bool center = false, std::uint16_t spacing = 1) {
         if (!scale || label.empty()) return;
         Wide step = (5 + Wide(spacing))*scale;
         Wide pen = x;
         if (center) pen -= (font::width(label,spacing)*scale)/2;
+        const bool bold = weight == font::Weight::Bold;
+        const auto shades = bold ? ramp(c) : Ramp{};
+        auto paint = [&](int dx,int dy,int w,int h,int shade) {
+            fill(pen+dx,Wide(y)+dy,w,h,shades[shade],opacity);
+        };
         while (!label.empty()) {
             auto code = font::decode(label);
             if (font::selector(code)) continue;
             if (code >= 128) {
                 if (auto symbol = font::lookup(code)) {
-                    for (int r=0; r<symbol->height; ++r) {
+                    if (bold && symbol->width==5 && symbol->height<=8) {
+                        font::detail::Letter g;
+                        std::copy_n(font::rows+symbol->offset,symbol->height,g.rows);
+                        font::detail::bold(g,0,scale,spacing!=0,paint);
+                    } else for (int r=0; r<symbol->height; ++r) {
                         auto row=font::rows[symbol->offset+r];
                         for (int b=0; b<symbol->width; ++b)
                             if (row & (1 << (symbol->width-b-1)))
@@ -83,7 +98,11 @@ public:
             if (index != std::string_view::npos) {
                 auto bits = font::glyph[index];
                 int drop = std::string_view("gjpqy,;").find(ch) != std::string_view::npos;
-                for (int r = 0; r < 7; ++r)
+                if (bold) {
+                    font::detail::Letter g;
+                    for (int r=0;r<7;++r) g.rows[r+drop]=std::uint8_t(bits>>((6-r)*8));
+                    font::detail::bold(g,ch,scale,spacing!=0,paint);
+                } else for (int r = 0; r < 7; ++r)
                     for (int b = 0; b < 5; ++b)
                         if ((bits >> ((6-r)*8+4-b)) & 1)
                             fill(pen+b*scale, Wide(y)+(r+drop)*scale, scale, scale, c, opacity);

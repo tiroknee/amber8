@@ -41,6 +41,7 @@ int main() {
     CHECK(spriteTest.data()[0]==colors[2] && spriteTest.data()[2]==colors[7]);
     constexpr Sprite<3,2,1> mono{{0x2a}};
     CHECK(mono.at(0,1)==1 && mono.at(1,1)==0);
+    using font::Weight;
     CHECK(font::chars.size() == 95);
     CHECK(font::width("©A😀")==27);
     CHECK(font::width("❤️")==8);
@@ -77,8 +78,39 @@ int main() {
             auto end = tile.data()+tile.width()*tile.height();
             auto count = std::count(tile.data(),end,ink);
             CHECK(count == __builtin_popcountll(bits)*scale*scale);
+            Canvas heavy(6*scale,8*scale), faded(6*scale,8*scale);
+            auto letter=font::chars.substr(index,1);
+            heavy.text(letter,0,0,scale,Weight::Bold);
+            faded.text(letter,0,0,scale,Weight::Bold,ink,.5);
+            for (int i=0;i<tile.width()*tile.height();++i) {
+                auto v=heavy.data()[i];
+                if (tile.data()[i]==ink) CHECK(v==ink);
+                if (i%tile.width()==tile.width()-1 || ch==' ') CHECK(v==background);
+                CHECK(faded.data()[i]==blend(background,v,.5));
+            }
         }
     }
+    Canvas sample(48,32), clipped(30,24);
+    sample.text("M",0,0,1,Weight::Bold);
+    CHECK(sample.data()[1]==ramp(ink)[2]); // custom M shoulder
+    sample.clear();
+    sample.text("H",0,0,2,Weight::Bold);
+    CHECK(sample.data()[2]==ramp(ink)[5]); // right edge
+    CHECK(sample.data()[8*48+4]==ramp(ink)[4]); // crossbar
+    sample.clear();
+    sample.text("éy",22,0,4,Weight::Bold,ink,1,true);
+    clipped.text("éy",-3,-5,4,Weight::Bold);
+    for (int i=0;i<24;++i)
+        CHECK(std::equal(clipped.data()+30*i,clipped.data()+30*(i+1),sample.data()+48*(i+5)+3));
+    sample.clear();
+    sample.text("H",0,0,4,Weight::Bold,ink,1,false,0);
+    CHECK(sample.data()[20]==background);
+    sample.clear();
+    sample.text("─😀",0,0,2,Weight::Bold);
+    clipped.clear();
+    clipped.text("─😀",0,0,2,Weight::Regular);
+    for (int i=0;i<24;++i)
+        CHECK(std::equal(clipped.data()+30*i,clipped.data()+30*(i+1),sample.data()+48*i));
     Canvas canvas;
     lake::Frame oracle;
     for (double a : {-.1, 0., .35, .5, .99, 1., 2.}) {
@@ -120,6 +152,8 @@ int main() {
         CHECK(dirty.consume() && !dirty.consume());
         radio.draw(canvas);
         canvas.text("Café © 📻 😀",0,0,2,ink,1,true);
+        canvas.text("MWm8@0Be",0,0,1,Weight::Bold);
+        canvas.text("Café 08",0,0,3,Weight::Bold);
         eight.draw(canvas,8,10,colors,2);
         receiver.press(amber8::Key::right);
         receiver.press(amber8::Key::enter);
