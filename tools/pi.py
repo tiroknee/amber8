@@ -63,7 +63,7 @@ def initramfs(binary):
 def check_flight(log):
     rows = [json.loads(line) for line in log.splitlines() if line.startswith('{"moving"')]
     if ([(r["moving"], r["sample"]) for r in rows] != [(0, 0), (0, 1), (1, 0), (1, 1)]
-            or any(r["presents"] < 1 for r in rows)
+            or any(r["budget"] != 85 or r["presents"] < 1 for r in rows)
             or rows[0]["x"] != rows[1]["x"] or rows[3]["x"] >= rows[2]["x"]):
         raise SystemExit("Incomplete hover or westbound flight in QEMU")
 
@@ -108,7 +108,7 @@ def deploy(host, key):
     digest = hashlib.sha256(binary).hexdigest()
     if digest != (OUT / "tested.sha256").read_text():
         raise SystemExit("Binary changed since QEMU test")
-    mode = "flight" if os.getenv("PI_FLIGHT") == "1" else "normal"
+    mode = {"1": "flight", "compare": "compare"}.get(os.getenv("PI_FLIGHT"), "normal")
     script = Path("tools/pi-deploy.sh").read_text()
     command = shlex.join(["sh", "-c", script, "amber8", digest, mode])
     sp.run(ssh(host, key) + [command], input=binary, check=True)

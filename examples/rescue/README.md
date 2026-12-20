@@ -19,12 +19,15 @@ The original game, coast, Seattle scene, weather, bird motion and mode controls 
 
 Amber8 Canvas supplies rectangles, blending, pixel storage and bitmap text. The game keeps its original colors and caches the current sky's panorama. The native host uses the showroom's SDL input wait, display, clock-driven animation and CPU controller. It leaves out clock-wide glow and scanlines. Active flight advances independently of rendering, subdividing long intervals into at most 100 ms before the original physics substeps. Menus and pause wait for input.
 
+Active flight targets 85% of one CPU core, up to 60 FPS. This is a soft target. Use `--game-cpu-budget 50` to reproduce the earlier baseline. The separate `--cpu-budget` controls showroom animation and stays at 50% on the test Pi. Pausing or leaving flight stops the game timer.
+
 ## Reproduce
 
     make test test-sdl
     make benchmark-rescue
-    ./build/showroom --rescue-check --cpu-budget 50 --partial
-    ./build/showroom --rescue-check --cpu-budget 50 --full
+    ./build/showroom --rescue-check --partial
+    ./build/showroom --rescue-check --game-cpu-budget 50 --partial
+    ./build/showroom --rescue-check --game-cpu-budget 50 --full
 
 The headless pair alternates draw order for 300 fixed flight frames after 30 warmups, checks every pixel, and writes build/rescue.ppm and build/rescue-pair.jsonl. It excludes physics, clock effects and presentation from timings. The test suite also checks six lighting/weather combinations, moving birds, the winch and controls. It does not prove every mission is completable.
 

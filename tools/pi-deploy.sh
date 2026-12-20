@@ -35,10 +35,16 @@ if ! cmp -s "$candidate" "$app"; then
     restore=1
     mv -f "$candidate" "$app"
 fi
-if [ "$2" = flight ]; then
+if [ "$2" = flight ] || [ "$2" = compare ]; then
     stopped=1
     systemctl --user stop "$unit"
-    SDL_VIDEO_DRIVER=kmsdrm timeout 90 "$app" --fullscreen --input-wait --partial --cpu-budget 50 --rescue-check
+    flight() {
+        SDL_VIDEO_DRIVER=kmsdrm timeout 90 "$app" --fullscreen --input-wait --partial --cpu-budget 50 --rescue-check "$@"
+    }
+    if [ "$2" = compare ]; then
+        flight --game-cpu-budget 50
+    fi
+    flight
 fi
 systemctl --user restart "$unit"
 sleep 4

@@ -430,7 +430,7 @@ void benchmark(App& app) {
 int run(int argc,char** argv) {
     bool flight=false, flightTest=false;
     bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
-    int scale=1,budget=25;
+    int scale=1,budget=25,gameBudget=85;
     bool adaptiveTest=false,partial=true;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
@@ -443,18 +443,19 @@ int run(int argc,char** argv) {
         else if (arg=="--test") testing=true;
         else if (arg=="--idle-check") idle=true;
         else if (arg=="--adaptive-check") adaptiveTest=true;
-        else if (arg=="--cpu-budget") {
+        else if (arg=="--cpu-budget" || arg=="--game-cpu-budget") {
             if (++i>=argc) throw std::runtime_error("Missing CPU budget");
             std::size_t consumed=0;
-            budget=std::stoi(argv[i],&consumed);
-            check(!argv[i][consumed] && budget>=1 && budget<=100,"Expected a CPU budget of 1 to 100");
+            int& target=arg=="--game-cpu-budget" ? gameBudget : budget;
+            target=std::stoi(argv[i],&consumed);
+            check(!argv[i][consumed] && target>=1 && target<=100,"Expected a CPU budget of 1 to 100");
         }
         else if (arg=="--animation-check") animate=true;
         else if (arg=="--benchmark") bench=true;
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--game-cpu-budget PCT] [--rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
                      <<"1-7 scenes, 8 Sound Rescue, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
@@ -469,7 +470,7 @@ int run(int argc,char** argv) {
     app.title();
     app.render();
     app.flush();
-    if (flight || flightTest) rescue::run(display,wait,budget,refreshLimit(display),partial,flightTest);
+    if (flight || flightTest) rescue::run(display,wait,gameBudget,refreshLimit(display),partial,flightTest);
     else if (testing) test(app);
     else if (bench) benchmark(app);
     else if (idle) idleCheck(app,wait);
@@ -480,7 +481,7 @@ int run(int argc,char** argv) {
         if (app.rescueRequested && !app.quit) {
             app.rescueRequested=false;
             stopScan();
-            if (!rescue::run(display,wait,budget,refreshLimit(display),partial,false)) break;
+            if (!rescue::run(display,wait,gameBudget,refreshLimit(display),partial,false)) break;
             app.page=0;
             app.title();
             app.render();

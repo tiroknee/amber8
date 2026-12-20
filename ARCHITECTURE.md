@@ -178,3 +178,16 @@ Use the [Mac build and deployment workflow](tools/PI.md) for the existing test s
 QEMU boots the physical Zero W's kernel with a disposable, minimal userspace. Its copied board description disables the unsupported power controller, secondary MMC and extra serial devices and routes PL011 to the test console. The checks cover SDL software rendering and two scripted flight states. Only physical tests exercise HDMI and KMSDRM. Keep QEMU timings out of performance comparisons.
 
 The QEMU-tested SHA-256 `ee09bc1950cb8828b701cf6f58e555b6f2084864669c138bbd7c53bb5b52541f` matched the upload and the restarted service's live executable. In one fullscreen KMSDRM run at the 50% budget, the second 10-second hover window measured 17.27 submissions/s at 47.79% CPU and 3.36% upload area. Westbound flight measured 15.06 submissions/s at 46.25% CPU and 100% upload area. This single trial verifies deployment. It cannot establish a compiler speed advantage over section 7. Local logs are in `build/pi-release/build/deploy.log` and `build/pi-release/build/pi/qemu.log`.
+
+## 9. Separate gameplay budget on the original Zero W
+
+Sound Rescue now targets 85% of one core during active play, up to 60 FPS. The showroom keeps its own budget (50% on this Pi). Paused and menu states wait for input. Override gameplay with `--game-cpu-budget`.
+
+One `make deploy-pi PI_FLIGHT=compare` comparison used the same Mac-built executable for both fullscreen KMSDRM flights, testing 50% first. Each row uses the second 10 seconds after 10 seconds of adaptation for that scene. Partial uploads were enabled throughout.
+
+| Scene | 50% submissions/s | CPU | 85% submissions/s | CPU | Gain |
+|---|---:|---:|---:|---:|---:|
+| Hover | 16.66 | 47.40% | 29.54 | 80.00% | 77% |
+| Westbound | 15.86 | 47.56% | 28.00 | 81.28% | 77% |
+
+The higher budget helped even when scrolling required full uploads. These short trials measure SDL submissions, leaving panel cadence, keyboard latency and sustained thermal behavior unverified. The service restarted with the tested binary. Local log in `build/pi-game/build/compare.log`.
