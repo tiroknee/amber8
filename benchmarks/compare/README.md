@@ -79,3 +79,37 @@ Three runs per renderer on KMSDRM at 1280×720, reported 60 Hz, VSync off for th
 | Software | 9.01 | 11.87 | 67780 | 99.77 |
 
 Keep Amber8 for now (A). The headless results favor it for this specific RNET workload. The displayed application exceeds both the 1% idle and 16 MiB targets. Investigate event polling, loaded libraries and buffer costs before changing the drawing engine. The OpenGL upload alone took about 17 ms per frame. Neither physical FPS nor acceleration, physical input latency, power, or unattended reboot was verified. The interactive showroom uses its normal VSync request. The startup service runs the showroom, leaving the benchmark suite on demand.
+
+### Why the original Zero W exceeded the display targets
+
+The user confirmed visible HDMI output. A short live trace of the idle showroom showed a zero-timeout poll, five unsuccessful reads (EAGAIN), then a 1 ms sleep, repeated inside SDL_WaitEvent. The untraced process switched voluntarily about 855 times/s. No redraws were needed.
+
+The standalone Linux probe in benchmarks/sdl-idle.c uses SDL alone. Run on a free KMS console with the same SDL3 build, without touching input during sampling. Each interval lasts three seconds. The optional wait argument runs just the SDL wait case. The optional memory argument exits after setup. The sleep control ignores all input.
+
+    mkdir -p build
+    cc -O2 benchmarks/sdl-idle.c $(pkg-config --cflags --libs sdl3) -o build/sdl-idle
+    SDL_VIDEO_DRIVER=kmsdrm build/sdl-idle
+    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=opengles2 build/sdl-idle wait
+    SDL_VIDEO_DRIVER=kmsdrm SDL_RENDER_DRIVER=software build/sdl-idle wait
+
+| OpenGL idle strategy | One core | Voluntary switches/s |
+|---|---:|---:|
+| SDL_WaitEventTimeout, one call, zero events | 12.36% | 824 |
+| Sleep only | 0.006% | 0.3 |
+| Poll then delay 16 ms | 1.36% | 62 |
+| Poll then delay 8 ms | 2.52% | 121 |
+| Poll then delay 4 ms | 4.62% | 235 |
+| Repeat SDL wait | 12.25% | 831 |
+
+These CPU samples exclude tracing. Longer delays trade latency for CPU. Even 16 ms misses the idle target. Test blocking on input readiness with an explicit wake path for application updates and device changes before adopting a polling interval.
+
+| Process RSS (KiB) | OpenGL | GLES2 | Software |
+|---|---:|---:|---:|
+| Before SDL_Init | 4272 | 4268 | 4272 |
+| Video initialized | 6156 | 6152 | 6156 |
+| Fullscreen KMS window | 46148 | 46144 | 46148 |
+| Renderer | 57448 | 54340 | 57760 |
+| Streaming texture | 57500 | 54448 | 58664 |
+| First frame submitted | 59432 | 57704 | 68756 |
+
+The OpenGL window already mapped 30,952 KiB resident LLVM and 4,272 KiB Gallium. After presentation Gallium reached 9,688 KiB. Library RSS includes file-backed and anonymous pages and cannot be added to anonymous memory totals. The live showroom had 59,712 KiB RSS, 57,200 KiB PSS and 14,836 KiB anonymous. Graphics allocations outside the process may be missing. All three paths reported a current VC4 V3D 2.1 GL context, including SDL software with default framebuffer settings. Loading LLVM alone does not imply software rasterization. For a lower-memory comparison, test direct DRM/KMS scanout of the same framebuffer without creating an SDL graphics window. Check plane scaling, input handling and presentation on hardware before selecting a replacement.
