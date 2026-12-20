@@ -63,8 +63,11 @@ public:
         require(texture && SDL_SetTextureScaleMode(texture.get(),SDL_SCALEMODE_NEAREST)
                 && SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_NONE));
     }
-    void upload(const Color* pixels) {
-        require(SDL_UpdateTexture(texture.get(),nullptr,pixels,width*sizeof(Color)));
+    std::uint64_t uploadedPixels=0;
+    void upload(const Color* pixels,const SDL_Rect* area=nullptr) {
+        if (area) pixels+=area->y*width+area->x;
+        require(SDL_UpdateTexture(texture.get(),area,pixels,width*sizeof(Color)));
+        uploadedPixels+=area ? area->w*area->h : width*height;
         ++uploads;
     }
     void clear() {

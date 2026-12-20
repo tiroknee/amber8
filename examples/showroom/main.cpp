@@ -54,6 +54,8 @@ struct App {
     SDL_Point pointer{320,180};
     const std::uint32_t* pixels=nullptr;
     unsigned draws=0;
+    bool partial=false;
+    ScanDamage pending{};
 
     void title() {
         std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
@@ -61,6 +63,9 @@ struct App {
     }
     void render(int key=-1,int theme=-1) {
         if (auto frame=step(scenes[page],key,theme)) {
+            // A second render before flushing may invalidate another area.
+            if (!dirty && page==6) pending=scanDamage();
+            else pending.count=0;
             pixels=frame;
             ++draws;
             dirty=true;
@@ -68,7 +73,15 @@ struct App {
     }
     void flush() {
         if (hidden || asleep || (!dirty && !refresh)) return;
-        if (dirty) screen.upload(pixels);
+        if (dirty) {
+            if (!pending.count) screen.upload(pixels);
+            for (int i=0;i<pending.count;++i) {
+                auto r=pending.regions[i];
+                SDL_Rect area{r.x,r.y,r.w,r.h};
+                screen.upload(pixels,&area);
+            }
+            pending.count=0;
+        }
         screen.compose(cursor ? &pointer : nullptr);
         screen.present();
         if (page==6 && automatic && sampleStart==0) resetSample();
@@ -150,8 +163,8 @@ struct App {
         case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; sampleStart=0; refresh=true; break;
         case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         case SDL_EVENT_WINDOW_RESIZED: refresh=true; break;
-        case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); dirty=true; break;
-        case SDL_EVENT_RENDER_TARGETS_RESET: dirty=true; break;
+        case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); pending.count=0; dirty=true; break;
+        case SDL_EVENT_RENDER_TARGETS_RESET: pending.count=0; dirty=true; break;
         case SDL_EVENT_RENDER_DEVICE_LOST: throw std::runtime_error("SDL renderer lost");
         case SDL_EVENT_MOUSE_BUTTON_DOWN: if (asleep) wake(); break;
         case SDL_EVENT_MOUSE_MOTION:
@@ -249,6 +262,17 @@ void test(App& app) {
     check(!(SDL_GetWindowFlags(d.handle())&SDL_WINDOW_FULLSCREEN),"Leave fullscreen");
     send(SDL_EVENT_KEY_DOWN,SDLK_7);
     verifyPixels(app);
+    partialScans(true);
+    auto now=SDL_GetTicks();
+    for (int offset:{250,1500,1600,5300,14990,15000}) {
+        if (advanceScan(now+offset)) {
+            app.render();
+            if (offset<14990) check(app.pending.count>0,"Expected partial update");
+            app.flush();
+            verifyPixels(app);
+        }
+    }
+    partialScans(app.partial);
     send(SDL_EVENT_KEY_DOWN,SDLK_LEFT);
     check(app.rate==1 && scanWait(SDL_GetTicks())>=0,"Scan rate");
     send(SDL_EVENT_KEY_DOWN,SDLK_1);
@@ -294,10 +318,11 @@ void adaptiveCheck(App& app,InputWait& wait) {
     std::cout<<"{\"driver\":\""<<SDL_GetCurrentVideoDriver()<<"\",\"renderer\":\""
              <<SDL_GetRendererName(screen.output())<<"\",\"output\":["<<w<<","<<h
              <<"],\"refresh_hz\":"<<(mode?mode->refresh_rate:0)<<",\"vsync\":"<<sync
-             <<",\"budget_pct\":"<<app.controller.budget()<<"}"<<std::endl;
+             <<",\"partial\":"<<app.partial<<",\"budget_pct\":"<<app.controller.budget()<<"}"<<std::endl;
     app.report=true;
     for (int run=1;run<=3;++run) {
         unsigned before=screen.presents;
+        auto uploaded=screen.uploadedPixels;
         auto start=SDL_GetTicks();
         auto cpu=std::clock();
         int initial=app.controller.fps();
@@ -312,6 +337,7 @@ void adaptiveCheck(App& app,InputWait& wait) {
         check(!app.quit && elapsed>=15000,"Adaptive trial interrupted");
         std::cout<<"{\"run\":"<<run<<",\"initial_fps\":"<<initial
                  <<",\"selected_fps\":"<<app.controller.fps()<<",\"elapsed_ms\":"<<elapsed
+                 <<",\"uploaded_pixels\":"<<screen.uploadedPixels-uploaded
                  <<",\"presents\":"<<screen.presents-before
                  <<",\"cpu_pct\":"<<100000.*(std::clock()-cpu)/CLOCKS_PER_SEC/elapsed
                  <<"}"<<std::endl;
@@ -399,10 +425,12 @@ void benchmark(App& app) {
 int run(int argc,char** argv) {
     bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
     int scale=1,budget=25;
-    bool adaptiveTest=false;
+    bool adaptiveTest=false,partial=true;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
         if (arg=="--fullscreen") full=true;
+        else if (arg=="--partial") partial=true;
+        else if (arg=="--full") partial=false;
         else if (arg=="--input-wait") inputWait=true;
         else if (arg=="--test") testing=true;
         else if (arg=="--idle-check") idle=true;
@@ -418,7 +446,7 @@ int run(int argc,char** argv) {
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--cpu-budget PCT] [--adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
                      <<"1-7 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
@@ -427,6 +455,8 @@ int run(int argc,char** argv) {
     Display display("Amber8",W,H,scale,full,sync && !testing && !bench);
     InputWait wait(inputWait);
     App app{display};
+    app.partial=partial;
+    partialScans(partial);
     app.controller=amber8::AdaptiveRate(budget,refreshLimit(display));
     app.title();
     app.render();

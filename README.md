@@ -32,12 +32,22 @@ The native host and browser share examples/showroom/show.cpp. The radio demo and
 
 ### Adaptive playback on native SDL3
 
-Press **7** for Spectrum. Auto starts at 5 FPS and adjusts to a 25% process CPU budget (one core). Space replays with the last selection. **A** starts fresh. Left and Right select fixed rates outside the budget. The browser retains manual rates because its host does not supply process CPU time.
+Press **7** for Spectrum. Auto starts at 5 FPS and uses 25% of one core as its default CPU target. The current Zero W test service overrides it with `--cpu-budget 50`. Space replays with the last selection. **A** starts fresh. Left and Right select fixed rates outside the budget. The browser retains manual rates because its host does not supply process CPU time.
 
     ./build/showroom --fullscreen --adaptive-check --cpu-budget 25
     SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen --input-wait --adaptive-check --cpu-budget 25
 
 Run the second command on an available Pi console. Leave the screen visible and input untouched. The check prints JSON lines for one learning sweep, two follow-up sweeps and idle. The 15-second timeline stays fixed. Presents include both endpoints. Compare CPU and frame counts for the follow-up sweeps after the rate settles. The ordinary --animation-check still tests fixed rates.
+
+Native Spectrum redraws and uploads changed regions by default. Pass `--full` to reproduce the full-frame path. Other scenes and the browser retain full uploads. To compare both budgets with the same binary on a free Pi console, run
+
+    for budget in 25 50; do
+      for mode in full partial; do
+        SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen --input-wait --adaptive-check --cpu-budget "$budget" --"$mode" > "build/$mode-$budget.jsonl"
+      done
+    done
+
+Each sweep reports `uploaded_pixels`, the sum of texture rectangle areas passed to SDL. See [Zero W results](ARCHITECTURE.md#partial-spectrum-updates-on-the-zero-w).
 
 The [controller](include/amber8/adaptive.hpp) consumes elapsed wall time, process CPU time and completed frame intervals. The host samples after at least two seconds of playback. The controller estimates a whole-number rate assuming locally proportional cost, reserving 3% of the budget when raising it. It lowers the rate on overspend and limits future attempts after missing over 3% of scheduled frames beyond one frame of tolerance. Recalibrate after a display or workload change. Rates range from 1 FPS to the lower of 60 and the rounded reported refresh rate (60 if unknown). The budget accepts integer percentages from 1 to 100. It is a feedback target. Startup, load changes and even the minimum rate can exceed it. GPU time and compositor CPU are outside the process measurement.
 
@@ -51,7 +61,7 @@ On a free Pi console, leave input untouched during the 55-second trial.
 
     SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen --input-wait --animation-check
 
-Each JSON line reports the target, elapsed milliseconds, SDL presents and process CPU percentage of one core. The trial includes five seconds idle on Receiver, three complete sweeps at increasing rates, then five seconds idle on the final frame. Playback uses the interactive VSync request, full redraw and full texture upload. The frame count includes both endpoints. Physical refresh and input latency require separate tests.
+Each JSON line reports the target, elapsed milliseconds, SDL presents and process CPU percentage of one core. The trial includes five seconds idle on Receiver, three complete sweeps at increasing rates, then five seconds idle on the final frame. Playback uses the interactive VSync request. Pass `--full` to reproduce the original full redraw and upload trial. The frame count includes both endpoints. Physical refresh and input latency require separate tests.
 
 ### Testing and performance
 

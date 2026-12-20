@@ -7,8 +7,9 @@ build/run: main.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core main.cpp -o $@
 
-test: build/animation build/bitmap build/menu build/receiver verify build/run build/frame build/core
+test: build/test-spectrum build/animation build/bitmap build/menu build/receiver verify build/run build/frame build/core
 	@./build/animation
+	@./build/test-spectrum
 	@./build/core
 	@./build/bitmap
 	@./build/menu
@@ -143,5 +144,9 @@ benchmark-pi:
 	sh $(compare)/pi.sh
 
 build/animation: tests/animation.cpp $(headers)
+	@mkdir -p build
+	$(CXX) $(flags) $< -o $@
+
+build/test-spectrum: tests/spectrum.cpp examples/showroom/spectrum.hpp examples/showroom/show.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) $< -o $@

@@ -1,8 +1,8 @@
 # Amber8 architecture findings and decisions
 
-Phase 5 · Evidence through the adaptive playback trial · December 2026
+Phase 5 · Evidence through the partial-update trial · December 2026
 
-**Keep Amber8’s renderer and SDL3 for now.** On the original Pi Zero W, changing how the application waits for input cut idle CPU by about 95% without replacing the graphics backend. The remaining cost is most visible during sustained full-screen animation. If we need more CPU for RNET, measure the cost of moving changed pixels to the screen before replacing the drawing engine.
+**Keep Amber8’s renderer and SDL3 for now.** On the original Pi Zero W, changing how the application waits for input cut idle CPU by about 95% without replacing the graphics backend. Updating changed regions raised Spectrum from 8 to 25 FPS at the same 25% CPU budget. Measure similar changes in the actual RNET screens before replacing the drawing engine.
 
 The **Zero 2 W remains the primary target and has not been measured**. All Pi numbers below come from a physical **Zero W Rev 1.1**, single-core ARMv6. CPU percentages refer to one core. Rates describe work completed by software. HDMI reported 60 Hz and the user confirmed a visible picture. We have no measurement of how many distinct frames reached the panel.
 
@@ -16,7 +16,7 @@ The **Zero 2 W remains the primary target and has not been measured**. All Pi nu
 | Presentation | Keep SDL3 and the default OpenGL renderer on this Pi. | Sustained CPU, memory pressure, or visible frame misses justify another backend. |
 | Animation | Schedule frames only during playback and skip obsolete samples. | A measured workload needs multiple simultaneous animations or lower presentation cost. |
 
-The portable core draws a 640×360 image into 921,600 bytes. The [SDL adapter](backends/sdl3/display.hpp) uploads the whole image to a texture and scales it to 1280×720. The browser uses the same drawing code through WebAssembly. SDL already uses Linux DRM/KMS on the Pi. A **direct DRM/KMS backend** would take responsibility for buffers, scaling, display modes and presentation outside SDL. That alternative has not been built or measured.
+The portable core draws a 640×360 image into 921,600 bytes. The [SDL adapter](backends/sdl3/display.hpp) updates a texture and scales it to 1280×720. The browser uses the same drawing code through WebAssembly. SDL already uses Linux DRM/KMS on the Pi. A **direct DRM/KMS backend** would take responsibility for buffers, scaling, display modes and presentation outside SDL. That alternative has not been built or measured.
 
 ## 1. Drawing the RNET screen
 
@@ -67,7 +67,7 @@ In three separate receiver navigation runs with VSync off, OpenGL submitted **39
 
 ## 4. How much animation costs
 
-The [scheduler](include/amber8/animation.hpp) uses explicit monotonic time and deadlines measured from the start of playback. Late draws skip old samples, keeping the animation on schedule. The [spectrum demo](examples/showroom/spectrum.hpp) redraws and uploads a full frame each time. Press **7** in the native showroom, use Left/Right to select the rate and Space to replay. The browser has the same demo under Spectrum.
+The [scheduler](include/amber8/animation.hpp) uses explicit monotonic time and deadlines measured from the start of playback. Late draws skip old samples, keeping the animation on schedule. The original [spectrum demo](examples/showroom/spectrum.hpp) redrew and uploaded a full frame each time. Press **7** in the native showroom, use Left/Right to select the rate and Space to replay. The browser has the same demo under Spectrum.
 
 Three HDMI runs using `--fullscreen --input-wait --animation-check` with normal VSync requested gave identical submission counts. Each 15-second sweep includes its initial and final states.
 
@@ -96,6 +96,25 @@ One fullscreen session per device, VSync enabled, three consecutive 15-second sw
 
 The Pi used nearly the entire CPU budget. The Mac reached the display limit with CPU to spare. Neither run establishes 60 FPS on a panel. Both returned to zero idle draws, uploads and presents. The Pi reported no throttling flags at the end. These rates apply to this full-frame spectrum effect. Recalibrate for different work, displays or background load. The browser still uses manual rates. Original local logs are `build/mac-adaptive.jsonl` and `build/amber8.pbyZbzww/pi-adaptive.jsonl`.
 
+### Partial Spectrum updates on the Zero W
+
+**Use partial updates for native Spectrum.** Each frame restores the grid behind changed bars and the old and new sweep positions. Groups of eight bars limit the number of texture updates. The progress bar grows by a few pixels, and the rate label updates when needed. First and last frames, scene changes, theme changes and texture recovery use complete uploads. SDL still composes and presents the entire output. This change does not require a new graphics backend.
+
+The same binary ran fullscreen KMSDRM OpenGL with VSync enabled at 1280×720, reported 60 Hz. Each configuration started at 5 FPS, then ran three consecutive 15-second sweeps. Order was full 25%, partial 25%, partial 50%, full 50%. The table shows the final sweep. Rates subtract the initial frame from the count and divide by actual elapsed seconds. Upload percentage compares submitted rectangle area with a full 640×360 texture per present.
+
+| CPU budget | Updates | Final target | Presents | Submissions/s | Process CPU | Upload area/frame |
+|---|---|---:|---:|---:|---:|---:|
+| 25% | Full | 8 | 121 | 7.98 | 24.46% | 100% |
+| 25% | Partial | 25 | 374 | 24.80 | 24.76% | 12.85% |
+| 50% | Full | 19 | 286 | 18.97 | 48.11% | 100% |
+| 50% | Partial | 60 | 901 | 59.86 | 43.14% | 9.15% |
+
+At both budgets the same-budget gain was about **3.1×**. At 50% the two follow-up partial sweeps each submitted 901 frames, including both endpoints, at 43.52% and 43.14% CPU. At 25% the partial target rose from 22 to 24 to 25 FPS across the three sweeps. The older full-frame binary selected 7–8 FPS at 25% across sessions. Treat these as workload-specific observations. The synthetic noise changes every 100 ms, so at higher rates many frames change only the moving peak and progress. Other animations can have very different upload costs.
+
+Every post-run idle check showed zero draws, uploads and presents at 0.59–0.60% CPU. Boundary temperatures ranged from 40.1 to 42.8°C, with zero throttling flags at checks. Pixel reconstruction tests covered three themes and changing rates on the Mac and Pi. SDL dummy readback also passed. Actual panel cadence, end-to-end input lag and sustained thermal behavior remain unmeasured.
+
+The Pi test service now uses `--partial --cpu-budget 50`. The general native default remains 25%. See the [reproduction commands](README.md#adaptive-playback-on-native-sdl3) and the original local `build/amber8.pbyZbzww/regions/` JSONL files, `summary.csv` and `session.log`.
+
 ## 5. Evidence from other hosts
 
 - The [x86 cloud baseline](benchmarks/cloud.json) and [virtual X11 trials](benchmarks/sdl-cloud.json) established reproducible workloads. The earlier reported roughly 88% CPU reduction came from suppressing redundant redraws. The Pi input-wait experiment addresses a separate cost. These savings cannot be added.
@@ -107,7 +126,7 @@ The Pi used nearly the entire CPU budget. The Mac reached the display limit with
 | Option | Evidence that would justify it |
 |---|---|
 | A. Continue independently, current choice | The small API meets RNET needs, and measured costs stay acceptable under real use. |
-| B. Keep the API and replace a backend | A matched test shows a material reduction in CPU, latency or memory after accounting for maintenance and visual parity. First try partial texture uploads. Evaluate direct DRM/KMS if the SDL window remains the limiting cost. |
+| B. Keep the API and replace a backend | A matched test shows a material reduction in CPU, latency or memory after accounting for maintenance and visual parity. Extend the Spectrum partial upload experiment to RNET. Evaluate direct DRM/KMS if the SDL window remains the limiting cost. |
 | C. Adopt a full framework | A complete RNET screen using supported framework APIs reduces implementation and maintenance effort enough to justify the dependencies. Include focus, scrolling, accessibility needs and theme fidelity in that review. |
 | D. Narrow Amber8 to graphics and widgets | Supporting multiple hosts or general application features starts consuming more effort than the product needs. |
 

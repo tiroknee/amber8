@@ -17,7 +17,10 @@ unsigned positionMs=0;
 int scanFps=30;
 bool adaptive=false;
 constexpr int rates[]={5,15,30};
-bool scanDirty=true;
+bool scanDirty=true, partial=false;
+ScanDamage damage{};
+unsigned lastMs=0;
+int lastFps=0;
 demo::Receiver receiver;
 Radio radio;
 int active = -1;
@@ -55,6 +58,9 @@ void widgets() {
     canvas.text("ARROWS MOVE    ENTER ADJUST    SPACE MUTE",30,322,2,t.muted);
 }
 }
+
+void partialScans(bool enabled) { partial=enabled; }
+const ScanDamage& scanDamage() { return damage; }
 
 extern "C" void playScan(double nowMs,int rate) {
     adaptive=false;
@@ -97,6 +103,7 @@ extern "C" int selected() { return int(receiver.menu.selected()); }
 // Scenes 0..2 are interactive examples. The test-only build adds two pinned scenes.
 // Key -1 polls without input. Palette -1 keeps the current theme.
 extern "C" const std::uint32_t* step(int scene, int key, int theme) {
+    damage.count=0;
     bool changed = active != scene;
     active = scene;
     if (theme >= 0 && theme < 3 && receiver.palette != theme) {
@@ -154,7 +161,13 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         art::changed=false;
     } else if (scene == 8) {
         if (!changed && !scanDirty) return nullptr;
-        demo::spectrum(canvas,receiver.themes[receiver.palette],positionMs,scanFps,adaptive);
+        auto t=receiver.themes[receiver.palette];
+        if (partial && !changed && positionMs>lastMs && positionMs<demo::scanDuration)
+            demo::updateSpectrum(canvas,t,lastMs,positionMs,lastFps,scanFps,damage);
+        else
+            demo::spectrum(canvas,t,positionMs,scanFps,adaptive);
+        lastMs=positionMs;
+        lastFps=scanFps;
         scanDirty=false;
     } else return nullptr;
     return canvas.data();

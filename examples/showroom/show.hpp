@@ -19,3 +19,12 @@ void stopScan();
 
 void startAdaptiveScan(std::uint64_t now, int fps);
 void retimeScan(std::uint64_t now, int fps);
+
+// Regions are valid until the next step. A zero count requests a full upload.
+struct ScanRegion { int x,y,w,h; };
+struct ScanDamage {
+    ScanRegion regions[14]; // 12 plot strips, progress and rate
+    int count=0;
+};
+void partialScans(bool enabled);
+const ScanDamage& scanDamage();
