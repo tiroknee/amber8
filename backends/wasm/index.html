@@ -77,7 +77,7 @@ section.symbols{display:block}
 <main>
 <header><strong><svg width="25" height="35" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea9126" d="GLYPH_EIGHT"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button>Spectrum</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
 <div class="device"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div>
@@ -124,7 +124,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.'];
+'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Printable ASCII · 95 characters including space. Try accented text or symbols at smaller scales.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
@@ -278,7 +278,23 @@ function initPad(){
  };
 }
 
-let scene=location.hash==="#art"?5:location.hash==="#symbols"?4:location.hash==="#font"?3:0, renders=0, frames=0, pending=false, engine, point;
+function route(){return ({'#art':5,'#symbols':4,'#font':3,'#spectrum':6})[location.hash]??0}
+let scanTimer, rate=2;
+function scheduleScan(){
+ const delay=engine._scanWait(performance.now());
+ if(delay>=0)scanTimer=setTimeout(()=>{
+   if(engine._advanceScan(performance.now()))update();
+   scheduleScan();
+ },delay);
+}
+function selectScene(index){
+ clearTimeout(scanTimer);
+ engine._stopScan();
+ scene=index;
+ if(scene===6){engine._playScan(performance.now(),rate);scheduleScan()}
+ update();
+}
+let scene=route(), renders=0, frames=0, pending=false, engine, point;
 function inspect(){
  if(!point) return;
  const [x,y]=point,i=(640*y+x)*4;
@@ -326,27 +342,36 @@ Amber8().then(m=>{
    engine.ccall('setSample',null,['string'],[value]);update();
  };
  $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
- window.onhashchange=()=>{scene=location.hash==='#art'?5:location.hash==='#symbols'?4:location.hash==='#font'?3:0;update()};
+ window.onhashchange=()=>selectScene(route());
 
- scenes.forEach((b,i)=>b.onclick=()=>{scene=i;if(location.protocol!=="about:")history.replaceState(null,'',i===5?'#art':i===4?'#symbols':i===3?'#font':'#');update();focusScreen()});
+ scenes.forEach((b,i)=>b.onclick=()=>{if(location.protocol!=="about:")history.replaceState(null,'',i===6?'#spectrum':i===5?'#art':i===4?'#symbols':i===3?'#font':'#');selectScene(i);focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
  canvas.onpointermove=e=>{point=position(e);inspect()};
  canvas.onclick=e=>{
    focusScreen();point=position(e);inspect();
    const [x,y]=point;
+   if(scene===6)return selectScene(6);
    let i=-1;
    if(scene===0 && y>=265 && y<291)i=[[28,100],[176,284],[360,444],[520,604]].findIndex(([a,b])=>x>=a&&x<b);
    if(scene===1 && y>=95 && y<299 && (y-95)%34<26 && x>=30 && x<610)i=Math.floor((y-95)/34);
    if(i>=0){update(6);while(i-->0)update(1);update(8)}
  };
  canvas.onkeydown=e=>{
+   if(scene===6 && ['ArrowLeft','ArrowRight',' '].includes(e.key)){
+     e.preventDefault();
+     if(!e.repeat){
+       rate=Math.max(0,Math.min(2,rate+(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0)));
+       selectScene(6);
+     }
+     return;
+   }
    if(scene>=3)return;
    if(e.key==='Escape'){canvas.blur();return}
    const k=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','','','Home','End','Enter',' '].indexOf(e.key);
    if(k>=0){e.preventDefault();update(k)}
  };
  $('#save').onclick=()=>{const a=document.createElement('a');a.href=canvas.toDataURL();a.download='amber8-'+scene+'.png';a.click()};
- update();focusScreen();$('#status').textContent='WASM READY';$('#status').classList.add('ready');
+ selectScene(scene);focusScreen();$('#status').textContent='WASM READY';$('#status').classList.add('ready');
 }).catch(e=>{$('#status').textContent='LOAD FAILED';console.error(e)});
 </script></html>

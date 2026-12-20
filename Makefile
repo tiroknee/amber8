@@ -7,7 +7,8 @@ build/run: main.cpp $(wildcard reference/core/*.hpp) reference/REVISION Makefile
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core main.cpp -o $@
 
-test: build/bitmap build/menu build/receiver verify build/run build/frame build/core
+test: build/animation build/bitmap build/menu build/receiver verify build/run build/frame build/core
+	@./build/animation
 	@./build/core
 	@./build/bitmap
 	@./build/menu
@@ -59,17 +60,17 @@ build/widgets: benchmarks/text.cpp $(headers)
 	$(CXX) $(flags) -DRECEIVER $< -o $@
 
 EMXX ?= em++
-webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample,_setSprite,_swatch,_initialSprite -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
+webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample,_setSprite,_swatch,_initialSprite,_playScan,_scanWait,_advanceScan,_stopScan -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
 .PHONY: web test-web test-browser
-build/show.js: examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers)
+build/show.js: examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers)
 	@mkdir -p build
 	$(EMXX) $(webflags) $< -o $@
 
-build/oracle.js: examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers) $(wildcard reference/core/*.hpp)
+build/oracle.js: examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
 	$(EMXX) $(webflags) -DORACLE -Ireference/core $< -o $@
 
-build/native: examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers) $(wildcard reference/core/*.hpp)
+build/native: examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
 	$(CXX) $(flags) -ffp-contract=off -DORACLE -Ireference/core $< -o $@
 
@@ -107,7 +108,7 @@ SDL_LIBS ?= $(shell pkg-config --libs sdl3)
 sdl3: build/showroom
 showroom: sdl3
 	./build/showroom
-build/showroom: examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
+build/showroom: examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/spectrum.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/main.cpp examples/showroom/show.cpp -o $@ $(SDL_LIBS)
 test-sdl: sdl3
@@ -140,3 +141,7 @@ report:
 	python3 $(compare)/report.py
 benchmark-pi:
 	sh $(compare)/pi.sh
+
+build/animation: tests/animation.cpp $(headers)
+	@mkdir -p build
+	$(CXX) $(flags) $< -o $@

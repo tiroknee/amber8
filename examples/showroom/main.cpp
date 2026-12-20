@@ -12,19 +12,19 @@
 namespace {
 using namespace amber8::sdl;
 using amber8::Key;
-constexpr int scenes[]={0,1,2,5,6,7};
-constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art"};
+constexpr int scenes[]={0,1,2,5,6,7,8};
+constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum"};
 constexpr int W=640,H=360;
 struct App {
     Display& screen;
-    int page=0, zoom=4;
+    int page=0, zoom=4, rate=2;
     bool quit=false, hidden=false, asleep=false, cursor=false, refresh=false, dirty=false;
     SDL_Point pointer{320,180};
     const std::uint32_t* pixels=nullptr;
     unsigned draws=0;
 
     void title() {
-        std::string text=std::string("Amber8 / ")+names[page]+"    1-6 Scenes    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
+        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
         SDL_SetWindowTitle(screen.handle(),text.c_str());
     }
     void render(int key=-1,int theme=-1) {
@@ -47,6 +47,24 @@ struct App {
         if (!hidden) { screen.clear(); screen.present(); }
     }
     void wake() { asleep=false; refresh=true; }
+    void play(int index) {
+        page=6;
+        rate=std::clamp(index,0,2);
+        title();
+        playScan(SDL_GetTicks(),rate);
+        render();
+    }
+    void pump(InputWait& wait,int limit=-1) {
+        int delay=hidden || asleep ? -1 : scanWait(SDL_GetTicks());
+        if (limit>=0 && (delay<0 || delay>limit)) delay=limit;
+        SDL_Event e;
+        if (wait.next(e,delay)) {
+            do { event(e); } while (!quit && SDL_PollEvent(&e));
+        } else if (delay<0) require(false);
+        if (quit || hidden || asleep) return;
+        if (advanceScan(SDL_GetTicks())) render();
+        flush();
+    }
     void key(SDL_Keycode k,SDL_Keymod mods=0,bool repeat=false) {
         if (asleep) { if (!repeat) wake(); return; }
         if (hidden) return;
@@ -57,12 +75,18 @@ struct App {
             auto w=screen.handle();
             require(SDL_SetWindowFullscreen(w,!(SDL_GetWindowFlags(w)&SDL_WINDOW_FULLSCREEN)));
             refresh=true;
-        } else if (k>=SDLK_1 && k<=SDLK_6) {
+        } else if (k==SDLK_7) play(rate);
+        else if (k>=SDLK_1 && k<=SDLK_6) {
+            stopScan();
             page=int(k-SDLK_1);
             title();
             render(page==3?zoom:-1);
         } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%3);
         else if (k==SDLK_C) { cursor=!cursor; refresh=true; }
+        else if (page==6) {
+            if (k==SDLK_SPACE) play(rate);
+            else if (k==SDLK_LEFT || k==SDLK_RIGHT) play(rate+(k==SDLK_RIGHT?1:-1));
+        }
         else if (page==3) {
             if (k==SDLK_UP || k==SDLK_DOWN) {
                 zoom=std::clamp(zoom+(k==SDLK_UP?1:-1),1,4);
@@ -179,6 +203,12 @@ void test(App& app) {
     send(SDL_EVENT_KEY_DOWN,SDLK_F11);
     require(SDL_SyncWindow(d.handle()));
     check(!(SDL_GetWindowFlags(d.handle())&SDL_WINDOW_FULLSCREEN),"Leave fullscreen");
+    send(SDL_EVENT_KEY_DOWN,SDLK_7);
+    verifyPixels(app);
+    send(SDL_EVENT_KEY_DOWN,SDLK_LEFT);
+    check(app.rate==1 && scanWait(SDL_GetTicks())>=0,"Scan rate");
+    send(SDL_EVENT_KEY_DOWN,SDLK_1);
+    check(scanWait(SDL_GetTicks())<0,"Cancel scan");
     send(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
     check(app.quit,"Exit");
     std::cout<<"SDL3 "<<SDL_GetCurrentVideoDriver()<<" / "<<SDL_GetRendererName(d.output())
@@ -210,6 +240,35 @@ void idleCheck(App& app, InputWait& wait) {
                      <<",\"presents\":"<<app.screen.presents-presents<<"}\n";
         }
     }
+}
+void animationCheck(App& app,InputWait& wait) {
+    auto trial=[&](int index) {
+        auto first=app.screen.presents;
+        auto start=SDL_GetTicks();
+        auto cpu=std::clock();
+        if (index>=0) {
+            app.play(index);
+            app.flush();
+        }
+        while (!app.quit) {
+            if (index>=0) {
+                if (scanWait(SDL_GetTicks())<0) break;
+                app.pump(wait);
+            } else {
+                int left=5000-int(SDL_GetTicks()-start);
+                if (left<=0) break;
+                app.pump(wait,left);
+            }
+        }
+        auto elapsed=SDL_GetTicks()-start;
+        auto frames=app.screen.presents-first;
+        check(!app.quit && elapsed>0,"Interrupted animation check");
+        std::cout<<"{\"target_fps\":"<<(index<0?0:index==0?5:index==1?15:30)
+                 <<",\"elapsed_ms\":"<<elapsed<<",\"presents\":"<<frames
+                 <<",\"cpu_pct\":"<<100000.0*(std::clock()-cpu)/CLOCKS_PER_SEC/elapsed
+                 <<"}"<<std::endl;
+    };
+    for (int i:{-1,0,1,2,-1}) trial(i);
 }
 void benchmark(App& app) {
     auto& d=app.screen;
@@ -259,7 +318,7 @@ void benchmark(App& app) {
 }
 
 int run(int argc,char** argv) {
-    bool inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
+    bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
     int scale=1;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
@@ -267,12 +326,13 @@ int run(int argc,char** argv) {
         else if (arg=="--input-wait") inputWait=true;
         else if (arg=="--test") testing=true;
         else if (arg=="--idle-check") idle=true;
+        else if (arg=="--animation-check") animate=true;
         else if (arg=="--benchmark") bench=true;
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--test | --benchmark | --idle-check]\n"
-                     <<"1-6 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--test | --benchmark | --idle-check | --animation-check]\n"
+                     <<"1-7 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
     }
@@ -286,12 +346,8 @@ int run(int argc,char** argv) {
     if (testing) test(app);
     else if (bench) benchmark(app);
     else if (idle) idleCheck(app,wait);
-    else while (!app.quit) {
-        SDL_Event e;
-        require(wait.next(e));
-        do { app.event(e); } while (!app.quit && SDL_PollEvent(&e));
-        if (!app.quit) app.flush();
-    }
+    else if (animate) animationCheck(app,wait);
+    else while (!app.quit) app.pump(wait);
     return 0;
 }
 }

@@ -15,6 +15,8 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Keys | Operation |
 |---|---|
 | 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
+| 7 | Start a 15-second simulated radio spectrum sweep |
+| Left, Right / Space in Spectrum | Change target rate (5, 15, 30 FPS) and restart / replay |
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
 | Enter, Space | Activate, adjust or mute |
 | T | Cycle the palette except on the frozen text scene |
@@ -24,6 +26,18 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Escape, Q | Exit while awake |
 
 The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the sprite editor belong to the browser host in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+### Scheduled playback
+
+Select Spectrum in the browser (`#spectrum`) or press 7 in the native showroom. The rate label shows the requested rate. Space replays, as does tapping the browser canvas. Selecting another scene cancels the scan. The native host suppresses draws while hidden or blanked. Elapsed time continues so wake resumes at the current position or the final frame.
+
+Include `<amber8/animation.hpp>` for the portable scheduler. Call `start(nowMs, fps, durationMs)` with monotonic milliseconds and a rate from 1 to 1000. Call `tick(nowMs, positionMs)` to consume the first frame immediately. Draw only when it returns true. Use `waitMs(nowMs)` as the maximum input wait, taking the earliest active deadline when combining animations. Zero means due and -1 means inactive. Late calls skip obsolete samples. The last tick delivers the exact duration then goes idle. Call `stop()` to cancel.
+
+On a free Pi console, leave input untouched during the 55-second trial.
+
+    SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen --input-wait --animation-check
+
+Each JSON line reports the target, elapsed milliseconds, SDL presents and process CPU percentage of one core. The trial includes five seconds idle on Receiver, three complete sweeps at increasing rates, then five seconds idle on the final frame. Playback uses the interactive VSync request, full redraw and full texture upload. The frame count includes both endpoints. Physical refresh and input latency require separate tests.
 
 ### Testing and performance
 

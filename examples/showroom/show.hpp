@@ -9,3 +9,10 @@ void setSample(const char*);
 void setSprite(const unsigned char*);
 const unsigned char* initialSprite();
 }
+
+extern "C" {
+void playScan(double nowMs,int rate);
+int scanWait(double nowMs);
+int advanceScan(double nowMs);
+void stopScan();
+}

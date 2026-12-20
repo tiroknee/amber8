@@ -1,4 +1,6 @@
 #include "show.hpp"
+#include <amber8/animation.hpp>
+#include "spectrum.hpp"
 #include "../pixelart/comparison.hpp"
 #include "../radio/receiver.hpp"
 #include "../radio/rnet.hpp"
@@ -10,6 +12,11 @@
 namespace {
 using namespace amber8;
 Canvas canvas;
+Animation animation;
+unsigned positionMs=0;
+int rateIndex=2;
+constexpr int rates[]={5,15,30};
+bool scanDirty=true;
 demo::Receiver receiver;
 Radio radio;
 int active = -1;
@@ -47,6 +54,19 @@ void widgets() {
     canvas.text("ARROWS MOVE    ENTER ADJUST    SPACE MUTE",30,322,2,t.muted);
 }
 }
+
+extern "C" void playScan(double nowMs,int rate) {
+    rateIndex=std::clamp(rate,0,2);
+    animation.start(std::uint64_t(nowMs),rates[rateIndex],demo::scanDuration);
+    scanDirty=animation.tick(std::uint64_t(nowMs),positionMs);
+}
+extern "C" int scanWait(double nowMs) { return animation.waitMs(std::uint64_t(nowMs)); }
+extern "C" int advanceScan(double nowMs) {
+    if (!animation.tick(std::uint64_t(nowMs),positionMs)) return 0;
+    scanDirty=true;
+    return 1;
+}
+extern "C" void stopScan() { animation.stop(); }
 
 extern "C" void setSample(const char* value) {
     std::size_t n = std::min(std::string_view(value).size(), sizeof(sample)-1);
@@ -120,6 +140,10 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         if (!changed && !art::changed) return nullptr;
         art::draw(canvas,receiver.themes[receiver.palette].accent);
         art::changed=false;
+    } else if (scene == 8) {
+        if (!changed && !scanDirty) return nullptr;
+        demo::spectrum(canvas,receiver.themes[receiver.palette],positionMs,rates[rateIndex]);
+        scanDirty=false;
     } else return nullptr;
     return canvas.data();
 }

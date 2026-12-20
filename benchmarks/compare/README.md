@@ -119,3 +119,17 @@ The OpenGL window already mapped 30,952 KiB resident LLVM and 4,272 KiB Gallium.
 Keep the KMSDRM window and rendering path. Pass `--input-wait` to the interactive showroom or `--idle-check`. Linux poll waits for readiness on the process's open /dev/input descriptors. SDL still reads and translates events. The host rescans /proc/self/fd once per second and pumps SDL at least every 50 ms for other event sources, or every 16 ms without descriptors. Hotplugged devices can experience the backup interval before discovery. This assumes a dedicated process with SDL managing input. Other video drivers retain normal SDL waits. Omit the flag for the original behavior.
 
 Three alternating fullscreen 3 s checks on the original Zero W gave median CPU of 11.969% with SDL waits and 0.606% with readiness waits. All reported zero draws, uploads and presents. The live service with the flag averaged 0.633% over 30 s and 19.86 voluntary switches/s, versus about 848 switches/s before. RSS remained 59,684 KiB. A separate trace confirmed poll monitored all five input descriptors. Physical input latency and unplug/replug behavior remain unverified.
+
+### Scheduled spectrum playback on the original Zero W
+
+Three fullscreen KMSDRM runs with SDL3 3.2.10 and `--input-wait --animation-check` on 1280×720 HDMI. Each row gives median process CPU as a percentage of one core. Counts agreed across all runs.
+
+| Stage | Median elapsed | SDL presents | CPU |
+|---|---:|---:|---:|
+| Receiver settling | 5.000 s | 1 | 0.77% |
+| 5 FPS | 15.035 s | 76 | 17.24% |
+| 15 FPS | 15.027 s | 226 | 39.94% |
+| 30 FPS | 15.025 s | 451 | 74.93% |
+| Completed spectrum | 5.000 s | 0 | 0.59% |
+
+Each scan includes the initial and final frames. Counts matched the schedule, but do not verify panel cadence. Boundary temperatures ranged from 39.5 to 41.2°C and throttling flags remained zero at each end check. Even 5 FPS exceeds 10% CPU during continuous full-screen animation. Use 15 FPS for short sweeps where the application needs CPU headroom and measure partial texture updates separately before assuming savings.

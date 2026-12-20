@@ -103,6 +103,21 @@ with sync_playwright() as pw:
     with page.expect_download() as png:
         page.locator('#spritePNG').click()
     assert png.value.path().read_bytes()[16:24]==bytes.fromhex('0000001000000010')
+    page.get_by_text("Spectrum", exact=True).click()
+    first = page.evaluate("frames")
+    page.wait_for_function(f"frames > {first+2}")
+    page.keyboard.press("ArrowLeft")
+    assert page.evaluate("rate === 1")
+    page.keyboard.press("Space")
+    page.wait_for_function("engine._scanWait(performance.now()) < 0 && !pending", timeout=18000)
+    page.screenshot(path="build/spectrum.png", full_page=True)
+    idle = page.evaluate("renders")
+    page.wait_for_timeout(250)
+    assert page.evaluate("renders") == idle
+    page.keyboard.press("Space")
+    assert page.evaluate("engine._scanWait(performance.now()) >= 0")
+    page.get_by_text("Receiver",exact=True).click()
+    assert page.evaluate("engine._scanWait(performance.now()) < 0")
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")
