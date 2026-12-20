@@ -107,7 +107,7 @@ SDL_LIBS ?= $(shell pkg-config --libs sdl3)
 sdl3: build/showroom
 showroom: sdl3
 	./build/showroom
-build/showroom: examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp $(headers)
+build/showroom: examples/showroom/main.cpp examples/showroom/show.cpp examples/showroom/show.hpp examples/pixelart/comparison.hpp examples/pixelart/art.hpp backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
 	@mkdir -p build
 	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/main.cpp examples/showroom/show.cpp -o $@ $(SDL_LIBS)
 test-sdl: sdl3

@@ -1,6 +1,7 @@
 #include <ctime>
 #include "show.hpp"
 #include <sdl3/display.hpp>
+#include <sdl3/input_wait.hpp>
 #include <array>
 #include <iostream>
 #include <string>
@@ -184,7 +185,7 @@ void test(App& app) {
              <<" passed readback, scale, idle, overlay, sleep, input, reset and fullscreen\n";
 }
 
-void idleCheck(App& app) {
+void idleCheck(App& app, InputWait& wait) {
     // Let the window manager finish placement before counting clean frames.
     for (int i=0;i<2;++i) {
         auto start=SDL_GetTicks();
@@ -195,7 +196,7 @@ void idleCheck(App& app) {
             auto elapsed=SDL_GetTicks()-start;
             if (elapsed>=unsigned(duration)) break;
             SDL_Event event;
-            if (SDL_WaitEventTimeout(&event,duration-int(elapsed))) {
+            if (wait.next(event,duration-int(elapsed))) {
                 app.event(event);
                 app.flush();
             }
@@ -258,34 +259,36 @@ void benchmark(App& app) {
 }
 
 int run(int argc,char** argv) {
-    bool full=false,testing=false,bench=false,idle=false,sync=true;
+    bool inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
     int scale=1;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
         if (arg=="--fullscreen") full=true;
+        else if (arg=="--input-wait") inputWait=true;
         else if (arg=="--test") testing=true;
         else if (arg=="--idle-check") idle=true;
         else if (arg=="--benchmark") bench=true;
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--test | --benchmark | --idle-check]\n"
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--test | --benchmark | --idle-check]\n"
                      <<"1-6 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
     }
     require(SDL_Init(SDL_INIT_VIDEO));
     Display display("Amber8",W,H,scale,full,sync && !testing && !bench);
+    InputWait wait(inputWait);
     App app{display};
     app.title();
     app.render();
     app.flush();
     if (testing) test(app);
     else if (bench) benchmark(app);
-    else if (idle) idleCheck(app);
+    else if (idle) idleCheck(app,wait);
     else while (!app.quit) {
         SDL_Event e;
-        require(SDL_WaitEvent(&e));
+        require(wait.next(e));
         do { app.event(e); } while (!app.quit && SDL_PollEvent(&e));
         if (!app.quit) app.flush();
     }
