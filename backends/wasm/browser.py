@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     assert color() == [2,12,9,255]
     page.get_by_role("button",name="Symbols",exact=True).click()
     page.wait_for_selector("#grid button")
-    assert page.locator("#grid button").count()==228
+    assert page.locator("#grid button").count()==165
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("#query").fill("copyright")
     assert page.locator("#grid button:visible").count()==1
@@ -71,10 +71,12 @@ with sync_playwright() as pw:
     page.wait_for_selector("#copied input")
     assert page.locator("#copied input").input_value()=="©"
     page.locator("#query").fill("")
-    page.locator("#group").select_option("Faces")
-    assert page.locator("#grid button:visible").count()==17
+    for group, count in [("Faces",12), ("Reactions",4), ("Devices",8), ("Symbols",42),
+                         ("Terminal",36), ("Latin",63)]:
+        page.locator("#group").select_option(group)
+        assert page.locator("#grid button:visible").count()==count
     page.get_by_text("Bitmap text",exact=True).click()
-    page.locator("#sample").fill("Café © 😀 ❤️")
+    page.locator("#sample").fill("Café © 😁 ❤️")
     page.wait_for_function("!pending")
     assert page.evaluate("ctx.getImageData(24+4*45+4*4,20,1,1).data[0]")==137
     page.get_by_text('Pixel Art',exact=True).click()

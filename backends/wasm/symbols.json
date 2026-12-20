@@ -35,39 +35,9 @@
   "plus-minus sign"
  ],
  [
-  "²",
-  "Symbols",
-  "superscript two"
- ],
- [
-  "³",
-  "Symbols",
-  "superscript three"
- ],
- [
   "µ",
   "Symbols",
   "micro"
- ],
- [
-  "¹",
-  "Symbols",
-  "superscript one"
- ],
- [
-  "¼",
-  "Symbols",
-  "vulgar fraction one quarter"
- ],
- [
-  "½",
-  "Symbols",
-  "vulgar fraction one half"
- ],
- [
-  "¾",
-  "Symbols",
-  "vulgar fraction three quarters"
  ],
  [
   "À",
@@ -445,26 +415,6 @@
   "euro"
  ],
  [
-  "₿",
-  "Symbols",
-  "bitcoin"
- ],
- [
-  "℃",
-  "Symbols",
-  "celsius"
- ],
- [
-  "℉",
-  "Symbols",
-  "fahrenheit"
- ],
- [
-  "℗",
-  "Symbols",
-  "sound recording"
- ],
- [
   "™",
   "Symbols",
   "trademark"
@@ -500,21 +450,6 @@
   "up down arrow"
  ],
  [
-  "↗",
-  "Symbols",
-  "north east arrow"
- ],
- [
-  "↘",
-  "Symbols",
-  "south east arrow"
- ],
- [
-  "√",
-  "Symbols",
-  "square root"
- ],
- [
   "∞",
   "Symbols",
   "infinity"
@@ -538,36 +473,6 @@
   "≥",
   "Symbols",
   "greater-than or equal to"
- ],
- [
-  "⏭",
-  "Devices",
-  "next"
- ],
- [
-  "⏮",
-  "Devices",
-  "previous"
- ],
- [
-  "⏰",
-  "Devices",
-  "alarm"
- ],
- [
-  "⏸",
-  "Devices",
-  "pause"
- ],
- [
-  "⏹",
-  "Devices",
-  "stop"
- ],
- [
-  "⏺",
-  "Devices",
-  "record"
  ],
  [
   "ⓘ",
@@ -770,24 +675,9 @@
   "black up-pointing triangle"
  ],
  [
-  "▶",
-  "Devices",
-  "play"
- ],
- [
   "▼",
   "Symbols",
   "black down-pointing triangle"
- ],
- [
-  "◆",
-  "Symbols",
-  "black diamond"
- ],
- [
-  "◇",
-  "Symbols",
-  "white diamond"
  ],
  [
   "○",
@@ -798,51 +688,6 @@
   "●",
   "Symbols",
   "black circle"
- ],
- [
-  "☀",
-  "Devices",
-  "sun"
- ],
- [
-  "☁",
-  "Devices",
-  "cloud"
- ],
- [
-  "☂",
-  "Devices",
-  "rain"
- ],
- [
-  "☾",
-  "Devices",
-  "moon"
- ],
- [
-  "♠",
-  "Symbols",
-  "spade"
- ],
- [
-  "♣",
-  "Symbols",
-  "club"
- ],
- [
-  "♥",
-  "Symbols",
-  "heart suit"
- ],
- [
-  "♦",
-  "Symbols",
-  "diamond suit"
- ],
- [
-  "⚙",
-  "Devices",
-  "gear settings"
  ],
  [
   "⚠",
@@ -870,44 +715,9 @@
   "cross"
  ],
  [
-  "✨",
-  "Reactions",
-  "sparkles"
- ],
- [
-  "❄",
-  "Devices",
-  "snow"
- ],
- [
   "❤",
   "Reactions",
   "heart love"
- ],
- [
-  "⭐",
-  "Reactions",
-  "star"
- ],
- [
-  "🌐",
-  "Devices",
-  "globe"
- ],
- [
-  "🎉",
-  "Reactions",
-  "party"
- ],
- [
-  "🎙",
-  "Devices",
-  "microphone"
- ],
- [
-  "🏠",
-  "Devices",
-  "home"
  ],
  [
   "👍",
@@ -920,69 +730,14 @@
   "thumbs down"
  ],
  [
-  "👏",
-  "Reactions",
-  "clap"
- ],
- [
-  "👻",
-  "Reactions",
-  "ghost"
- ],
- [
-  "💀",
-  "Reactions",
-  "skull"
- ],
- [
-  "💩",
-  "Reactions",
-  "poop"
- ],
- [
-  "💪",
-  "Reactions",
-  "flex strength"
- ],
- [
   "💬",
   "Devices",
   "chat"
  ],
  [
-  "💯",
-  "Reactions",
-  "hundred"
- ],
- [
-  "💾",
-  "Devices",
-  "save"
- ],
- [
-  "📁",
-  "Devices",
-  "folder"
- ],
- [
-  "📅",
-  "Devices",
-  "calendar"
- ],
- [
   "📍",
   "Devices",
   "location"
- ],
- [
-  "📞",
-  "Devices",
-  "phone"
- ],
- [
-  "📡",
-  "Devices",
-  "satellite dish"
  ],
  [
   "📶",
@@ -995,54 +750,14 @@
   "radio"
  ],
  [
-  "🔇",
-  "Devices",
-  "mute"
- ],
- [
-  "🔊",
-  "Devices",
-  "speaker"
- ],
- [
   "🔋",
   "Devices",
   "battery"
  ],
  [
-  "🔍",
-  "Devices",
-  "search"
- ],
- [
-  "🔒",
-  "Devices",
-  "lock"
- ],
- [
-  "🔓",
-  "Devices",
-  "unlock"
- ],
- [
   "🔔",
   "Devices",
   "bell"
- ],
- [
-  "🔥",
-  "Reactions",
-  "fire"
- ],
- [
-  "🕐",
-  "Devices",
-  "clock"
- ],
- [
-  "😀",
-  "Faces",
-  "grin"
  ],
  [
   "😁",
@@ -1075,11 +790,6 @@
   "kiss"
  ],
  [
-  "😜",
-  "Faces",
-  "tongue"
- ],
- [
   "😡",
   "Faces",
   "angry"
@@ -1090,19 +800,9 @@
   "sad tear"
  ],
  [
-  "😬",
-  "Faces",
-  "grimace"
- ],
- [
   "😭",
   "Faces",
   "cry"
- ],
- [
-  "😱",
-  "Faces",
-  "scream"
  ],
  [
   "🙂",
@@ -1115,16 +815,6 @@
   "pray thanks"
  ],
  [
-  "🤓",
-  "Faces",
-  "nerd"
- ],
- [
-  "🤖",
-  "Reactions",
-  "robot"
- ],
- [
   "🤣",
   "Faces",
   "rofl"
@@ -1133,10 +823,5 @@
   "🥰",
   "Faces",
   "loved"
- ],
- [
-  "🧭",
-  "Devices",
-  "compass"
  ]
 ]

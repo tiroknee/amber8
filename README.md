@@ -111,9 +111,9 @@ The library header is amber8/sprite.hpp. Sprite<W,H,Bits,Masked> holds a fixed a
 
 ## Extended character set
 
-Open #symbols to browse 228 additional glyphs. Filter by category, name, pasted character or Unicode code point. Select a tile to copy the Unicode text. If clipboard access is unavailable, copy from the selected field. Paste into Bitmap text to try a mixed line. Save PNG exports the complete 640×360 atlas in the selected palette. Other apps use their own fonts for pasted text.
+Open #symbols to browse 165 additional glyphs. Filter by category, name, pasted character or Unicode code point. Select a tile to copy the Unicode text. If clipboard access is unavailable, copy from the selected field. Paste into Bitmap text to try a mixed line. Save PNG exports the complete 640×360 atlas in the selected palette. Other apps use their own fonts for pasted text.
 
-The collection includes 17 faces, 15 reactions, 36 device and application icons, 36 terminal glyphs, 61 symbols and 63 accented or extended Latin letters. Use UTF-8 source files with C++17.
+Amber8 Font has 260 glyphs including 95 printable ASCII characters, 12 faces, 4 reactions, 8 device icons, 36 terminal glyphs, 42 general symbols and 63 accented or extended Latin letters. Custom 16×16 icons are separate sprites and have no font code points. Use UTF-8 source files with C++17.
 
 ```cpp
 screen.text(u8"📻 Café 21°C  © 2026", 12, 12, 2);

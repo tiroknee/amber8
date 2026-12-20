@@ -43,14 +43,20 @@ int main() {
     CHECK(mono.at(0,1)==1 && mono.at(1,1)==0);
     using font::Weight;
     CHECK(font::chars.size() == 95);
-    CHECK(font::width("©A😀")==27);
+    CHECK(font::chars.size() + std::size(font::symbols) == 260);
+    for (char32_t c : std::u32string_view(U"📻📶✉💬🔔🔋⚡📍"))
+        CHECK(font::lookup(c));
+    CHECK(font::width("©A😁")==27);
     CHECK(font::width("❤️")==8);
     CHECK(font::width("┌─┐")==18);
-    CHECK(font::fit("é😀X",19)=="é😀");
-    CHECK(font::fit("é😀X",18)=="é");
+    CHECK(font::fit("é😁X",19)=="é😁");
+    CHECK(font::fit("é😁X",18)=="é");
     CHECK(font::height("🙂")==12);
     for (std::string_view invalid : {"\x80","\xe0\x80\x80","\xf0\x9f","\xed\xa0\x80","\xf4\x90\x80\x80"})
         CHECK(font::decode(invalid)==0xfffd);
+    for (char32_t c : std::u32string_view(U"😭🤣😂❤🙏😘🥰👍😍😁🙂😉👎😢😡😎"))
+        CHECK(font::lookup(c));
+    CHECK(!font::lookup(U'😀') && !font::lookup(U'🔥'));
     Canvas fallback(12,12), question(12,12);
     fallback.text("🦄",0,0);
     question.text("?",0,0);
@@ -106,9 +112,9 @@ int main() {
     sample.text("H",0,0,4,Weight::Bold,ink,1,false,0);
     CHECK(sample.data()[20]==background);
     sample.clear();
-    sample.text("─😀",0,0,2,Weight::Bold);
+    sample.text("─😁",0,0,2,Weight::Bold);
     clipped.clear();
-    clipped.text("─😀",0,0,2,Weight::Regular);
+    clipped.text("─😁",0,0,2,Weight::Regular);
     for (int i=0;i<24;++i)
         CHECK(std::equal(clipped.data()+30*i,clipped.data()+30*(i+1),sample.data()+48*i));
     Canvas canvas;
@@ -151,7 +157,7 @@ int main() {
         dirty.invalidate();
         CHECK(dirty.consume() && !dirty.consume());
         radio.draw(canvas);
-        canvas.text("Café © 📻 😀",0,0,2,ink,1,true);
+        canvas.text("Café © 📻 😁",0,0,2,ink,1,true);
         canvas.text("MWm8@0Be",0,0,1,Weight::Bold);
         canvas.text("Café 08",0,0,3,Weight::Bold);
         eight.draw(canvas,8,10,colors,2);
