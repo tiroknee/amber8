@@ -170,3 +170,11 @@ Two alternating pairs of full and partial trials used the 50% budget on KMSDRM H
 The hover gain was about 31%. Westbound results overlapped because both policies used full uploads. The Pi showed no throttling flags at checks. One windowed Mac session reached about 50 submissions/s in both cases. The measurements exclude panel cadence and physical key response. For faster scrolling, investigate keeping the panorama resident on the GPU and moving a source rectangle, then measure compositing overhead and verify pixels before adopting that change.
 
 Original local results live in `build/amber8.pbyZbzww/rescue/`, `build/rescue-pair.jsonl` and `build/rescue-mac.jsonl`.
+
+## 8. Building for the original Zero W on a Mac
+
+Use the [Mac build and deployment workflow](tools/PI.md) for the existing test service. A clean parallel build of the Sound Rescue showroom at c5d7b49 took 1.93 seconds on the Mac after setup and produced a 337,684-byte ARMv6 hard-float Linux executable. This excludes the one-time system snapshot, emulation, SSH and display trial. Rebuild the snapshot after changing the target OS or libraries. The 64-bit Zero 2 W environment cannot provide the original Zero's ABI.
+
+QEMU boots the physical Zero W's kernel with a disposable, minimal userspace. Its copied board description disables the unsupported power controller, secondary MMC and extra serial devices and routes PL011 to the test console. The checks cover SDL software rendering and two scripted flight states. Only physical tests exercise HDMI and KMSDRM. Keep QEMU timings out of performance comparisons.
+
+The QEMU-tested SHA-256 `ee09bc1950cb8828b701cf6f58e555b6f2084864669c138bbd7c53bb5b52541f` matched the upload and the restarted service's live executable. In one fullscreen KMSDRM run at the 50% budget, the second 10-second hover window measured 17.27 submissions/s at 47.79% CPU and 3.36% upload area. Westbound flight measured 15.06 submissions/s at 46.25% CPU and 100% upload area. This single trial verifies deployment. It cannot establish a compiler speed advantage over section 7. Local logs are in `build/pi-release/build/deploy.log` and `build/pi-release/build/pi/qemu.log`.

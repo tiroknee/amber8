@@ -171,3 +171,44 @@ benchmark-rescue: verify build/rescue-pair
 build/rescue-pair: benchmarks/rescue.cpp $(rescue_headers) $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p build
 	$(CXX) $(flags) -ffp-contract=off -Ireference/core $< -o $@
+
+# Original Raspberry Pi Zero W (32-bit Raspberry Pi OS).
+PI_HOST ?= zero@p-zero.local
+PI_KEY ?= $(HOME)/.ssh/id_ed25519_phosphor
+PI_CXX ?= clang++
+PI_LLD ?= $(if $(wildcard build/emsdk/upstream/bin/lld),build/emsdk/upstream/bin/lld,lld)
+pi_root = build/pi/sysroot
+pi_inc = $(pi_root)/usr/include
+pi_arch = arm-linux-gnueabihf
+pi_lib = $(pi_root)/usr/lib/$(pi_arch)
+pi_gcc = $(firstword $(wildcard $(pi_root)/usr/lib/gcc/$(pi_arch)/*))
+pi_obj = build/pi/main.o build/pi/show.o build/pi/host.o
+pi_flags = --target=$(pi_arch) -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -marm \
+	--sysroot=$(pi_root) -nostdinc++ -isystem $(pi_inc)/c++/$(notdir $(pi_gcc)) \
+	-isystem $(pi_inc)/$(pi_arch)/c++/$(notdir $(pi_gcc)) -isystem $(pi_inc)/$(pi_arch) \
+	-isystem $(pi_inc) -Iinclude -Ibackends -D_REENTRANT -std=c++17 -O2 -fPIE -MMD -MP
+.PHONY: pi-setup pi test-pi deploy-pi
+pi-setup:
+	python3 tools/pi.py setup "$(PI_HOST)" "$(PI_KEY)"
+
+$(pi_root)/.ready:
+	@echo 'Run make pi-setup with the Zero W connected first.' >&2; exit 1
+
+build/pi/host.o: examples/rescue/host.cpp
+build/pi/main.o: examples/showroom/main.cpp
+build/pi/show.o: examples/showroom/show.cpp
+$(pi_obj): $(pi_root)/.ready Makefile
+	$(PI_CXX) $(pi_flags) -c $(filter %.cpp,$^) -o $@
+-include $(pi_obj:.o=.d)
+
+build/pi/showroom: $(pi_obj)
+	$(PI_LLD) -flavor gnu -m armelf_linux_eabi -pie -z relro -z now \
+		--dynamic-linker /lib/ld-linux-armhf.so.3 $(pi_lib)/Scrt1.o $(pi_lib)/crti.o $(pi_gcc)/crtbeginS.o \
+		$^ -L$(pi_lib) -L$(pi_root)/lib/$(pi_arch) -l:libSDL3.so.0 -l:libstdc++.so.6 \
+		-l:libm.so.6 -l:libgcc_s.so.1 -l:libc.so.6 $(pi_gcc)/libgcc.a \
+		$(pi_gcc)/crtendS.o $(pi_lib)/crtn.o -o $@
+pi: build/pi/showroom
+test-pi: pi
+	python3 tools/pi.py test
+deploy-pi: test-pi
+	python3 tools/pi.py deploy "$(PI_HOST)" "$(PI_KEY)"
