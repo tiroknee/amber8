@@ -1,6 +1,6 @@
 # Amber8 architecture findings and decisions
 
-Phase 5 · Evidence through `bcc6dc9` · 19 December 2026
+Phase 5 · Evidence through the adaptive playback trial · December 2026
 
 **Keep Amber8’s renderer and SDL3 for now.** On the original Pi Zero W, changing how the application waits for input cut idle CPU by about 95% without replacing the graphics backend. The remaining cost is most visible during sustained full-screen animation. If we need more CPU for RNET, measure the cost of moving changed pixels to the screen before replacing the drawing engine.
 
@@ -79,9 +79,22 @@ Three HDMI runs using `--fullscreen --input-wait --animation-check` with normal 
 | 30 FPS | 451 | 74.93% |
 | Final 5 seconds | 0 | 0.59% |
 
-**15 FPS is a suggested compromise for short effects.** The showroom starts at 30 FPS. Even 5 FPS exceeds the provisional 10% active budget during a continuous sweep. A mostly static terminal needs a realistic duty-cycle test before judging typical active CPU. The headless RNET and displayed spectrum workloads differ, so subtracting their CPU figures would give a misleading estimate of display overhead.
+**15 FPS is a suggested compromise for short effects.** The fixed-rate test predates adaptive mode. Native Spectrum now starts in Auto. Even 5 FPS exceeds the provisional 10% active budget during a continuous sweep. A mostly static terminal needs a realistic duty-cycle test before judging typical active CPU. The headless RNET and displayed spectrum workloads differ, so subtracting their CPU figures would give a misleading estimate of display overhead.
 
 Animation boundary temperatures ranged from 39.5 to 41.2°C. The headless comparison sampled up to 44.4°C. Throttling flags were zero at recorded checks. Long thermal soak and power measurements remain open.
+
+### Adaptive rate selection with a 25% CPU budget
+
+The native [controller](include/amber8/adaptive.hpp) starts Spectrum at 5 FPS. It measures whole-process CPU and submission cadence over at least two seconds, then adjusts future deadlines without restarting the sweep. It targets 25% of one core and caps the request at 60 FPS or the rounded reported refresh rate, whichever is lower. This is a feedback target, not a hard CPU limit. See [controls and reproduction](README.md#adaptive-playback-on-native-sdl3).
+
+One fullscreen session per device, VSync enabled, three consecutive 15-second sweeps. The first learned a rate and the following two retained and refined it. Both drew the same 640×360 logical scene. Output resolution and display stacks differed.
+
+| Device | End rate by sweep | Process CPU by sweep | Last sweep presents | Idle after |
+|---|---|---|---:|---:|
+| Original Zero W, KMSDRM OpenGL, 60 Hz | 7 → 8 → 8 FPS | 21.44%, 24.30%, 24.61% | 121 in 15.032 s | 0.60% |
+| M1 Pro Mac, Cocoa Metal, 50 Hz | 50 → 50 → 50 FPS | 11.28%, 14.79%, 14.69% | 751 in 15.025 s | 0.13% |
+
+The Pi used nearly the entire CPU budget. The Mac reached the display limit with CPU to spare. Neither run establishes 60 FPS on a panel. Both returned to zero idle draws, uploads and presents. The Pi reported no throttling flags at the end. These rates apply to this full-frame spectrum effect. Recalibrate for different work, displays or background load. The browser still uses manual rates. Original local logs are `build/mac-adaptive.jsonl` and `build/amber8.pbyZbzww/pi-adaptive.jsonl`.
 
 ## 5. Evidence from other hosts
 

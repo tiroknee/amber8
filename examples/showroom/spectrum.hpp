@@ -6,11 +6,15 @@ namespace demo {
 constexpr unsigned scanDuration = 15000;
 
 // Synthetic sweeping receiver. All motion is a function of playback time.
-inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fps) {
+inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fps, bool adaptive) {
     const auto shade = amber8::ramp(theme.accent);
     c.clear(theme.paper);
     c.text("RNET / SPECTRUM",24,21,3,shade[7]);
-    c.text(fps==5?"05 FPS":fps==15?"15 FPS":"30 FPS",493,21,3,shade[6]);
+    char label[]="00 FPS";
+    label[0]=char('0'+fps/10);
+    label[1]=char('0'+fps%10);
+    if (adaptive) c.text("AUTO",428,25,2,theme.muted);
+    c.text(label,493,21,3,shade[6]);
     c.rect(24,60,592,193,shade[0]);
     for (int y=76;y<253;y+=32) c.rect(24,y,592,1,shade[1]);
     for (int x=32;x<=608;x+=48) c.rect(x,60,1,193,shade[1]);

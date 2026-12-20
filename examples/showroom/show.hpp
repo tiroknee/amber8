@@ -16,3 +16,6 @@ int scanWait(double nowMs);
 int advanceScan(double nowMs);
 void stopScan();
 }
+
+void startAdaptiveScan(std::uint64_t now, int fps);
+void retimeScan(std::uint64_t now, int fps);

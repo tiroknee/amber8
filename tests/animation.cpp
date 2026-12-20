@@ -1,3 +1,4 @@
+#include <amber8/adaptive.hpp>
 #include <amber8/animation.hpp>
 #include <cassert>
 int main() {
@@ -19,6 +20,28 @@ int main() {
             if (a.tick(t,pos)) { ++count; assert(pos==t); }
         assert(count==15*fps+1 && !a.running());
     }
+    a.start(0,5,15000);
+    assert(a.tick(2000,pos) && pos==2000);
+    a.setRate(2000,50);
+    assert(a.waitMs(2000)==20 && a.tick(2020,pos) && pos==2020);
+    a.setRate(14998,1);
+    assert(a.waitMs(14998)==2 && a.tick(15000,pos) && pos==15000);
+    amber8::AdaptiveRate fast(25,50);
+    fast.observe(1000,10,5);
+    assert(fast.fps()==5);
+    fast.observe(2000,10,10);
+    assert(fast.fps()==50);
+    fast.observe(2000,800,100);
+    assert(fast.fps()==30);
+    fast.observe(2000,30,40);
+    assert(fast.fps()==20);
+    amber8::AdaptiveRate slow(25,120);
+    slow.observe(2000,340,10);
+    assert(slow.fps()==7);
+    slow.observe(2000,2000,14);
+    assert(slow.fps()==1);
+    slow.observe(2000,0,2);
+    assert(slow.fps()==60);
     a.start(5,30,100);
     a.stop();
     assert(!a.tick(12,pos));

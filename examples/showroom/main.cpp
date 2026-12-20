@@ -1,4 +1,5 @@
 #include <ctime>
+#include <amber8/adaptive.hpp>
 #include "show.hpp"
 #include <sdl3/display.hpp>
 #include <sdl3/input_wait.hpp>
@@ -15,9 +16,40 @@ using amber8::Key;
 constexpr int scenes[]={0,1,2,5,6,7,8};
 constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum"};
 constexpr int W=640,H=360;
+int refreshLimit(Display& screen) {
+    auto m=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(screen.handle()));
+    return m && m->refresh_rate>=1 ? int(m->refresh_rate+0.5f) : 60;
+}
+
 struct App {
     Display& screen;
     int page=0, zoom=4, rate=2;
+    bool automatic=true, report=false;
+    amber8::AdaptiveRate controller{};
+    Uint64 sampleStart=0;
+    std::clock_t sampleCPU=0;
+    unsigned sampleFrames=0;
+
+    void resetSample() {
+        sampleCPU=std::clock();
+        sampleStart=SDL_GetTicks();
+        sampleFrames=screen.presents;
+    }
+    void observe() {
+        auto now=SDL_GetTicks();
+        if (now-sampleStart<2000 || scanWait(now)<0) return;
+        auto dt=now-sampleStart;
+        double cpuMs=1000.*(std::clock()-sampleCPU)/CLOCKS_PER_SEC;
+        unsigned count=screen.presents-sampleFrames;
+        int old=controller.fps();
+        controller.observe(dt,cpuMs,count);
+        if (old!=controller.fps()) retimeScan(now,controller.fps());
+        if (report)
+            std::cout<<"{\"sample_fps\":"<<old<<",\"elapsed_ms\":"<<dt
+                     <<",\"presents\":"<<count<<",\"cpu_pct\":"<<100*cpuMs/dt
+                     <<",\"next_fps\":"<<controller.fps()<<"}"<<std::endl;
+        resetSample();
+    }
     bool quit=false, hidden=false, asleep=false, cursor=false, refresh=false, dirty=false;
     SDL_Point pointer{320,180};
     const std::uint32_t* pixels=nullptr;
@@ -39,6 +71,7 @@ struct App {
         if (dirty) screen.upload(pixels);
         screen.compose(cursor ? &pointer : nullptr);
         screen.present();
+        if (page==6 && automatic && sampleStart==0) resetSample();
         dirty=refresh=false;
     }
     void sleep() {
@@ -46,12 +79,14 @@ struct App {
         asleep=true;
         if (!hidden) { screen.clear(); screen.present(); }
     }
-    void wake() { asleep=false; refresh=true; }
+    void wake() { sampleStart=0; asleep=false; refresh=true; }
     void play(int index) {
+        sampleStart=0;
         page=6;
         rate=std::clamp(index,0,2);
         title();
-        playScan(SDL_GetTicks(),rate);
+        if (automatic) startAdaptiveScan(SDL_GetTicks(),controller.fps());
+        else playScan(SDL_GetTicks(),rate);
         render();
     }
     void pump(InputWait& wait,int limit=-1) {
@@ -62,8 +97,10 @@ struct App {
             do { event(e); } while (!quit && SDL_PollEvent(&e));
         } else if (delay<0) require(false);
         if (quit || hidden || asleep) return;
-        if (advanceScan(SDL_GetTicks())) render();
+        bool frame=advanceScan(SDL_GetTicks());
+        if (frame) render();
         flush();
+        if (automatic && frame) observe();
     }
     void key(SDL_Keycode k,SDL_Keymod mods=0,bool repeat=false) {
         if (asleep) { if (!repeat) wake(); return; }
@@ -85,7 +122,14 @@ struct App {
         else if (k==SDLK_C) { cursor=!cursor; refresh=true; }
         else if (page==6) {
             if (k==SDLK_SPACE) play(rate);
-            else if (k==SDLK_LEFT || k==SDLK_RIGHT) play(rate+(k==SDLK_RIGHT?1:-1));
+            else if (k==SDLK_A) {
+                automatic=true;
+                controller=amber8::AdaptiveRate(controller.budget(),refreshLimit(screen));
+                play(rate);
+            } else if (k==SDLK_LEFT || k==SDLK_RIGHT) {
+                automatic=false;
+                play(rate+(k==SDLK_RIGHT?1:-1));
+            }
         }
         else if (page==3) {
             if (k==SDLK_UP || k==SDLK_DOWN) {
@@ -103,7 +147,7 @@ struct App {
         case SDL_EVENT_WINDOW_MINIMIZED: case SDL_EVENT_WINDOW_HIDDEN:
         case SDL_EVENT_DID_ENTER_BACKGROUND: hidden=true; break;
         case SDL_EVENT_WINDOW_RESTORED: case SDL_EVENT_WINDOW_SHOWN:
-        case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; refresh=true; break;
+        case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; sampleStart=0; refresh=true; break;
         case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         case SDL_EVENT_WINDOW_RESIZED: refresh=true; break;
         case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); dirty=true; break;
@@ -241,7 +285,42 @@ void idleCheck(App& app, InputWait& wait) {
         }
     }
 }
+void adaptiveCheck(App& app,InputWait& wait) {
+    auto& screen=app.screen;
+    int w,h,sync=-1;
+    require(SDL_GetRenderOutputSize(screen.output(),&w,&h));
+    SDL_GetRenderVSync(screen.output(),&sync);
+    auto mode=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(screen.handle()));
+    std::cout<<"{\"driver\":\""<<SDL_GetCurrentVideoDriver()<<"\",\"renderer\":\""
+             <<SDL_GetRendererName(screen.output())<<"\",\"output\":["<<w<<","<<h
+             <<"],\"refresh_hz\":"<<(mode?mode->refresh_rate:0)<<",\"vsync\":"<<sync
+             <<",\"budget_pct\":"<<app.controller.budget()<<"}"<<std::endl;
+    app.report=true;
+    for (int run=1;run<=3;++run) {
+        unsigned before=screen.presents;
+        auto start=SDL_GetTicks();
+        auto cpu=std::clock();
+        int initial=app.controller.fps();
+        app.play(2);
+        app.flush();
+        while (!app.quit && scanWait(SDL_GetTicks())>=0) {
+            app.pump(wait);
+            check(app.automatic && app.page==6 && !app.asleep && !app.hidden,
+                  "Adaptive trial interrupted");
+        }
+        auto elapsed=SDL_GetTicks()-start;
+        check(!app.quit && elapsed>=15000,"Adaptive trial interrupted");
+        std::cout<<"{\"run\":"<<run<<",\"initial_fps\":"<<initial
+                 <<",\"selected_fps\":"<<app.controller.fps()<<",\"elapsed_ms\":"<<elapsed
+                 <<",\"presents\":"<<screen.presents-before
+                 <<",\"cpu_pct\":"<<100000.*(std::clock()-cpu)/CLOCKS_PER_SEC/elapsed
+                 <<"}"<<std::endl;
+    }
+    idleCheck(app,wait);
+}
+
 void animationCheck(App& app,InputWait& wait) {
+    app.automatic=false;
     auto trial=[&](int index) {
         auto first=app.screen.presents;
         auto start=SDL_GetTicks();
@@ -319,19 +398,27 @@ void benchmark(App& app) {
 
 int run(int argc,char** argv) {
     bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
-    int scale=1;
+    int scale=1,budget=25;
+    bool adaptiveTest=false;
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
         if (arg=="--fullscreen") full=true;
         else if (arg=="--input-wait") inputWait=true;
         else if (arg=="--test") testing=true;
         else if (arg=="--idle-check") idle=true;
+        else if (arg=="--adaptive-check") adaptiveTest=true;
+        else if (arg=="--cpu-budget") {
+            if (++i>=argc) throw std::runtime_error("Missing CPU budget");
+            std::size_t consumed=0;
+            budget=std::stoi(argv[i],&consumed);
+            check(!argv[i][consumed] && budget>=1 && budget<=100,"Expected a CPU budget of 1 to 100");
+        }
         else if (arg=="--animation-check") animate=true;
         else if (arg=="--benchmark") bench=true;
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--test | --benchmark | --idle-check | --animation-check]\n"
+            std::cout<<"showroom [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--cpu-budget PCT] [--adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
                      <<"1-7 scenes, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
@@ -340,12 +427,14 @@ int run(int argc,char** argv) {
     Display display("Amber8",W,H,scale,full,sync && !testing && !bench);
     InputWait wait(inputWait);
     App app{display};
+    app.controller=amber8::AdaptiveRate(budget,refreshLimit(display));
     app.title();
     app.render();
     app.flush();
     if (testing) test(app);
     else if (bench) benchmark(app);
     else if (idle) idleCheck(app,wait);
+    else if (adaptiveTest) adaptiveCheck(app,wait);
     else if (animate) animationCheck(app,wait);
     else while (!app.quit) app.pump(wait);
     return 0;

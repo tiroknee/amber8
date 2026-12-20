@@ -14,7 +14,8 @@ using namespace amber8;
 Canvas canvas;
 Animation animation;
 unsigned positionMs=0;
-int rateIndex=2;
+int scanFps=30;
+bool adaptive=false;
 constexpr int rates[]={5,15,30};
 bool scanDirty=true;
 demo::Receiver receiver;
@@ -56,9 +57,20 @@ void widgets() {
 }
 
 extern "C" void playScan(double nowMs,int rate) {
-    rateIndex=std::clamp(rate,0,2);
-    animation.start(std::uint64_t(nowMs),rates[rateIndex],demo::scanDuration);
+    adaptive=false;
+    scanFps=rates[std::clamp(rate,0,2)];
+    animation.start(std::uint64_t(nowMs),scanFps,demo::scanDuration);
     scanDirty=animation.tick(std::uint64_t(nowMs),positionMs);
+}
+void startAdaptiveScan(std::uint64_t now,int fps) {
+    adaptive=true;
+    scanFps=fps;
+    animation.start(now,fps,demo::scanDuration);
+    scanDirty=animation.tick(now,positionMs);
+}
+void retimeScan(std::uint64_t now,int fps) {
+    scanFps=fps;
+    animation.setRate(now,fps);
 }
 extern "C" int scanWait(double nowMs) { return animation.waitMs(std::uint64_t(nowMs)); }
 extern "C" int advanceScan(double nowMs) {
@@ -142,7 +154,7 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         art::changed=false;
     } else if (scene == 8) {
         if (!changed && !scanDirty) return nullptr;
-        demo::spectrum(canvas,receiver.themes[receiver.palette],positionMs,rates[rateIndex]);
+        demo::spectrum(canvas,receiver.themes[receiver.palette],positionMs,scanFps,adaptive);
         scanDirty=false;
     } else return nullptr;
     return canvas.data();

@@ -17,8 +17,9 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Keys | Operation |
 |---|---|
 | 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
-| 7 | Start a 15-second simulated radio spectrum sweep |
-| Left, Right / Space in Spectrum | Change target rate (5, 15, 30 FPS) and restart / replay |
+| 7 | Start a 15-second spectrum sweep, initially in Auto mode |
+| A in Spectrum | Recalibrate Auto mode |
+| Left, Right / Space in Spectrum | Switch to manual rates (5, 15, 30 FPS) and restart / replay |
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
 | Enter, Space | Activate, adjust or mute |
 | T | Cycle the palette except on the frozen text scene |
@@ -28,6 +29,17 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Escape, Q | Exit while awake |
 
 The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the sprite editor belong to the browser host in backends/wasm. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+### Adaptive playback on native SDL3
+
+Press **7** for Spectrum. Auto starts at 5 FPS and adjusts to a 25% process CPU budget (one core). Space replays with the last selection. **A** starts fresh. Left and Right select fixed rates outside the budget. The browser retains manual rates because its host does not supply process CPU time.
+
+    ./build/showroom --fullscreen --adaptive-check --cpu-budget 25
+    SDL_VIDEO_DRIVER=kmsdrm ./build/showroom --fullscreen --input-wait --adaptive-check --cpu-budget 25
+
+Run the second command on an available Pi console. Leave the screen visible and input untouched. The check prints JSON lines for one learning sweep, two follow-up sweeps and idle. The 15-second timeline stays fixed. Presents include both endpoints. Compare CPU and frame counts for the follow-up sweeps after the rate settles. The ordinary --animation-check still tests fixed rates.
+
+The [controller](include/amber8/adaptive.hpp) consumes elapsed wall time, process CPU time and completed frame intervals. The host samples after at least two seconds of playback. The controller estimates a whole-number rate assuming locally proportional cost, reserving 3% of the budget when raising it. It lowers the rate on overspend and limits future attempts after missing over 3% of scheduled frames beyond one frame of tolerance. Recalibrate after a display or workload change. Rates range from 1 FPS to the lower of 60 and the rounded reported refresh rate (60 if unknown). The budget accepts integer percentages from 1 to 100. It is a feedback target. Startup, load changes and even the minimum rate can exceed it. GPU time and compositor CPU are outside the process measurement.
 
 ### Scheduled playback
 

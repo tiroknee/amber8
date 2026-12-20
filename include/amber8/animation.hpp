@@ -17,6 +17,15 @@ public:
         next_ = 0;
         running_ = true;
     }
+    // Retime future samples on the original timeline without restarting.
+    void setRate(std::uint64_t now, unsigned fps) {
+        if (!running_) return;
+        rate_=std::clamp(fps,1u,1000u);
+        auto age=now>=start_ ? now-start_ : 0;
+        if (age>=duration_) { next_=duration_; return; }
+        auto frame=age*rate_/1000;
+        next_=unsigned(std::min<std::uint64_t>(duration_,((frame+1)*1000+rate_-1)/rate_));
+    }
     void stop() { running_ = false; }
     bool running() const { return running_; }
 
