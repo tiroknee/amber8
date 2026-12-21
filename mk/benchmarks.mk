@@ -54,3 +54,62 @@ benchmark-rescue: verify build/benchmarks/rescue-pair
 build/benchmarks/rescue-pair: benchmarks/rescue.cpp $(rescue_headers) $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) -ffp-contract=off -Ireference/core $< -o $@
+
+.PHONY: benchmark-effects
+benchmark-effects: build/benchmarks/effects
+	@./build/benchmarks/effects > build/benchmarks/effects.jsonl
+	@cat build/benchmarks/effects.jsonl
+
+build/benchmarks/effects: benchmarks/effects.cpp $(radio_headers) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+# Standard headless workloads. Keep the short reference benchmark independent.
+standard_src = benchmarks/standard/main.cpp $(compare)/scene.hpp $(compare)/renderer.hpp \
+               examples/showroom/spectrum.hpp examples/pixelart/art.hpp $(rescue_headers) $(headers)
+standard_flags = -DNATIVE_TEXT -ffp-contract=off
+build/benchmarks/standard/suite: $(standard_src)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $(standard_flags) $< -o $@
+
+build/benchmarks/standard/zero.o: $(standard_src) build/toolchains/pi-sysroot/.ready
+	@mkdir -p $(@D)
+	$(PI_CXX) $(pi_flags) $(standard_flags) -c $< -o $@
+
+build/benchmarks/standard/hdmi.o: $(standard_src) benchmarks/standard/output.hpp $(wildcard backends/sdl3/*.hpp) build/toolchains/pi-sysroot/.ready
+	@mkdir -p $(@D)
+	$(PI_CXX) $(pi_flags) $(standard_flags) -DSTANDARD_DISPLAY -c $< -o $@
+
+build/benchmarks/standard/hdmi: build/benchmarks/standard/hdmi.o
+build/benchmarks/standard/zero: build/benchmarks/standard/zero.o
+build/benchmarks/standard/hdmi build/benchmarks/standard/zero:
+	$(PI_LLD) -flavor gnu -m armelf_linux_eabi -pie -z relro -z now \
+		--dynamic-linker /lib/ld-linux-armhf.so.3 $(pi_lib)/Scrt1.o $(pi_lib)/crti.o $(pi_gcc)/crtbeginS.o \
+		$< -L$(pi_lib) -L$(pi_root)/lib/$(pi_arch) $(if $(filter %/hdmi,$@),-l:libSDL3.so.0) -l:libstdc++.so.6 \
+		-l:libm.so.6 -l:libgcc_s.so.1 -l:libc.so.6 $(pi_gcc)/libgcc.a \
+		$(pi_gcc)/crtendS.o $(pi_lib)/crtn.o -o $@
+
+.PHONY: benchmark-standard benchmark-standard-zero
+benchmark-standard: build/benchmarks/standard/suite
+	python3 benchmarks/standard/run.py $< "$(CXX)"
+benchmark-standard-zero: build/benchmarks/standard/zero
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)"
+
+.PHONY: test-standard
+test-standard: build/benchmarks/standard/suite
+	python3 -B benchmarks/standard/test.py $<
+
+.PHONY: benchmark-display-zero benchmark-pair-zero
+benchmark-display-zero: build/benchmarks/standard/hdmi
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" display
+benchmark-pair-zero: build/benchmarks/standard/zero build/benchmarks/standard/hdmi
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" quiet
+	python3 benchmarks/standard/run.py build/benchmarks/standard/hdmi "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" display
+	python3 -B benchmarks/standard/compare.py
+
+.PHONY: test-standard-display
+build/benchmarks/standard/check-display: $(standard_src) benchmarks/standard/output.hpp $(wildcard backends/sdl3/*.hpp)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $(standard_flags) -DSTANDARD_DISPLAY -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
+test-standard-display: build/benchmarks/standard/suite build/benchmarks/standard/check-display
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software python3 -B benchmarks/standard/test.py $^

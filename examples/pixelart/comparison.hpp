@@ -10,19 +10,21 @@ template<class Radio,class Lake,class Icon>
 void column(Canvas& c, int x, const Ramp& shades, const char* title,
             const Radio& radio, const Lake& lake, const Icon& smile,
             const Icon& folder, const Icon& heart) {
-    c.text(title,x+96,16,2,shades[7],1,true);
+    TextStyle heading{Scale{2},shades[7]};
+    heading.horizontal = HorizontalAlign::Center;
+    c.text(title, Point{x+96,16}, heading);
     for (int i=0;i<8;++i)
-        c.rect(x+i*24,39,24,8,shades[Radio::shade((i*((1<<Radio::depth)-1)+3)/7)]);
-    c.rect(x,54,192,128,shades[0]);
-    radio.draw(c,x,54,shades,2);
-    lake.draw(c,x,190,shades,2);
-    smile.draw(c,x,298,shades,3);
-    heart.draw(c,x+48,298,shades,3);
-    folder.draw(c,x+96,298,shades,3);
+        c.rect({x+i*24,39,24,8},shades[Radio::shade((i*((1<<Radio::depth)-1)+3)/7)]);
+    c.rect({x,54,192,128},shades[0]);
+    radio.draw(c,Point{x,54},shades,SpriteStyle{Scale{2}});
+    lake.draw(c,Point{x,190},shades,SpriteStyle{Scale{2}});
+    smile.draw(c,Point{x,298},shades,SpriteStyle{Scale{3}});
+    heart.draw(c,Point{x+48,298},shades,SpriteStyle{Scale{3}});
+    folder.draw(c,Point{x+96,298},shades,SpriteStyle{Scale{3}});
     for (int row=0;row<16;++row)
         for (int col=0;col<16;++col) {
             int v=custom.at(col,row);
-            if (v>=0) c.rect(x+144+col*3,298+row*3,3,3,
+            if (v>=0) c.rect({x+144+col*3,298+row*3,3,3},
                 shades[Icon::shade((v*((1<<Icon::depth)-1)+3)/7)]);
         }
 }

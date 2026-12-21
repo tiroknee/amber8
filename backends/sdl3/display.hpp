@@ -1,6 +1,6 @@
 #pragma once
 #include <SDL3/SDL.h>
-#include <amber8/menu.hpp>
+#include "input.hpp"
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -10,31 +10,10 @@ inline void require(bool ok) {
     if (!ok) throw std::runtime_error(SDL_GetError());
 }
 
-inline std::optional<Key> translate(SDL_Keycode key, SDL_Keymod mods) {
-    switch (key) {
-    case SDLK_LEFT: return Key::left;
-    case SDLK_RIGHT: return Key::right;
-    case SDLK_UP: return Key::up;
-    case SDLK_DOWN: return Key::down;
-    case SDLK_TAB: return (mods & SDL_KMOD_SHIFT) ? Key::backTab : Key::tab;
-    case SDLK_HOME: return Key::home;
-    case SDLK_END: return Key::end;
-    case SDLK_RETURN: case SDLK_KP_ENTER: return Key::enter;
-    case SDLK_SPACE: return Key::space;
-    case SDLK_ESCAPE: return Key::escape;
-    default: return {};
-    }
-}
-
 // Use display pixels, including on high-DPI hosts. Only shrink for undersized outputs.
 inline SDL_Rect viewport(int w,int h,int width,int height) {
-    int scale=std::min(w/width,h/height);
-    int x=width*scale,y=height*scale;
-    if (!scale) {
-        double ratio=std::min(double(w)/width,double(h)/height);
-        x=int(width*ratio); y=int(height*ratio);
-    }
-    return {(w-x)/2,(h-y)/2,x,y};
+    auto r=Viewport::fit({width,height},{w,h}).bounds;
+    return {r.x,r.y,r.width,r.height};
 }
 
 class Display {
@@ -64,9 +43,9 @@ public:
                 && SDL_SetTextureBlendMode(texture.get(),SDL_BLENDMODE_NONE));
     }
     std::uint64_t uploadedPixels=0;
-    void upload(const Color* pixels,const SDL_Rect* area=nullptr) {
+    void upload(const std::uint32_t* pixels,const SDL_Rect* area=nullptr) {
         if (area) pixels+=area->y*width+area->x;
-        require(SDL_UpdateTexture(texture.get(),area,pixels,width*sizeof(Color)));
+        require(SDL_UpdateTexture(texture.get(),area,pixels,width*sizeof(std::uint32_t)));
         uploadedPixels+=area ? area->w*area->h : width*height;
         ++uploads;
     }

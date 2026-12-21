@@ -28,42 +28,4 @@ inline const Symbol* lookup(char32_t code) {
     return it!=std::end(symbols) && it->code==code ? it : nullptr;
 }
 inline bool selector(char32_t c) { return c==0xfe0e || c==0xfe0f; }
-inline int advance(const Symbol* s, int spacing) {
-    return s && s->width==6 ? 6 : (s ? s->width : 5)+spacing;
-}
-inline int height(std::string_view label) {
-    int h=7;
-    while (!label.empty()) {
-        auto c=decode(label);
-        if (c<128) {
-            if (std::string_view("gjpqy,;").find(char(c))!=std::string_view::npos) h=std::max(h,8);
-        } else if (auto s=lookup(c)) h=std::max(h,int(s->height));
-    }
-    return h;
-}
-inline int units(char32_t c, int spacing) {
-    if (selector(c)) return 0;
-    return advance(c<128 ? nullptr : lookup(c),spacing);
-}
-inline std::int64_t width(std::string_view label,int spacing=1) {
-    std::int64_t total=0;
-    int tail=0;
-    while (!label.empty()) {
-        auto code=decode(label);
-        if (selector(code)) continue;
-        auto s=code<128 ? nullptr : lookup(code);
-        total+=advance(s,spacing);
-        tail=s && s->width==6 ? 0 : spacing;
-    }
-    return total-tail;
-}
-inline std::string_view fit(std::string_view label,int available) {
-    auto rest=label;
-    while (!rest.empty()) {
-        auto before=rest;
-        available-=units(decode(rest),1);
-        if (available<0) return label.substr(0,label.size()-before.size());
-    }
-    return label;
-}
 }

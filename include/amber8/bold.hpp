@@ -43,12 +43,17 @@ inline int edge(const Letter& g,int x,int y,const char* custom) {
 // Coverage is in eightieths: 35% horizontally and 26.25% vertically.
 struct Bands {
     int cut[4], coverage[3];
+    // Last occupied pixel of a straight stroke, including the quantized fringe.
+    int extension() const { return cut[1] + (7*coverage[1] >= 40); }
     Bands(int scale,int fraction) {
         int extent=scale*fraction;
         cut[0]=0; cut[1]=extent/80; cut[2]=cut[1]+1; cut[3]=scale;
         coverage[0]=80; coverage[1]=extent%80; coverage[2]=0;
     }
 };
+
+inline Bands horizontalBands(int scale) { return Bands(scale,28); }
+inline Bands verticalBands(int scale) { return Bands(scale,21); }
 
 template<class Paint>
 void bold(const Letter& g,char ch,int scale,bool spacing,Paint paint) {
@@ -60,7 +65,7 @@ void bold(const Letter& g,char ch,int scale,bool spacing,Paint paint) {
         }
         return;
     }
-    const Bands dx(scale,28),dy(scale,21);
+    const auto dx=horizontalBands(scale), dy=verticalBands(scale);
     const bool up=g.rows[7]!=0;
     for (int y=0;y<8;++y) for (int x=0;x<5+spacing;++x) {
         if (g.on(x,y)) {

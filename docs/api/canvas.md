@@ -15,10 +15,10 @@ int main() {
     using namespace amber8;
     Canvas screen{80, 32};
     auto panel = screen.region({40, 0, 40, 32});
-    std::array<Color, 80 * 32> display{};
+    std::array<std::uint32_t, 80 * 32> display{};
     int presents = 0;
 
-    auto submit = [&](const Color* pixels, const DirtyRegions& changes) {
+    auto submit = [&](const std::uint32_t* pixels, const DirtyRegions& changes) {
         for (Rect r : changes) {
             for (int y = r.y; y < r.y + r.height; ++y) {
                 auto start = y * screen.width() + r.x;

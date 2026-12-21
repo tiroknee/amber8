@@ -6,6 +6,12 @@ Phase 5 · Evidence through the partial-update trial · December 2026
 
 The **Zero 2 W remains the primary target and has not been measured**. All Pi numbers below come from a physical **Zero W Rev 1.1**, single-core ARMv6. CPU percentages refer to one core. Rates describe work completed by software. HDMI reported 60 Hz and the user confirmed a visible picture. We have no measurement of how many distinct frames reached the panel.
 
+## Portable application boundary
+
+The Phase 6.8 [application guide](USING-AMBER8.md) demonstrates a host-independent screen with state-driven repainting. The same Canvas tracks separate repaint and upload batches. [Host adapters](BACKENDS.md) translate input, map the viewport and submit pixels. The [compatibility audit](COMPATIBILITY.md) records software checks separately from the physical Phase 5 results below.
+
+The [Phase 6.8.1 Zero W regression](ZERO-W-REGRESSION.md) repeated receiver, Spectrum and Sound Rescue measurements on the updated showroom. All 14 captured images matched the Mac. The hardware findings below retain their original measurement context.
+
 ## What we kept and why
 
 | Layer | Current decision | Reason to revisit |

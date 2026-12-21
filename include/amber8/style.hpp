@@ -63,6 +63,15 @@ public:
     }
 };
 
+enum class Flip { None, Horizontal, Vertical, Both };
+enum class Rotation { Deg0, Deg90, Deg180, Deg270 };
+struct SpriteStyle {
+    Scale scale{1};
+    Flip flip = Flip::None;
+    Rotation rotation = Rotation::Deg0;
+    Opacity opacity{1};
+};
+
 enum class HorizontalAlign { Left, Center, Right };
 enum class VerticalAlign { Top, Middle, Bottom };
 }

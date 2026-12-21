@@ -1,4 +1,5 @@
 #include <ctime>
+#include <filesystem>
 #include <amber8/adaptive.hpp>
 #include "../show.hpp"
 #include "editor_host.hpp"
@@ -16,8 +17,8 @@
 namespace {
 using namespace amber8::sdl;
 using amber8::Key;
-constexpr int scenes[]={0,1,2,5,6,7,8};
-constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum","Pixel editor"};
+constexpr int scenes[]={0,1,2,5,6,7,8,-1,9};
+constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum","Pixel editor","Directory"};
 constexpr int W=640,H=360;
 int refreshLimit(Display& screen) {
     auto m=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(screen.handle()));
@@ -59,7 +60,7 @@ struct App {
     unsigned draws=0;
     bool partial=false, rescueRequested=false;
 
-    static constexpr int editorPage=7;
+    static constexpr int editorPage=7, directoryPage=8;
     demo::Editor editor{artwork::star3};
     const char* status="";
 
@@ -73,16 +74,47 @@ struct App {
         } else editor.apply(cmd);
         render();
     }
-    SDL_Point logical(float x,float y) {
-        int w,h;
+    std::optional<amber8::Event> translateInput(const SDL_Event& e) {
+        int w,h,ww,wh;
         require(SDL_GetRenderOutputSize(screen.output(),&w,&h));
-        auto v=viewport(w,h,W,H);
-        float d=SDL_GetWindowPixelDensity(screen.handle());
-        if (!v.w || !v.h) return {-1,-1};
-        return {int((x*d-v.x)*W/v.w),int((y*d-v.y)*H/v.h)};
+        require(SDL_GetWindowSize(screen.handle(),&ww,&wh));
+        return input(e,{W,H},{w,h},{ww,wh},SDL_GetModState());
+    }
+    std::optional<amber8::PointerEvent> stroke;
+    void endStroke() {
+        editor.endStroke();
+        stroke.reset();
+    }
+    void directoryInput(const amber8::Event& event) {
+        bool editing=directoryDemo().searching();
+        if (!directoryEvent(event)) return;
+        if (editing!=directoryDemo().searching()) {
+            if (editing) require(SDL_StopTextInput(screen.handle()));
+            else require(SDL_StartTextInput(screen.handle()));
+        }
+        render();
+    }
+    void pointerInput(const amber8::PointerEvent& event) {
+        using A=amber8::PointerAction;
+        using B=amber8::Button;
+        if (stroke && (event.id!=stroke->id || event.source!=stroke->source)) return;
+        if (event.action==A::Up || event.action==A::Cancel) { endStroke(); return; }
+        if (hidden) return;
+        if (asleep) { if (event.action==A::Down) wake(); return; }
+        auto p=event.position;
+        if (event.action==A::Down) {
+            if (page!=editorPage || (event.button!=B::Primary && event.button!=B::Secondary)) return;
+            stroke=event;
+            auto cmd=editor.press(p.x,p.y,event.button==B::Secondary);
+            if (cmd==demo::Edit::none) { status=""; render(); }
+            else edit(cmd);
+        } else {
+            if (stroke && page==editorPage && event.action==A::Drag && editor.drag(p.x,p.y)) render();
+            if (cursor && (pointer.x!=p.x || pointer.y!=p.y)) {pointer={p.x,p.y}; refresh=true;}
+        }
     }
     void title() {
-        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    8 Sound Rescue    9 Editor    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
+        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    8 Sound Rescue    9 Editor    0 Directory    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
         SDL_SetWindowTitle(screen.handle(),text.c_str());
     }
     void render(int key=-1,int theme=-1) {
@@ -100,7 +132,7 @@ struct App {
             screen.present();
         };
         if (!canvas.pending().empty()) {
-            canvas.present([&](const amber8::Color* data, const amber8::DirtyRegions& regions) {
+            canvas.present([&](const std::uint32_t* data, const amber8::DirtyRegions& regions) {
                 for (auto r : regions) {
                     SDL_Rect area{r.x, r.y, r.width, r.height};
                     screen.upload(data, &area);
@@ -142,17 +174,32 @@ struct App {
         flush();
         if (automatic && frame) observe();
     }
-    void key(SDL_Keycode k,SDL_Keymod mods=0,bool repeat=false) {
+    void key(SDL_Keycode k,SDL_Keymod mods,const amber8::KeyEvent& event) {
+        if (event.action!=amber8::KeyAction::Down) return;
+        bool repeat=event.repeat;
         if (asleep) { if (!repeat) wake(); return; }
         if (hidden) return;
+        if (page==directoryPage && k!=SDLK_F9 && k!=SDLK_F11) {
+            if (directoryDemo().searching() || k==SDLK_RETURN || k==SDLK_KP_ENTER ||
+                k==SDLK_UP || k==SDLK_DOWN || k==SDLK_HOME || k==SDLK_END ||
+                k==SDLK_PAGEUP || k==SDLK_PAGEDOWN) {
+                directoryInput(event);
+                return;
+            }
+        }
         if (repeat && k!=SDLK_LEFT && k!=SDLK_RIGHT && k!=SDLK_DOWN && k!=SDLK_UP) return;
-        if (page==editorPage) editor.endStroke();
+        if (page==editorPage) endStroke();
         if (k==SDLK_ESCAPE || k==SDLK_Q) quit=true;
         else if (k==SDLK_F9) sleep();
         else if (k==SDLK_F11) {
             auto w=screen.handle();
             require(SDL_SetWindowFullscreen(w,!(SDL_GetWindowFlags(w)&SDL_WINDOW_FULLSCREEN)));
             refresh=true;
+        } else if (k==SDLK_0) {
+            stopScan();
+            page=directoryPage;
+            title();
+            render();
         } else if (k==SDLK_8) rescueRequested=true;
         else if (k==SDLK_7) play(rate);
         else if (k==SDLK_9 || (page==5 && k==SDLK_E)) {
@@ -189,15 +236,26 @@ struct App {
                 render(zoom);
             }
         } else if (page<2) {
-            if (auto mapped=translate(k,mods)) render(int(*mapped));
+            if (event.key<=Key::escape) render(int(event.key));
         }
     }
     void event(const SDL_Event& e) {
         switch (e.type) {
         case SDL_EVENT_QUIT: case SDL_EVENT_WINDOW_CLOSE_REQUESTED: quit=true; break;
-        case SDL_EVENT_KEY_DOWN: key(e.key.key,e.key.mod,e.key.repeat); break;
+        case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: case SDL_EVENT_TEXT_INPUT:
+        case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_BUTTON_UP:
+        case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_WHEEL:
+        case SDL_EVENT_FINGER_DOWN: case SDL_EVENT_FINGER_UP:
+        case SDL_EVENT_FINGER_MOTION: case SDL_EVENT_FINGER_CANCELED:
+            if (auto translated=translateInput(e)) {
+                if (auto k=std::get_if<amber8::KeyEvent>(&*translated)) key(e.key.key,e.key.mod,*k);
+                else if (page==directoryPage && !hidden && !asleep &&
+                         (e.type!=SDL_EVENT_MOUSE_MOTION || !cursor)) directoryInput(*translated);
+                else if (auto p=std::get_if<amber8::PointerEvent>(&*translated)) pointerInput(*p);
+            }
+            break;
         case SDL_EVENT_WINDOW_MINIMIZED: case SDL_EVENT_WINDOW_HIDDEN:
-        case SDL_EVENT_DID_ENTER_BACKGROUND: editor.endStroke(); hidden=true; break;
+        case SDL_EVENT_DID_ENTER_BACKGROUND: endStroke(); hidden=true; break;
         case SDL_EVENT_WINDOW_RESTORED: case SDL_EVENT_WINDOW_SHOWN:
         case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; sampleStart=0; refresh=true; break;
         case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -205,27 +263,7 @@ struct App {
         case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); showroomCanvas().invalidate(); break;
         case SDL_EVENT_RENDER_TARGETS_RESET: showroomCanvas().invalidate(); break;
         case SDL_EVENT_RENDER_DEVICE_LOST: throw std::runtime_error("SDL renderer lost");
-        case SDL_EVENT_WINDOW_FOCUS_LOST:
-        case SDL_EVENT_MOUSE_BUTTON_UP: editor.endStroke(); break;
-        case SDL_EVENT_MOUSE_BUTTON_DOWN:
-            if (asleep) { wake(); break; }
-            if (!hidden && page==editorPage &&
-                (e.button.button==SDL_BUTTON_LEFT || e.button.button==SDL_BUTTON_RIGHT)) {
-                auto p=logical(e.button.x,e.button.y);
-                auto cmd=editor.press(p.x,p.y,e.button.button==SDL_BUTTON_RIGHT);
-                if (cmd==demo::Edit::none) { status=""; render(); }
-                else edit(cmd);
-            }
-            break;
-        case SDL_EVENT_MOUSE_MOTION:
-            if ((cursor || page==editorPage) && !hidden && !asleep) {
-                auto next=logical(e.motion.x,e.motion.y);
-                if (page==editorPage && editor.drag(next.x,next.y)) render();
-                next.x=std::clamp(next.x,0,W-1);
-                next.y=std::clamp(next.y,0,H-1);
-                if (cursor && (pointer.x!=next.x || pointer.y!=next.y)) {pointer=next; refresh=true;}
-            }
-            break;
+        case SDL_EVENT_WINDOW_FOCUS_LOST: endStroke(); break;
         }
     }
 };
@@ -255,8 +293,113 @@ void verifyPixels(App& app) {
     }
 }
 
+// Capture logical RGB only after verifying every pixel of the scaled SDL target.
+void tour(App& app,const std::filesystem::path& folder) {
+    check(std::filesystem::create_directory(folder),"Tour needs a new output directory");
+    auto send=[&](SDL_Keycode key) {
+        SDL_Event e{};
+        e.type=SDL_EVENT_KEY_DOWN;
+        e.key.key=key;
+        app.event(e);
+        app.flush();
+    };
+    auto capture=[&](const char* name) {
+        app.flush();
+        verifyPixels(app);
+        app.screen.present();
+        auto path=folder/(std::string(name)+".bmp");
+        std::unique_ptr<SDL_Surface,decltype(&SDL_DestroySurface)> frame(
+            SDL_CreateSurfaceFrom(W,H,SDL_PIXELFORMAT_XRGB8888,showroomCanvas().data(),W*4),SDL_DestroySurface);
+        require(frame && SDL_SaveBMP(frame.get(),path.string().c_str()));
+        std::cout<<name<<" readback passed"<<std::endl;
+        SDL_Delay(500);
+    };
+    int w,h;
+    require(SDL_GetRenderOutputSize(app.screen.output(),&w,&h));
+    std::cout<<SDL_GetCurrentVideoDriver()<<" / "<<SDL_GetRendererName(app.screen.output())
+             <<" "<<w<<"x"<<h<<" fullscreen="<<bool(SDL_GetWindowFlags(app.screen.handle())&SDL_WINDOW_FULLSCREEN)<<std::endl;
+    capture("receiver");
+    send(SDLK_RIGHT);
+    send(SDLK_RETURN);
+    check(selected()==1,"Receiver selection");
+    send(SDLK_F9);
+    check(app.asleep,"Sleep");
+    send(SDLK_LEFT);
+    check(!app.asleep && selected()==1,"Wake must consume the first key");
+    capture("wake");
+    send(SDLK_2);
+    send(SDLK_DOWN);
+    send(SDLK_SPACE);
+    capture("widgets");
+    send(SDLK_3);
+    capture("reference");
+    send(SDLK_4);
+    capture("type");
+    send(SDLK_5);
+    capture("symbols");
+    send(SDLK_6);
+    capture("art");
+    send(SDLK_7);
+    if (advanceScan(SDL_GetTicks()+5200)) app.render();
+    capture("spectrum");
+    send(SDLK_9);
+    capture("editor");
+    send(SDLK_0);
+    capture("directory");
+    send(SDLK_RETURN);
+    SDL_Event e{};
+    e.type=SDL_EVENT_TEXT_INPUT;
+    e.text.text="lake";
+    app.event(e);
+    check(directoryDemo().count()==3,"Search");
+    capture("filtered");
+    send(SDLK_RETURN);
+    send(SDLK_DOWN);
+    send(SDLK_PAGEDOWN);
+    send(SDLK_T);
+    check(directoryDemo().selected()==1 && directoryDemo().offset()==120,"Scroll");
+    capture("activity");
+    send(SDLK_T);
+    capture("ice");
+    auto& canvas=showroomCanvas();
+    rescue::preview(canvas.data());
+    canvas.invalidate();
+    capture("rescue");
+}
+
 void test(App& app) {
     auto& d=app.screen;
+    using namespace amber8;
+    SDL_Event sample{};
+    auto translateSample=[&] { return input(sample,{W,H},{1366,768},{683,384},SDL_KMOD_CTRL); };
+    sample.type=SDL_EVENT_KEY_UP;
+    sample.key.key=SDLK_A;
+    sample.key.mod=SDL_KMOD_SHIFT;
+    auto keyUp=std::get<KeyEvent>(translateSample().value());
+    check(keyUp.key==Key::a && keyUp.modifiers.shift && keyUp.action==KeyAction::Up,"Key release");
+    sample={};
+    sample.type=SDL_EVENT_TEXT_INPUT;
+    sample.text.text="é";
+    check(std::get<TextEvent>(translateSample().value()).text=="é","Text");
+    sample={};
+    sample.type=SDL_EVENT_FINGER_MOTION;
+    sample.tfinger.x=sample.tfinger.y=.5f;
+    sample.tfinger.fingerID=123;
+    auto touch=std::get<PointerEvent>(translateSample().value());
+    check(touch.position.x==320 && touch.position.y==180 && touch.id==123 &&
+          touch.source==PointerSource::Touch && touch.action==PointerAction::Drag,"Touch drag");
+    sample.type=SDL_EVENT_FINGER_UP;
+    sample.tfinger.x=0;
+    check(std::get<PointerEvent>(translateSample().value()).action==PointerAction::Cancel,"Outside release");
+    sample={};
+    sample.type=SDL_EVENT_MOUSE_WHEEL;
+    sample.wheel.mouse_x=21.25f;
+    sample.wheel.mouse_y=12;
+    sample.wheel.y=1.5f;
+    check(!translateSample(),"Fractional letterbox");
+    sample.wheel.mouse_x=21.5f;
+    auto wheel=std::get<WheelEvent>(translateSample().value());
+    check(wheel.position.x==0 && wheel.dy==-1.5 && wheel.modifiers.control,"Wheel");
     auto v=viewport(1366,768,W,H);
     check(v.w==1280 && v.h==720 && v.x==43 && v.y==24,"Viewport");
     require(SDL_SetWindowSize(d.handle(),1366,768));
@@ -276,7 +419,15 @@ void test(App& app) {
     };
     send(SDL_EVENT_WINDOW_EXPOSED);
     send(SDL_EVENT_KEY_DOWN,SDLK_C);
-    send(SDL_EVENT_MOUSE_MOTION);
+    send(SDL_EVENT_MOUSE_MOTION); // (0,0) is in the letterbox.
+    check(d.presents==before+2,"Letterbox moved cursor");
+    SDL_Event motion{};
+    motion.type=SDL_EVENT_MOUSE_MOTION;
+    motion.motion.x=v.x+2;
+    motion.motion.y=v.y+4;
+    app.event(motion);
+    app.flush();
+    check(app.pointer.x==1 && app.pointer.y==2,"Scaled cursor");
     send(SDL_EVENT_KEY_DOWN,SDLK_C);
     check(d.presents==before+4 && d.uploads==1 && app.draws==1,"Overlay or expose");
     send(SDL_EVENT_KEY_DOWN,SDLK_F9);
@@ -351,6 +502,27 @@ void test(App& app) {
     check(app.rate==1 && scanWait(SDL_GetTicks())>=0,"Scan rate");
     send(SDL_EVENT_KEY_DOWN,SDLK_1);
     check(scanWait(SDL_GetTicks())<0,"Cancel scan");
+    send(SDL_EVENT_KEY_DOWN,SDLK_0);
+    verifyPixels(app);
+    send(SDL_EVENT_KEY_DOWN,SDLK_END);
+    check(directoryDemo().selected()==23,"Last station");
+    send(SDL_EVENT_KEY_DOWN,SDLK_PAGEDOWN);
+    check(directoryDemo().offset()==120,"Activity log");
+    send(SDL_EVENT_KEY_DOWN,SDLK_RETURN);
+    send(SDL_EVENT_KEY_DOWN,SDLK_Q);
+    check(!app.quit && SDL_TextInputActive(d.handle()),"Search owns shortcuts");
+    sample={};
+    sample.type=SDL_EVENT_TEXT_INPUT;
+    sample.text.text="lake";
+    app.event(sample);
+    app.flush();
+    check(directoryDemo().count()==3 && !directoryDemo().offset(),"Directory filter");
+    verifyPixels(app);
+    sample.text.text="x";
+    app.event(sample);
+    check(directoryDemo().count()==0,"Empty directory");
+    send(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
+    check(!app.quit && !SDL_TextInputActive(d.handle()),"Leave search");
     send(SDL_EVENT_KEY_DOWN,SDLK_ESCAPE);
     check(app.quit,"Exit");
     std::cout<<"SDL3 "<<SDL_GetCurrentVideoDriver()<<" / "<<SDL_GetRendererName(d.output())
@@ -497,6 +669,7 @@ void benchmark(App& app) {
 }
 
 int run(int argc,char** argv) {
+    std::string tourPath;
     bool flight=false, flightTest=false, openEditor=false;
     bool animate=false,inputWait=false,full=false,testing=false,bench=false,idle=false,sync=true;
     int scale=1,budget=25,gameBudget=85;
@@ -504,6 +677,7 @@ int run(int argc,char** argv) {
     for (int i=1;i<argc;++i) {
         std::string arg=argv[i];
         if (arg=="--fullscreen") full=true;
+        else if (arg=="--tour" && i+1<argc) tourPath=argv[++i];
         else if (arg=="--editor") openEditor=true;
         else if (arg=="--rescue") flight=true;
         else if (arg=="--rescue-check") flightTest=true;
@@ -525,8 +699,8 @@ int run(int argc,char** argv) {
         else if (arg=="--no-vsync") sync=false;
         else if (arg=="--2x") scale=2;
         else {
-            std::cout<<"showroom [--editor] [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--game-cpu-budget PCT] [--rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
-                     <<"1-7 scenes, 8 Sound Rescue, 9 editor, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
+            std::cout<<"showroom [--editor] [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--game-cpu-budget PCT] [--tour NEW_DIR | --rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
+                     <<"1-7 scenes, 8 Sound Rescue, 9 editor, 0 directory, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
     }
@@ -541,7 +715,8 @@ int run(int argc,char** argv) {
     app.title();
     app.render();
     app.flush();
-    if (flight || flightTest) rescue::run(display,wait,gameBudget,refreshLimit(display),partial,flightTest);
+    if (!tourPath.empty()) tour(app,tourPath);
+    else if (flight || flightTest) rescue::run(display,wait,gameBudget,refreshLimit(display),partial,flightTest);
     else if (testing) test(app);
     else if (bench) benchmark(app);
     else if (idle) idleCheck(app,wait);

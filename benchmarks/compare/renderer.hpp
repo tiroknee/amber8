@@ -3,7 +3,7 @@
 #include <amber8/sprite.hpp>
 #include <amber8/invalidation.hpp>
 #include <stdexcept>
-using Pixel = amber8::Color;
+using Pixel = std::uint32_t;
 
 #if defined(RAW_SDL)
 #include <SDL3/SDL.h>
@@ -14,9 +14,10 @@ struct Renderer {
     }
     ~Renderer() { SDL_DestroySurface(surface); }
     const Pixel* data() const { return static_cast<const Pixel*>(surface->pixels); }
-    void rect(int x,int y,int w,int h,Pixel c) {
+    void rect(amber8::Rect box,amber8::Color c) {
+        auto [x,y,w,h]=box;
         SDL_Rect r{x,y,w,h};
-        if (!SDL_FillSurfaceRect(surface,&r,c)) throw std::runtime_error(SDL_GetError());
+        if (!SDL_FillSurfaceRect(surface,&r,c.value())) throw std::runtime_error(SDL_GetError());
     }
 };
 #elif defined(LV_SW)
@@ -41,9 +42,10 @@ struct Renderer {
         fill.opa=LV_OPA_COVER;
     }
     const Pixel* data() const { return pixels.data(); }
-    void rect(int x,int y,int w,int h,Pixel c) {
+    void rect(amber8::Rect box,amber8::Color c) {
+        auto [x,y,w,h]=box;
         lv_area_t area{x,y,x+w-1,y+h-1};
-        fill.color=lv_color_hex(c);
+        fill.color=lv_color_hex(c.value());
         lv_draw_sw_fill(&unit,&fill,&area);
     }
 };
@@ -53,9 +55,9 @@ using Renderer = amber8::Canvas;
 
 // Same uppercase Amber8 Font rasterization for all three rectangle backends.
 // Font derived from Phosphor a2bdb4f (MIT, include/amber8/LICENSE).
-inline void label(Renderer& out,int x,int y,std::string_view s,Pixel color) {
+inline void label(Renderer& out,int x,int y,std::string_view s,amber8::Color color) {
 #ifdef NATIVE_TEXT
-    out.text(s,x,y,2,color);
+    out.text(s, amber8::Point{x, y}, amber8::TextStyle{amber8::Scale{2}, color});
     return;
 #endif
 #ifdef RAW_SDL
@@ -74,7 +76,7 @@ inline void label(Renderer& out,int x,int y,std::string_view s,Pixel color) {
 #ifdef RAW_SDL
                     batch[count++]={x+2*start,y+2*row,2*(col-start),2};
 #else
-                    out.rect(x+2*start,y+2*row,2*(col-start),2,color);
+                    out.rect({x+2*start,y+2*row,2*(col-start),2},color);
 #endif
                     start=-1;
                 }
@@ -83,7 +85,7 @@ inline void label(Renderer& out,int x,int y,std::string_view s,Pixel color) {
         x+=12;
     }
 #ifdef RAW_SDL
-    if (count && !SDL_FillSurfaceRects(out.surface,batch,count,color))
+    if (count && !SDL_FillSurfaceRects(out.surface,batch,count,color.value()))
         throw std::runtime_error(SDL_GetError());
 #endif
 }

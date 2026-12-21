@@ -23,6 +23,8 @@ button:focus-visible,canvas:focus-visible{outline:3px solid #357fb6;outline-offs
 nav button{padding:8px 0;border:0;border-bottom:3px solid transparent;background:none;border-radius:0;color:#686b62}
 nav button[aria-pressed=true]{border-color:#ed9428;color:#111}
 section{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:30px}
+.stage{aspect-ratio:16/9;position:relative}
+.stage canvas{position:absolute}
 .device{background:#262927;border-radius:17px;padding:20px;box-shadow:inset 0 2px #51554f,0 4px #171916,0 14px 22px #23241b22}
 canvas{display:block;width:100%;image-rendering:pixelated;background:#08110c;border-radius:4px;box-shadow:0 0 0 5px #121511;cursor:crosshair}
 .metrics{justify-content:space-between;margin:23px 0;color:#55594f;flex-wrap:wrap}
@@ -77,10 +79,10 @@ section.symbols{display:block}
 <main>
 <header><strong><svg width="25" height="35" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea9126" d="GLYPH_EIGHT"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button>Spectrum</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button>Spectrum</button><button>Directory</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
-<div class="device"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div>
+<div class="device"><div class="stage"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div></div>
 <div class="metrics"><span>640 × 360 RGB</span><output id="pixel">Move over display to inspect</output></div>
 </div>
 <aside>
@@ -124,7 +126,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.'];
+'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.', 'Enter starts or finishes search. Use Up and Down to select, Page Up and Page Down to read activity. Scroll over either panel or tap the upper or lower half of the log.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
@@ -278,7 +280,7 @@ function initPad(){
  };
 }
 
-function route(){return ({'#art':5,'#symbols':4,'#font':3,'#spectrum':6})[location.hash]??0}
+function route(){return ({'#art':5,'#symbols':4,'#font':3,'#spectrum':6,'#directory':7})[location.hash]??0}
 let scanTimer, rate=2;
 function scheduleScan(){
  const delay=engine._scanWait(performance.now());
@@ -330,12 +332,37 @@ function update(k=-1,t=-1){
 }
 let last=0;
 function focusScreen(){if(scene===4)return;canvas.focus({preventScroll:true})}
+const stage=$('.stage');
+function outputSize(){
+ const r=stage.getBoundingClientRect();
+ return [Math.floor(r.width*devicePixelRatio),Math.floor(r.height*devicePixelRatio)];
+}
+function fitDisplay(){
+ const [w,h]=outputSize();
+ if(!w||!h)return;
+ const i=engine._webBounds(w,h)>>>2;
+ const [x,y,width,height]=engine.HEAPU32.slice(i,i+4);
+ const px=n=>n/devicePixelRatio+'px';
+ Object.assign(canvas.style,{left:px(x),top:px(y),width:px(width),height:px(height)});
+}
+function modifiers(e){return +e.shiftKey|e.ctrlKey<<1|e.altKey<<2|e.metaKey<<3}
+function navigation(e){
+ return engine.ccall('webKey','number',['string','number','number','number'],
+   [e.key,+(e.type==='keydown'),modifiers(e),+e.repeat]);
+}
 function position(e){
- const r=canvas.getBoundingClientRect();
- return [Math.min(639,Math.max(0,Math.floor(640*(e.clientX-r.left)/r.width))),Math.min(359,Math.max(0,Math.floor(360*(e.clientY-r.top)/r.height)))];
+ const r=stage.getBoundingClientRect(), [w,h]=outputSize();
+ const action={pointerdown:0,pointermove:e.buttons?2:1,pointerup:3,click:3,pointercancel:4,wheel:5}[e.type];
+ const source={mouse:0,touch:1,pen:2}[e.pointerType]??0;
+ const button=e.type==='pointermove'?(e.buttons&1?0:e.buttons&2?2:e.buttons&4?1:-1):e.button;
+ const i=engine._webPointer(w,h,(e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio,
+   action,source,button,e.pointerId,modifiers(e),e.deltaX||0,e.deltaY||0,e.deltaMode||0);
+ return i<0?null:[i%640,Math.floor(i/640)];
 }
 Amber8().then(m=>{
- engine=m;initPad();
+ engine=m;initPad();fitDisplay();
+ new ResizeObserver(fitDisplay).observe(stage);
+ window.addEventListener('resize',fitDisplay);
  $('#sample').oninput=e=>{
    const value=Array.from(e.target.value.normalize('NFC')).slice(0,24).join('');
    e.target.value=value;
@@ -344,20 +371,49 @@ Amber8().then(m=>{
  $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
  window.onhashchange=()=>selectScene(route());
 
- scenes.forEach((b,i)=>b.onclick=()=>{if(location.protocol!=="about:")history.replaceState(null,'',i===6?'#spectrum':i===5?'#art':i===4?'#symbols':i===3?'#font':'#');selectScene(i);focusScreen()});
+ scenes.forEach((b,i)=>b.onclick=()=>{if(location.protocol!=="about:")history.replaceState(null,'',i===7?'#directory':i===6?'#spectrum':i===5?'#art':i===4?'#symbols':i===3?'#font':'#');selectScene(i);focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
- canvas.onpointermove=e=>{point=position(e);inspect()};
+ for(const type of ['pointerdown','pointermove','pointerup','pointercancel','wheel'])
+   canvas.addEventListener(type,e=>{point=position(e);inspect()},{passive:true});
  canvas.onclick=e=>{
-   focusScreen();point=position(e);inspect();
+   point=position(e);if(!point)return;focusScreen();inspect();
    const [x,y]=point;
+   if(scene===7){if(engine._directoryPoint(x,y,0))update();return}
    if(scene===6)return selectScene(6);
    let i=-1;
    if(scene===0 && y>=265 && y<291)i=[[28,100],[176,284],[360,444],[520,604]].findIndex(([a,b])=>x>=a&&x<b);
    if(scene===1 && y>=95 && y<299 && (y-95)%34<26 && x>=30 && x<610)i=Math.floor((y-95)/34);
    if(i>=0){update(6);while(i-->0)update(1);update(8)}
  };
+ canvas.addEventListener('wheel',e=>{
+   if(scene!==7||!e.deltaY)return;
+   const p=position(e);
+   if(!p)return;
+   e.preventDefault();
+   if(engine._directoryPoint(...p,e.deltaY))update();
+ },{passive:false});
+ function insertDirectory(text){
+   if(engine.ccall('directoryText','number',['string'],[text]))update();
+ }
+ canvas.onpaste=e=>{
+   if(scene!==7||!engine._directoryEditing())return;
+   e.preventDefault();insertDirectory(e.clipboardData.getData('text/plain'));
+ };
+ canvas.onkeyup=navigation;
  canvas.onkeydown=e=>{
+   if(scene===7){
+     if(e.key==='Tab')return;
+     if(engine._directoryEditing()&&!e.ctrlKey&&!e.metaKey&&Array.from(e.key).length===1){
+       e.preventDefault();insertDirectory(e.key);return;
+     }
+     if(!['Enter','Escape','Home','End','ArrowDown','ArrowUp','ArrowLeft','ArrowRight','PageDown','PageUp','Delete','Backspace'].includes(e.key)
+        && !(engine._directoryEditing() && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='a'))return;
+     e.preventDefault();
+     if(engine.ccall('directoryKey','number',['string','number','number'],[e.key,modifiers(e),+e.repeat]))update();
+     return;
+   }
+   const k=navigation(e);
    if(scene===6 && ['ArrowLeft','ArrowRight',' '].includes(e.key)){
      e.preventDefault();
      if(!e.repeat){
@@ -368,7 +424,6 @@ Amber8().then(m=>{
    }
    if(scene>=3)return;
    if(e.key==='Escape'){canvas.blur();return}
-   const k=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','','','Home','End','Enter',' '].indexOf(e.key);
    if(k>=0){e.preventDefault();update(k)}
  };
  $('#save').onclick=()=>{const a=document.createElement('a');a.href=canvas.toDataURL();a.download='amber8-'+scene+'.png';a.click()};

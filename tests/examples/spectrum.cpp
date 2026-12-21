@@ -6,7 +6,7 @@ int main() {
     for (auto theme:{amber8::phosphor,amber8::ice,amber8::amber}) {
         amber8::Canvas ref,canvas;
         demo::spectrum(canvas,theme,0,5,true);
-        std::vector<amber8::Color> texture(canvas.data(),canvas.data()+640*360);
+        std::vector<std::uint32_t> texture(canvas.data(),canvas.data()+640*360);
         canvas.present([](auto, const auto&) { return true; });
         unsigned prev=0;
         int fps=5;

@@ -1,6 +1,25 @@
 # Amber8 library guide
 
-Start with `<amber8/amber8.hpp>` for portable drawing or include individual headers. See [geometry, styling, results and versioning](api/geometry.md) and [Canvas ownership, views and partial updates](api/canvas.md). The positional calls below remain available during migration.
+Start with `<amber8/amber8.hpp>` for portable drawing or include individual headers. See [geometry, styling, results and versioning](api/geometry.md), [Canvas ownership, views and partial updates](api/canvas.md) and [colors, shapes and effects](api/colors.md). See [typography and text layout](api/typography.md) for measurement, anchors and wrapping. The [sprite guide](api/sprites.md) covers transforms and binary assets. Use [layout and presentation](api/layout.md) to divide the canvas and map physical positions before routing [input events](api/input.md).
+
+## Supported headers
+
+[Build a complete application](USING-AMBER8.md) or [migrate existing calls](MIGRATION.md). The following paths are relative to `include/amber8/`. Keep the entire directory together. Each supported header compiles on its own. The umbrella header `amber8.hpp` covers all rows except the experimental row.
+
+| Headers | Reference |
+|---|---|
+| `version.hpp`, `result.hpp`, `geometry.hpp`, `style.hpp` | [Version constants, errors, coordinates and validation](api/geometry.md) |
+| `canvas.hpp`, `invalidation.hpp` | [Ownership, borrowed views and presentation](api/canvas.md) |
+| `color.hpp` | [RGB, palettes, primitive drawing and opacity](api/colors.md) |
+| `typography.hpp` | [Measurement, fitting, wrapping and drawing](api/typography.md) |
+| `sprite.hpp` | [Compiled and binary assets](api/sprites.md) |
+| `input.hpp` | [Events and modifiers](api/input.md) |
+| `layout.hpp`, `viewport.hpp` | [Layout and coordinate mapping](api/layout.md) |
+| `widgets.hpp`, `menu.hpp`, `text_input.hpp`, `scroll.hpp` | [Controls, application storage and providers](api/widgets.md) |
+| `animation.hpp` | [Timing and invalidation](api/animation.md) |
+| Experimental opt-ins · `effects.hpp`, `adaptive.hpp`, `pixel_editor.hpp` | [Display effects](api/colors.md) and [optional tools](BACKENDS.md) |
+
+The internal files `font.hpp`, `bold.hpp`, `symbols.hpp`, `utf8.hpp` and `shapes.hpp` are dependencies. Avoid direct calls to implementation helpers and `detail` namespaces. The SDL adapter lives outside the portable include tree. References to the showroom, examples, tests, generators and Make targets below apply to a development checkout.
 
 ## Standalone core
 
@@ -13,12 +32,12 @@ Copy include/amber8 with its MIT license into your include path. The default can
 amber8::Canvas screen;
 amber8::Invalidation dirty;
 
-void paint() {
-    if (!dirty.consume()) return;
+int main() {
+    if (!dirty.consume()) return 1;
     screen.clear();
-    screen.rect(12, 12, 180, 32, amber8::ink, 0.25);
-    screen.text("RNET", 20, 18, 3);
-    screen.line(12, 46, 191, 46);
+    screen.rect({12,12,180,32}, amber8::ink, amber8::Opacity{0.25});
+    screen.text("RNET", amber8::Point{20, 18}, amber8::TextStyle{amber8::Scale{3}});
+    screen.line({12,46}, {191,46});
     // Present screen.data() here.
 }
 ```
@@ -27,13 +46,22 @@ Call dirty.invalidate() on state changes from the same thread. The first paint i
 
 ## Widget API
 
-Include `<amber8/menu.hpp>`. Construct `amber8::Widgets ui{canvas, amber8::amber}` for label, button, meter and toggle drawing. Palettes are values with paper, text, accent, muted and track colors. Choose phosphor (default), amber, ice or supply five RGB words. Clear to the theme paper before each complete repaint.
+See [widgets and stateful components](api/widgets.md) for typed geometry, migration, single-line input, host clipboard integration, scrolling and application-owned list providers.
+
+Include `<amber8/menu.hpp>`. Construct `amber8::Widgets ui{canvas, amber8::amber}` for label, button, meter and toggle drawing. Themes contain paper, text, accent, muted and track colors. Use `Widgets{canvas}` to follow the canvas palette or supply a theme with five explicit `Color` values. Clear to the theme paper before each complete repaint.
 
 ```cpp
-using namespace amber8;
-Menu<3> menu{std::array<Item,3>{{{"TUNE"}, {"SCAN", false}, {"SETTINGS"}}}};
-auto action = menu.press(Key::down); // skips SCAN
-menu.list(ui, 24, 80, 180, 2);       // keep focus in a two-row window
+#include <amber8/amber8.hpp>
+
+int main() {
+    using namespace amber8;
+    Canvas screen;
+    Widgets ui{screen};
+    Menu<3> menu{std::array<Item,3>{{{"TUNE"}, {"SCAN", false}, {"SETTINGS"}}}};
+    auto action = menu.press(Key::down); // skips SCAN
+    menu.list(ui, {24,80,180,60});       // keep focus in a two-row window
+    return action == Action::moved ? 0 : 1;
+}
 ```
 
 Menu copies the items and borrows their title strings. Keep those strings alive. selected() returns a zero-based index or N if no item is enabled. Use row() for horizontal commands or list() for vertical menus. The host handles Action::activate and Action::back. Invalidate on Action::moved and visible model changes. See examples/radio/receiver.hpp for the complete loop.
@@ -46,16 +74,17 @@ See [MeshCore sizing and RNET bitmap v1](../examples/radio/MESHCORE.md) for the 
 Open #art for a portable radio, mountain lake and icons rendered at three depths. Click or drag across the 16×16 sprite editor. Choose Erase or use the right mouse button for transparency. The fourth icon updates in every column. Choose the export depth to save a transparent sprite PNG in the current theme or a reusable C++17 header. Save PNG above the display exports the whole comparison. The editor holds changes in memory until reload.
 
 ```cpp
-#include "sprite.hpp" // downloaded header defining mySprite
-#include <amber8/widgets.hpp>
+#include <amber8/sprite.hpp>
 
-void paintSprite(amber8::Canvas& canvas) {
+int main() {
+    amber8::Canvas canvas;
+    constexpr amber8::Sprite<4,1,2> mySprite{{0xe4}};
     constexpr auto shades = amber8::ramp(amber8::amber.accent);
-    mySprite.draw(canvas, 12, 12, shades, 3);
+    mySprite.draw(canvas, amber8::Point{12,12}, shades, amber8::SpriteStyle{amber8::Scale{3}});
 }
 ```
 
-The library header is amber8/sprite.hpp. Sprite<W,H,Bits,Masked> holds a fixed array of packed indices. Pixel i = y*W+x begins at bit i*Bits, least significant bit first. Rows have no padding. A mask, if present, starts at the next whole byte after the color plane and uses one bit per pixel in the same order. One means opaque. Index zero is true black. at(x,y) returns -1 for a transparent or out-of-bounds pixel.
+The library header is amber8/sprite.hpp. Sprite<W,H,Bits,Masked> holds a fixed array of packed indices. Pixel i = y*W+x begins at bit i*Bits, least significant bit first. Rows have no padding. A mask, if present, starts at the next whole byte after the color plane and uses one bit per pixel in the same order. One means opaque. Index zero uses the first ramp entry, black for built-in ramps. at(x,y) returns -1 for a transparent or out-of-bounds pixel.
 
 - One bit uses shades 0 and 7. Two bits map RNET values 0–3 to 0, 2, 5 and 7. Three bits use all eight.
 - The ramp rounds each RGB channel times the index divided by seven to the nearest integer. The theme accent supplies the full color. Precompute once per theme change. Text and the existing 32-bit framebuffer are unchanged.
@@ -69,23 +98,37 @@ Open #symbols to browse 165 additional glyphs. Filter by category, name, pasted 
 Amber8 Font has 260 glyphs including 95 printable ASCII characters, 12 faces, 4 reactions, 8 device icons, 36 terminal glyphs, 42 general symbols and 63 accented or extended Latin letters. Custom 16×16 icons are separate sprites and have no font code points. Use UTF-8 source files with C++17.
 
 ```cpp
-screen.text(u8"📻 Café 21°C  © 2026", 12, 12, 2);
-screen.text(u8"┌───────┐", 12, 44, 2);
-screen.text(u8"│ RNET  │", 12, 60, 2);
-screen.text(u8"└───────┘", 12, 76, 2);
+#include <amber8/amber8.hpp>
+
+int main() {
+    using namespace amber8;
+    Canvas screen;
+    TextStyle body{Scale{2}};
+    screen.text(u8"📻 Café 21°C  © 2026", Point{12,12}, body);
+    screen.text(u8"┌───────┐", Point{12,44}, body);
+    screen.text(u8"│ RNET  │", Point{12,60}, body);
+    screen.text(u8"└───────┘", Point{12,76}, body);
+}
 ```
 
-Regular is the default. Pass a weight after the scale to select it explicitly.
+Regular is the default. Change the weight on a reusable style.
 
 ```cpp
-using amber8::font::Weight;
-screen.text("North relay", 12, 12, 3, Weight::Regular);
-screen.text("North relay", 12, 44, 3, Weight::Bold, amber8::amber.accent);
+#include <amber8/amber8.hpp>
+
+int main() {
+    using namespace amber8;
+    Canvas screen;
+    TextStyle heading{Scale{3}, amber.accent};
+    screen.text("North relay", Point{12,12}, heading);
+    heading.weight = font::Weight::Bold;
+    screen.text("North relay", Point{12,44}, heading);
+}
 ```
 
-Bold uses the eight-shade ink ramp for ASCII and extended Latin. Icons and terminal graphics retain their original pixels. At 1×, shaded strokes include hand-tuned edges for `MWm8@0Be`. Larger sizes expand strokes by 35% horizontally and 26.25% vertically, using the available spacing. Both weights share advances and centering. Reserve the full cell for drawing or clearing Bold, including the trailing spacing and eighth row. With zero spacing the right edge stops at the glyph boundary.
+Bold uses the eight-shade ink ramp for ASCII and extended Latin. Icons and terminal graphics retain their original pixels. At 1×, shaded strokes include hand-tuned edges for `MWm8@0Be`. Larger sizes expand strokes by 35% horizontally and 26.25% vertically, using the available spacing. Both weights share advances. Alignment accounts for the additional rendered extent of Bold. With zero spacing the right edge stops at the glyph boundary.
 
-Measure in unscaled pixels with amber8::font::width(label) and height(label). Use fit(label, available) to trim at UTF-8 boundaries with default spacing. Glyphs align at the top. Allow 12 rows for mixed lines with faces, 8 for standard text and icons. Terminal blocks and lines use contiguous 6×8 cells. Glyphs inherit the text color and opacity.
+Measure in output pixels with `font::measure(label, style)`. Use `font::fit(label, available, style)` to trim at UTF-8 boundaries. Glyphs align at the top. Allow 12 rows for mixed lines with faces, 8 for standard text and icons. Terminal blocks and lines use contiguous 6×8 cells. Glyphs inherit the text color and opacity.
 
 The decoder supports a fixed repertoire of individual code points and skips text and emoji presentation selectors. Unknown characters and malformed sequences use a question mark. Complex emoji sequences, skin tones, flag pairs and combining marks have no shaping support. Use precomposed letters in native code. The browser sample normalizes to NFC.
 

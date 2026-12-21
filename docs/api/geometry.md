@@ -1,6 +1,6 @@
 # Geometry and styling values
 
-Use `#include <amber8/amber8.hpp>` or select `<amber8/geometry.hpp>` and `<amber8/style.hpp>`. This page describes Phase 6.1. The [1.0 specification](../SPECIFICATION.md) includes features scheduled for later milestones.
+Use `#include <amber8/amber8.hpp>` or select `<amber8/geometry.hpp>` and `<amber8/style.hpp>`. See the [API overview](../API.md) for the supported header set.
 
 ## Draw a panel
 
@@ -18,7 +18,7 @@ int main() {
 }
 ```
 
-These overloads use the current RGB color type and default to `ink`. Pixels and rectangles default to full opacity. Lines default to a one-pixel stroke. Point-based text uses the default font settings. Existing positional calls remain available during migration.
+These overloads use the current RGB color type and default to `ink`. Pixels and rectangles default to full opacity. Lines default to a one-pixel stroke. Point-based text uses the default font settings. See [typography](typography.md) for styled text.
 
 ## Geometry
 
@@ -46,7 +46,7 @@ Construct values explicitly. Read the underlying number with `value()`, except f
 | `Spacing`, `LineSpacing` | 0–255 |
 | `CornerRadius` | 0 through half the shortest side, rounded down |
 
-Out-of-range constant expressions fail compilation even with `NDEBUG`. At runtime, debug builds assert and release builds clamp before narrowing. Release builds map NaN opacity to zero. `HorizontalAlign` provides Left, Center and Right. `VerticalAlign` provides Top, Middle and Bottom. Text alignment, indexed drawing and rounded shapes will consume these values in subsequent phases.
+Out-of-range constant expressions fail compilation even with `NDEBUG`. At runtime, debug builds assert and release builds clamp before narrowing. Release builds map NaN opacity to zero. `HorizontalAlign` provides Left, Center and Right. `VerticalAlign` provides Top, Middle and Bottom. Use them in the horizontal and vertical fields of `TextStyle`.
 
 ## Recoverable errors and version checks
 

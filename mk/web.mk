@@ -1,12 +1,12 @@
 EMXX ?= em++
 BROWSER_PYTHON ?= $(if $(wildcard build/toolchains/browser/bin/python),build/toolchains/browser/bin/python,python3)
-webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_step,_palette,_selected,_setSample,_setSprite,_swatch,_initialSprite,_playScan,_scanWait,_advanceScan,_stopScan -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
+webflags = -std=c++17 -O2 -Iinclude -sMODULARIZE -sEXPORT_NAME=Amber8 -sSINGLE_FILE -sEXPORTED_FUNCTIONS=_directoryKey,_directoryText,_directoryPoint,_directoryEditing,_webBounds,_webKey,_webPointer,_step,_palette,_selected,_setSample,_setSprite,_swatch,_initialSprite,_playScan,_scanWait,_advanceScan,_stopScan -sEXPORTED_RUNTIME_METHODS=HEAPU32,ccall --no-entry
 .PHONY: web test-web test-browser
-build/web/show.js: $(showroom_src) $(headers)
+build/web/show.js: $(showroom_src) examples/showroom/web/input.hpp $(headers)
 	@mkdir -p $(@D)
 	$(EMXX) $(webflags) $< -o $@
 
-build/web/oracle.js: $(showroom_src) $(headers) $(wildcard reference/core/*.hpp)
+build/web/oracle.js: $(showroom_src) examples/showroom/web/input.hpp $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p $(@D)
 	$(EMXX) $(webflags) -DORACLE -Ireference/core $< -o $@
 
@@ -18,7 +18,42 @@ build/web/test-views.js: tests/core/views.cpp $(headers)
 	@mkdir -p $(@D)
 	$(EMXX) -std=c++17 -O2 -fno-exceptions -Iinclude -sSINGLE_FILE $< -o $@
 
-test-web: verify build/web/test-views.js build/web/oracle-native build/web/show.js build/web/oracle.js tests/web/parity.cjs
+build/web/test-graphics.js: tests/core/graphics.cpp $(headers)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -Iinclude -sSINGLE_FILE $< -o $@
+
+build/web/test-sprites.js: tests/core/sprites.cpp $(headers) $(wildcard tests/fixtures/sprites/*)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -Iinclude -sSINGLE_FILE --embed-file tests/fixtures/sprites $< -o $@
+
+build/web/test-input.js: tests/core/input.cpp $(headers)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -Iinclude -sSINGLE_FILE $< -o $@
+
+build/web/test-widgets.js: tests/core/widgets.cpp $(headers)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -Iinclude -sSINGLE_FILE $< -o $@
+
+build/web/test-typography.js: tests/core/typography.cpp $(headers)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -Iinclude -sSINGLE_FILE $< -o $@
+
+test-web: verify build/native/test-widgets build/web/test-widgets.js build/native/test-input build/web/test-input.js build/native/test-sprites build/web/test-sprites.js build/native/test-typography build/web/test-typography.js build/native/test-graphics build/web/test-graphics.js build/web/test-views.js build/web/oracle-native build/web/show.js build/web/oracle.js tests/web/parity.cjs
+	./build/native/test-sprites > build/web/sprites-native.rgb
+	node build/web/test-sprites.js > build/web/sprites-wasm.rgb
+	cmp build/web/sprites-native.rgb build/web/sprites-wasm.rgb
+	./build/native/test-input > build/web/input-native.txt
+	node build/web/test-input.js > build/web/input-wasm.txt
+	cmp build/web/input-native.txt build/web/input-wasm.txt
+	./build/native/test-widgets > build/web/widgets-native.rgb
+	node build/web/test-widgets.js > build/web/widgets-wasm.rgb
+	cmp build/web/widgets-native.rgb build/web/widgets-wasm.rgb
+	./build/native/test-typography > build/web/typography-native.rgb
+	node build/web/test-typography.js > build/web/typography-wasm.rgb
+	cmp build/web/typography-native.rgb build/web/typography-wasm.rgb
+	./build/native/test-graphics > build/web/graphics-native.rgb
+	node build/web/test-graphics.js > build/web/graphics-wasm.rgb
+	cmp build/web/graphics-native.rgb build/web/graphics-wasm.rgb
 	node build/web/test-views.js
 	TZ=UTC node tests/web/parity.cjs
 

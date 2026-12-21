@@ -5,6 +5,7 @@
 extern "C" {
 const std::uint32_t* step(int scene,int key,int theme);
 int palette();
+int selected();
 void setSample(const char*);
 void setSprite(const unsigned char*);
 const unsigned char* initialSprite();
@@ -25,3 +26,7 @@ void partialScans(bool enabled);
 namespace amber8 { class Canvas; class PixelEditor; }
 amber8::Canvas& showroomCanvas();
 const std::uint32_t* drawEditor(const amber8::PixelEditor&,int theme,const char* status);
+
+#include "directory.hpp"
+demo::Directory& directoryDemo();
+bool directoryEvent(const amber8::Event& event);

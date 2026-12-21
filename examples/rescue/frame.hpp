@@ -6,11 +6,11 @@
 #include <string>
 
 namespace rescue::gfx {
-using amber8::Color;
-using amber8::ink;
-constexpr Color bg=amber8::background;
+using Color = std::uint32_t;
+constexpr Color ink=amber8::ink.value();
+constexpr Color bg=amber8::background.value();
 constexpr int W=640, H=360;
-inline Color mix(Color a,Color b,double f){return amber8::blend(a,b,f);}
+inline Color mix(Color a,Color b,double f){return amber8::blend(amber8::Color{a},amber8::Color{b},f).value();}
 inline double smooth(double v){
     v=std::clamp(v,0.,1.);
     return v*v*(3-2*v);
@@ -34,10 +34,16 @@ inline Sun sunAt(double hour){
 
 struct Frame : amber8::Canvas {
     void box(double x,double y,int w,int h,double a=1,Color col=ink){
-        rect(int(std::lround(x)),int(std::lround(y)),w,h,col,a);
+        if (w<=0 || h<=0 || a<=0) return;
+        rect({int(std::lround(x)),int(std::lround(y)),w,h},amber8::Color{col},amber8::Opacity{std::min(a,1.)});
     }
     void text(std::string_view str,int x,int y,int z,double a=1,bool center=false,Color col=ink,int space=1){
-        Canvas::text(str,x,y,z,col,a,center,space);
+        amber8::TextStyle style{amber8::Scale{z},amber8::Color{col}};
+        style.opacity = amber8::Opacity{a};
+        style.spacing = amber8::Spacing{space};
+        // Preserve the original game's integer centering on odd widths.
+        if (center) x -= amber8::font::width(str,style)/2;
+        Canvas::text(str,amber8::Point{x,y},style);
     }
     void moon(double angle,double opacity){
         if(opacity<=0||cos(angle)>.998)return;

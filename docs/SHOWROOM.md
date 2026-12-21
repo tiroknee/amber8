@@ -17,6 +17,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | 1–6 | Receiver, widgets, frozen text, font, symbol atlas, pixel art |
 | 7 | Start a 15-second spectrum sweep, initially in Auto mode |
 | 8 | Open [Sound Rescue](../examples/rescue/README.md) in the native showroom |
+| 0 | Open the station directory |
 | 9 or E in Pixel art | Open the 16×16 pixel editor |
 | A in Spectrum | Recalibrate Auto mode |
 | Left, Right / Space in Spectrum | Switch to manual rates (5, 15, 30 FPS) and restart / replay |
@@ -29,6 +30,18 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Escape, Q | Exit while awake |
 
 The native host and browser share examples/showroom/show.cpp. The radio demo and experimental RNET codec are in examples/radio. Pixel artwork is in examples/pixelart. Search, copy, custom text input and the browser sprite controls live in examples/showroom/web. F9 is application blanking. Physical HDMI power control is outside the SDL adapter.
+
+See the [physical Zero W regression](ZERO-W-REGRESSION.md) for the latest deployment evidence.
+
+### Station directory
+
+Press **0** in SDL or choose **Directory** in the browser (`#directory`). The 24 synthetic stations and activity samples are local fixtures. No radio, network or stored contacts are involved.
+
+- Press **Enter** or click the search box. Type `lake` for three matches. Add `x` to see an empty list. Backspace restores the matches. Control+A followed by Delete clears the filter. Enter or Escape leaves the field, retaining the query. While editing, scene shortcuts such as Q and T are text.
+- Up, Down, Home and End select a station. A primary press on a row also selects it. The left scrollbar follows the visible rows. Selecting a different station resets its history to the top.
+- Page Up and Page Down scroll the activity log five lines. Scroll over a panel to move one row, or tap the upper or lower half of the log to page. Try all three themes.
+
+The [shared screen](../examples/showroom/directory.hpp) uses TextInput, a ListView borrowing its filtered station provider, ScrollView for the log, and separate Scrollbar indicators. The cursor stays visible while editing so this example can idle without a blink timer.
 
 ### Native pixel editor
 

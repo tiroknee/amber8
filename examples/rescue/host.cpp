@@ -133,6 +133,20 @@ bool trial(Display& display,InputWait& wait,int budget,int hz,bool partial,View&
 }
 }
 
+// One deterministic frame for the showroom tour. No persisted scores.
+void preview(std::uint32_t* pixels) {
+    gfx::Frame frame;
+    Game game;
+    HighScores scores;
+    game.start(Mode::Free,false,1984);
+    game.w=true;
+    advance(game,950);
+    game.w=false;
+    advance(game,2000);
+    draw(frame,game,scores);
+    std::copy_n(frame.data(),gfx::W*gfx::H,pixels);
+}
+
 bool run(amber8::sdl::Display& display,amber8::sdl::InputWait& wait,int budget,int hz,bool partial,bool benchmark) {
     SDL_SetWindowTitle(display.handle(),"Amber8 / Sound Rescue");
     View view;

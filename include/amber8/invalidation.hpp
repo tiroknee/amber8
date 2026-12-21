@@ -32,6 +32,7 @@ public:
 
 private:
     friend class Surface;
+    friend class Effects;
     friend class Canvas;
     std::array<Rect, capacity> regions_{};
     std::size_t count_ = 0;

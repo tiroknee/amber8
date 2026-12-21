@@ -1,6 +1,6 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phases 6.1 and 6.2 are implemented. Phase 6.3 is next.** See the [59 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+**Phase 5 hardware validation remains open. Phases 6.1–6.8.1 are implemented. Phase 6.9 is next.** See the [59 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -14,7 +14,7 @@
 
 ## Phase 6 · Build the 1.0.0-rc.1 candidate
 
-See the [geometry](api/geometry.md) and [Canvas](api/canvas.md) guides for implemented calls. Milestones 6.3 through 6.9 are planned. Keep RNET unchanged through 6.9. Use synthetic consumer examples in Amber8. The allocation of later decisions to milestones is a proposed implementation order. Each milestone includes its own tests, guide updates and migration of affected examples, showroom code and benchmarks.
+See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes](api/colors.md), [typography](api/typography.md), [sprites](api/sprites.md), [input](api/input.md), [layout](api/layout.md), [widgets](api/widgets.md) and [animation](api/animation.md) guides for implemented calls. The [consumer guide](USING-AMBER8.md) and [Phase 6.8 evidence](COMPATIBILITY.md) are available. Packaging remains planned for 6.9. Keep RNET unchanged through 6.9. Use synthetic consumer examples in Amber8. The allocation of later decisions to milestones is a proposed implementation order. Each milestone includes its own tests, guide updates and migration of affected examples, showroom code and benchmarks.
 
 | Milestone | Scope | Acceptance evidence |
 |---|---|---|
@@ -26,6 +26,8 @@ See the [geometry](api/geometry.md) and [Canvas](api/canvas.md) guides for imple
 | 6.6 | Events, layout and presentation mapping | Replay strongly typed synthetic keyboard, text, pointer, touch and wheel input. Check splits, scaling, letterboxing and pointer mapping across hosts. |
 | 6.7 | Widgets and stateful components | Migrate existing controls. Exercise single-line editing, selection, host clipboard, byte and character limits, scrolling, empty lists and large application-owned providers borrowed by reference. |
 | 6.8 | Compatibility and documentation audit | Publish the application guide and run the fresh-agent test below. Verify the supported include set, migration guide and all public examples. Record performance differences and unresolved platform gaps. |
+| 6.8.1 | Showroom and original Zero W regression | [Completed](ZERO-W-REGRESSION.md). Test the directory and existing demos, verify the deployed binary, compare fullscreen readbacks and repeat performance measurements. |
+| 6.8.2 | Shared runtime architecture review | Record whether a host can share Amber8 with separately compiled games using the existing public API. Document any compatibility issues before packaging RC1. |
 | 6.9 | Package and release `1.0.0-rc.1` | Build a standalone consumer from unpacked core files and check optional adapters separately. Verify headers, documentation, examples, license, revision, version and changelog in each package before a private release. |
 
 ### 6.8 · Building applications with Amber8
@@ -34,6 +36,12 @@ See the [geometry](api/geometry.md) and [Canvas](api/canvas.md) guides for imple
 - Cover installation, a complete working application, the rendering loop, API choices for common tasks, memory use, performance, pitfalls and unsupported functionality. Link to tested examples and the API reference.
 - Give a fresh coding agent an empty project, a C++17 toolchain and only the headers and documentation staged for release. Without prior conversation, repository access or coaching, ask it to build and run a small application that renders a synthetic status screen and updates it after a state change.
 - Verify that the application compiles, runs and produces both expected frames using public APIs. Record the prompt, build commands, results and documentation gaps. Fix gaps and repeat with a fresh agent until the test passes.
+
+### 6.8.2 · Shared runtime architecture review
+
+Before 6.9, trace how a host such as RNET could launch Sound Rescue, provide drawing and input services, and regain control on exit. Assess a versioned C interface, canvas and asset ownership, and compatibility between independently updated games and hosts. Preserve standalone header-only C++17 use and keep RNET unchanged.
+
+Record the findings and flag any decisions that would be difficult to change after 1.0. This milestone is design review only. [Runtime implementation](BACKLOG.md) is deferred until after RC1 with no release assigned.
 
 ### Verification throughout Phase 6
 

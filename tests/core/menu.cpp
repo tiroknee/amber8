@@ -21,14 +21,14 @@ int main() {
     Canvas c;
     for (auto key : {Key::right, Key::down, Key::tab}) {
         CHECK(list.press(key) == Action::moved && list.selected() == 2);
-        list.list({c, ice}, 0, 0, 48, 1);
+        list.list({c, ice}, {0,0,48,26});
         CHECK(c.data()[0] == ice.accent);
         CHECK(list.press(key) == Action::moved && list.selected() == 0);
     }
     Widgets w{c, amber};
-    w.meter(0,0,8,-1);
+    w.meter({0,0,8,10}, -1);
     CHECK(c.data()[0] == amber.track);
-    w.meter(0,0,8,111);
+    w.meter({0,0,8,10}, 111);
     CHECK(c.data()[7] == amber.accent);
 
     // Compare the command strip on identical underlays, without lake effects.
@@ -40,7 +40,7 @@ int main() {
         std::fill(oracle.pixels.begin(), oracle.pixels.end(), lake::bg);
         ui.pick = i;
         oracle.menu(ui);
-        strip.row({c},30,164,61);
+        strip.row({c},{30,164},61);
         CHECK(std::equal(c.data()+164*640, c.data()+190*640, oracle.pixels.begin()+164*640));
         strip.press(Key::right);
     }

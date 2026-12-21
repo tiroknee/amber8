@@ -68,39 +68,43 @@ public:
     void draw(Canvas& c,Theme t,std::string_view status={}) const {
         auto colors=ramp(t.accent);
         c.clear(t.paper);
-        c.text("PIXEL EDITOR",left,13,2,t.accent);
-        c.text("16 x 16",222,13,2,t.muted);
-        c.text("PREVIEW",324,13,2,t.muted);
+        c.text("PIXEL EDITOR", Point{left, 13}, TextStyle{Scale{2}, t.accent});
+        c.text("16 x 16", Point{222, 13}, TextStyle{Scale{2}, t.muted});
+        c.text("PREVIEW", Point{324, 13}, TextStyle{Scale{2}, t.muted});
         for (int j=0;j<16;++j) for (int i=0;i<16;++i) {
             int v=image.at(i,j), a=left+cell*i, b=top+cell*j;
-            if (i==x && j==y) c.rect(a-1,b-1,cell+1,cell+1,t.text);
+            if (i==x && j==y) c.rect({a-1,b-1,cell+1,cell+1},t.text);
             int inset=(i==x && j==y)?2:0;
-            c.rect(a+inset,b+inset,cell-1-2*inset,cell-1-2*inset,
+            c.rect({a+inset,b+inset,cell-1-2*inset,cell-1-2*inset},
                    v<0 ? ((i+j)%2?t.track:blend(t.track,t.paper,.5)) : colors[v]);
         }
+        TextStyle caption{Scale{1}, t.muted};
+        caption.horizontal = HorizontalAlign::Center;
         int pos=324;
         for (int s : {1,2,4,6}) {
-            image.draw(c,pos,top+48-8*s,colors,s);
+            image.draw(c,{pos,top+48-8*s},colors,SpriteStyle{Scale{s}});
             char label[]={char('0'+s),'x',0};
-            c.text(label,pos+8*s,146,1,t.muted,1,true);
+            c.text(label, Point{pos+8*s, 146}, caption);
             pos+=16*s+26;
         }
+        caption.scale = Scale{2};
         for (int i=0;i<8;++i) {
             int a=324+36*i;
-            c.rect(a,164,34,30,i==brush?t.text:t.track);
-            c.rect(a+2,166,30,26,colors[i]);
+            c.rect({a,164,34,30},i==brush?t.text:t.track);
+            c.rect({a+2,166,30,26},colors[i]);
             char digit[]={char('0'+i),0};
-            c.text(digit,a+17,172,2,i<4?t.text:t.paper,1,true);
+            caption.color = i<4 ? t.text : t.paper;
+            c.text(digit, Point{a+17, 172}, caption);
         }
         Widgets ui{c,t};
         for (const auto& b:buttons) {
-            c.rect(b.x,b.y,96,26,t.track);
-            ui.button(b.x,b.y,96,b.name,false,b.cmd!=Command::undo || canUndo());
+            c.rect({b.x,b.y,96,26},t.track);
+            ui.button({b.x,b.y,96,26},b.name,false,b.cmd!=Command::undo || canUndo());
         }
-        c.text("Arrows move   Space paint",324,278,2,t.text);
-        c.text("Tab shade     X erase",324,300,2,t.text);
-        c.text(status.empty()?"6 Compare   T Theme":status,324,327,2,t.accent);
-        c.text("Drag to paint / Right drag to erase",left,343,1,t.muted);
+        c.text("Arrows move   Space paint", Point{324, 278}, TextStyle{Scale{2}, t.text});
+        c.text("Tab shade     X erase", Point{324, 300}, TextStyle{Scale{2}, t.text});
+        c.text(status.empty()?"6 Compare   T Theme":status, Point{324, 327}, TextStyle{Scale{2}, t.accent});
+        c.text("Drag to paint / Right drag to erase", Point{left, 343}, TextStyle{Scale{1}, t.muted});
     }
 private:
     struct Button { int x,y; const char* name; Command cmd; };

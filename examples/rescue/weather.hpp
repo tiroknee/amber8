@@ -37,7 +37,7 @@ struct Layer {
     static int wrap(int v,int width){return (v%width+width)%width;}
     static constexpr int W=gfx::W,H=gfx::H;
     void spot(int x,int y,double alpha){
-        frame.pixel(x,y,0xd7ffff,alpha);
+        frame.pixel({x,y},amber8::Color{0xd7ffff},amber8::Opacity{std::clamp(alpha,0.,1.)});
     }
     void clouds(const Air& a,double t){
         // Stepped banks at three distances, clipped to the mountain ridge.

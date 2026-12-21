@@ -19,8 +19,8 @@ inline int barHeight(int i,unsigned ms,int sweep) {
 
 inline void drawBar(amber8::Canvas& c,const amber8::Ramp& shade,int i,int height) {
     int x=32+i*6;
-    c.rect(x,252-height,4,height,shade[2+height/34]);
-    c.rect(x,247-height,4,3,shade[7]);
+    c.rect({x,252-height,4,height},shade[2+height/34]);
+    c.rect({x,247-height,4,3},shade[7]);
 }
 
 inline void rateLabel(amber8::Canvas& c,const amber8::Ramp& shade,int fps,
@@ -28,29 +28,29 @@ inline void rateLabel(amber8::Canvas& c,const amber8::Ramp& shade,int fps,
     char label[]="00 FPS";
     label[0]=char('0'+fps/10);
     label[1]=char('0'+fps%10);
-    if (adaptive) c.text("AUTO",428,25,2,muted);
-    c.text(label,493,21,3,shade[6]);
+    if (adaptive) c.text("AUTO", amber8::Point{428, 25}, amber8::TextStyle{amber8::Scale{2}, muted});
+    c.text(label, amber8::Point{493, 21}, amber8::TextStyle{amber8::Scale{3}, shade[6]});
 }
 
 // Synthetic sweeping receiver. All motion is a function of playback time.
 inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fps, bool adaptive) {
     const auto shade = amber8::ramp(theme.accent);
     c.clear(theme.paper);
-    c.text("RNET / SPECTRUM",24,21,3,shade[7]);
+    c.text("RNET / SPECTRUM", amber8::Point{24, 21}, amber8::TextStyle{amber8::Scale{3}, shade[7]});
     rateLabel(c,shade,fps,adaptive,theme.muted);
-    c.rect(24,60,592,193,shade[0]);
-    for (int y=76;y<253;y+=32) c.rect(24,y,592,1,shade[1]);
-    for (int x=32;x<=608;x+=48) c.rect(x,60,1,193,shade[1]);
+    c.rect({24,60,592,193},shade[0]);
+    for (int y=76;y<253;y+=32) c.rect({24,y,592,1},shade[1]);
+    for (int x=32;x<=608;x+=48) c.rect({x,60,1,193},shade[1]);
     const int sweep=scanColumn(ms);
     for (int i=0;i<96;++i) drawBar(c,shade,i,barHeight(i,ms,sweep));
-    c.rect(33+sweep*6,61,2,191,shade[7]);
-    c.text("144.0",24,262,2,theme.muted);
-    c.text("145.0 MHz",266,262,2,theme.muted);
-    c.text("146.0",556,262,2,theme.muted);
-    c.rect(24,293,592,5,theme.track);
-    c.rect(24,293,int(ms*592/scanDuration),5,theme.accent);
-    c.text(ms==scanDuration?"COMPLETE":"SCANNING",24,320,2,theme.accent);
-    c.text("LEFT/RIGHT RATE    SPACE REPLAY",238,320,2,theme.text);
+    c.rect({33+sweep*6,61,2,191},shade[7]);
+    c.text("144.0", amber8::Point{24, 262}, amber8::TextStyle{amber8::Scale{2}, theme.muted});
+    c.text("145.0 MHz", amber8::Point{266, 262}, amber8::TextStyle{amber8::Scale{2}, theme.muted});
+    c.text("146.0", amber8::Point{556, 262}, amber8::TextStyle{amber8::Scale{2}, theme.muted});
+    c.rect({24,293,592,5},theme.track);
+    c.rect({24,293,int(ms*592/scanDuration),5},theme.accent);
+    c.text(ms==scanDuration?"COMPLETE":"SCANNING", amber8::Point{24, 320}, amber8::TextStyle{amber8::Scale{2}, theme.accent});
+    c.text("LEFT/RIGHT RATE    SPACE REPLAY", amber8::Point{238, 320}, amber8::TextStyle{amber8::Scale{2}, theme.text});
 }
 
 // Only called for a forward tick in the same scene, palette and playback.
@@ -74,20 +74,20 @@ inline void updateSpectrum(amber8::Canvas& c, amber8::Theme theme,
         }
         if (!changed) continue;
         int x=32+first*6, w=(end-first)*6;
-        c.rect(x,top,w,252-top,shade[0]);
+        c.rect({x,top,w,252-top},shade[0]);
         for (int y=76;y<252;y+=32)
-            if (y>=top) c.rect(x,y,w,1,shade[1]);
-        c.rect(x,top,1,252-top,shade[1]);
-        if (end==97) c.rect(608,top,1,252-top,shade[1]);
+            if (y>=top) c.rect({x,y,w,1},shade[1]);
+        c.rect({x,top,1,252-top},shade[1]);
+        if (end==97) c.rect({608,top,1,252-top},shade[1]);
         for (int i=first;i<first+8;++i) drawBar(c,shade,i,heights[i-first]);
-        if (inside(sweep)) c.rect(33+sweep*6,61,2,191,shade[7]);
+        if (inside(sweep)) c.rect({33+sweep*6,61,2,191},shade[7]);
     }
     int left=oldMs*592/scanDuration, right=ms*592/scanDuration;
     if (right>left) {
-        c.rect(24+left,293,right-left,5,theme.accent);
+        c.rect({24+left,293,right-left,5},theme.accent);
     }
     if (oldFps!=fps) {
-        c.rect(493,21,108,21,theme.paper);
+        c.rect({493,21,108,21},theme.paper);
         rateLabel(c,shade,fps,false,theme.muted);
     }
 }

@@ -16,3 +16,12 @@ Run `make pi-setup` with the trusted Zero W online. SSH defaults to `zero@p-zero
 - `make deploy-pi PI_FLIGHT=1` also stops the showroom briefly for a fullscreen flight trial on HDMI at the default 85% gameplay budget. Use `make deploy-pi PI_FLIGHT=compare` to run the same trial at 50% first, then 85%. Leave the keyboard idle during the trial. The service returns to the showroom afterward. Press **8** to open Sound Rescue.
 
 Deployment expects an active `amber8-showroom.service` running `~/amber8.*/build/showroom-rescue`. Existing startup flags, scores and old build directories stay in place. Only one deployment can update the target at a time.
+
+## Physical showroom regression
+
+After deploying, leave the keyboard idle. Use the same trusted host and identity as deployment. The following command needs the tested hash from the exact deployed build. It temporarily takes over HDMI and restarts the user service on exit. Keep the output directory printed by the script for comparison.
+
+    ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -i ~/.ssh/id_ed25519_phosphor zero@p-zero.local \
+        "sh -s -- $(cat build/pi/tested.sha256)" < tools/pi/pi-regression.sh
+
+The script checks the process and executable hashes, acquires the deployment lock, runs the [readback tour](../../docs/TESTING.md#phase-681-showroom-regression), three receiver benchmarks and three adaptive partial-update sweeps at 50% followed by an idle check. It reports governor, temperatures and throttle flags. Captures stay in a fresh directory under the Pi user's home. Compare them with a local tour, inspect any differences and check the final running hash. Use `PI_FLIGHT=compare` at deployment to add both Sound Rescue budgets. Keyboard events in the tour are synthetic. Verify physical key response and panel appearance separately.

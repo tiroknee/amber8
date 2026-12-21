@@ -2,7 +2,12 @@ build/native/run: benchmarks/reference.cpp $(wildcard reference/core/*.hpp) refe
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core benchmarks/reference.cpp -o $@
 
-test: build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+test: build/native/test-widgets build/native/test-input build/native/test-sprites build/native/test-typography build/native/test-graphics build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+	@./build/native/test-sprites > build/native/sprites.rgb
+	@./build/native/test-input > build/native/input.txt
+	@./build/native/test-widgets > build/native/widgets.rgb
+	@./build/native/test-typography > build/native/typography.rgb
+	@./build/native/test-graphics > build/native/graphics.rgb
 	@./build/native/test-views
 	@./build/native/test-animation
 	@./build/native/test-spectrum
@@ -69,7 +74,7 @@ sdl3: build/native/showroom
 showroom: sdl3
 	./build/native/showroom
 
-build/native/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/native/editor_host.hpp examples/showroom/native/main.cpp $(showroom_src) backends/sdl3/display.hpp backends/sdl3/input_wait.hpp $(headers)
+build/native/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/native/editor_host.hpp examples/showroom/native/main.cpp $(showroom_src) backends/sdl3/display.hpp backends/sdl3/input.hpp backends/sdl3/input_wait.hpp $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/native/main.cpp examples/showroom/show.cpp examples/rescue/host.cpp -o $@ $(SDL_LIBS)
 test-sdl: sdl3
@@ -86,5 +91,28 @@ test-api:
 	python3 tests/core/api.py "$(CXX)" "$(CXXFLAGS)"
 
 build/native/test-views: tests/core/views.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+build/native/test-graphics: tests/core/graphics.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+build/native/test-sprites: tests/core/sprites.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+
+build/native/test-input: tests/core/input.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+
+build/native/test-widgets: tests/core/widgets.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+
+build/native/test-typography: tests/core/typography.cpp $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@

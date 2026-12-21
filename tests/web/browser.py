@@ -13,6 +13,16 @@ with sync_playwright() as pw:
     page.set_content(Path("build/web/index.html").read_text())
     page.wait_for_selector(".ready")
     page.wait_for_function("frames === 1")
+    assert page.evaluate("""() => {
+        const box=canvas.getBoundingClientRect(), outer=stage.getBoundingClientRect();
+        const hit=(x,y,type='pointerdown')=>position({type,clientX:box.left+x,
+            clientY:box.top+y,pointerType:'touch',pointerId:12,button:0,buttons:1});
+        return box.width===640 && box.height===360 && outer.width>box.width &&
+            !hit(-.25,0) && !hit(640,0) && !hit(0,360) && !hit(1,1,'pointercancel') &&
+            hit(0,0).join()==='0,0' && hit(639.9,359.9,'pointermove').join()==='639,359' &&
+            hit(4,8,'wheel').join()==='4,8' &&
+            navigation({key:'ArrowLeft',type:'keyup'})===-1;
+    }""")
     page.screenshot(path="build/web/showroom.png", full_page=True)
     def color():
         page.wait_for_function("!pending")
@@ -123,6 +133,30 @@ with sync_playwright() as pw:
     assert page.evaluate("engine._scanWait(performance.now()) >= 0")
     page.get_by_text("Receiver",exact=True).click()
     assert page.evaluate("engine._scanWait(performance.now()) < 0")
+    page.get_by_text("Directory",exact=True).click()
+    page.wait_for_function("scene === 7 && !pending")
+    def directory_frame():
+        page.wait_for_function("!pending")
+        return page.evaluate("canvas.toDataURL()")
+    initial = directory_frame()
+    page.locator(".device canvas").screenshot(path="build/web/directory.png")
+    page.keyboard.press("End")
+    last = directory_frame()
+    assert last != initial
+    page.keyboard.press("PageDown")
+    assert directory_frame() != last
+    page.keyboard.press("Enter")
+    page.keyboard.type("lake")
+    filtered = directory_frame()
+    page.locator(".device canvas").screenshot(path="build/web/directory-filter.png")
+    page.keyboard.type("x")
+    assert directory_frame() != filtered
+    page.keyboard.press("Backspace")
+    assert directory_frame() == filtered
+    page.keyboard.press("Control+a")
+    page.keyboard.press("Delete")
+    page.keyboard.press("Escape")
+    assert directory_frame() == initial
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

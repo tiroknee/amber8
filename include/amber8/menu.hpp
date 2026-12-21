@@ -1,9 +1,9 @@
 #pragma once
 #include "widgets.hpp"
+#include "input.hpp"
 #include <array>
 
 namespace amber8 {
-enum class Key { left, right, up, down, tab, backTab, home, end, enter, space, escape };
 enum class Action { none, moved, activate, back };
 struct Item {
     std::string_view title;
@@ -48,18 +48,27 @@ public:
         }
     }
 
-    void row(Widgets ui, int x, int y, int gap = 12) const {
+    Action handle(const Event& event) {
+        auto key=std::get_if<KeyEvent>(&event);
+        return key && key->action==KeyAction::Down ? press(key->key) : Action::none;
+    }
+
+    void row(Widgets ui, Point at, int gap = 12) const {
         for (std::size_t i = 0; i < N; ++i) {
-            int width = int(font::width(items_[i].title))*2 + 26;
-            ui.button(x, y, width, items_[i].title, i == focus_, items_[i].enabled);
-            x += width + gap;
+            int width = detail::coordinate(std::int64_t(font::width(items_[i].title, TextStyle{Scale{2}}))+26);
+            ui.button({at.x,at.y,width,26},items_[i].title,i==focus_,items_[i].enabled);
+            at.x = detail::coordinate(std::int64_t(at.x)+width+gap);
         }
     }
 
-    void list(Widgets ui, int x, int y, int width, std::size_t rows = N) const {
+    void list(Widgets ui, Rect box) const {
+        if (box.empty()) return;
+        auto rows=std::size_t(1+std::max(0,box.height-26)/34);
         auto start = focus_ < N && focus_ >= rows ? focus_ - rows + 1 : 0;
-        for (auto i = start; i < N && i-start < rows; ++i, y += 34)
-            ui.button(x, y, width, items_[i].title, i == focus_, items_[i].enabled);
+        auto view=ui.canvas.region(box);
+        Widgets local{view,ui.overrideTheme,ui.opacity};
+        for (auto i=start; i<N && i-start<rows; ++i)
+            local.button({0,int(i-start)*34,box.width,26},items_[i].title,i==focus_,items_[i].enabled);
     }
 };
 }

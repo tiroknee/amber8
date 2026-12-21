@@ -4,6 +4,8 @@ The [1.0 scope](DECISIONS.md) is frozen under D36. These are uncommitted possibi
 
 | Deferred idea | Revisit when |
 |---|---|
+| Optional shared runtime for games | After RC1, use the [Phase 6.8.2 review](ROADMAP.md) to guide implementation. Evaluate game-only package size, memory use, rendering performance and return to the host on exit. |
+| Optional smoother typeface | After RC1, compare body text against Amber8 Regular at the same panel size, including line density, glyph coverage, memory and rendering time. No typeface or release has been selected. |
 | Caller-provided framebuffer storage | A target needs preallocated display memory or tighter control over initialization. |
 | Additive, multiply and invert blending | A measured effect or selected-state rendering need justifies more modes. |
 | Arbitrary polygons, fractional sprite scaling or arbitrary rotations | A concrete use case warrants separate pixel fidelity and throughput tests. |
