@@ -1,4 +1,4 @@
-#include <amber8/sprite.hpp>
+#include <amber8/amber8.hpp>
 #include <amber8/pixel_editor.hpp>
 #include "../../examples/radio/receiver.hpp"
 #include "../../examples/radio/rnet.hpp"
@@ -194,10 +194,17 @@ int main() {
         receiver.press(amber8::Key::right);
         receiver.press(amber8::Key::enter);
         CHECK(receiver.paint(canvas));
-        canvas.line(0, 0, i, 2);
-        canvas.rect(-2, 0, 3, 1, ink, .5);
-        canvas.pixel(i, 1);
+        Result<Point> point = Point{i, 1};
+        CHECK(point);
+        canvas.line(Point{0, 0}, Point{i, 2}, ink, StrokeWidth{1});
+        canvas.rect(Rect{-2, 0, 3, 1}, ink, Opacity{.5});
+        canvas.pixel(point.value());
         CHECK(canvas.data()[640+i] == ink);
+        auto panel = canvas.region({10,10,100,60}).region({4,2,50,20});
+        panel.invalidate();
+        CHECK(!canvas.consumeRepaint().empty());
+        panel.text("Panel", Point{0,0});
+        CHECK(canvas.present([](auto, const auto& batch) { return !batch.empty(); }));
     }
     CHECK(before == allocations);
     std::cout << "Primitive parity, idle and zero allocation checks passed\n";

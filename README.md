@@ -1,12 +1,12 @@
-# Amber8 · Phase 5 in progress
+# Amber8 · Phase 6.2 · 1.0.0-dev
 
 A header-only C++17 software renderer for Raspberry Pi applications. The frozen Phase 0 harness remains the pixel oracle.
 
 ## Getting started
 
-Copy [include/amber8](include/amber8/) with its license into your include path. The [library guide](docs/API.md) covers the canvas, widgets, fonts and sprites.
+Copy [include/amber8](include/amber8/) with its license into your include path. Start with `<amber8/amber8.hpp>` and the [typed drawing](docs/api/geometry.md) and [partial update](docs/api/canvas.md) examples. The [library guide](docs/API.md) covers the canvas, widgets, fonts and sprites.
 
-Run commands from the repository root. Native checks need a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
+Run commands from the repository root. Native checks need Python 3, a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
 
 | Command | Purpose |
 | --- | --- |

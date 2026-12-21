@@ -10,7 +10,7 @@ inline constexpr Theme amber{0x130e09, 0xffe4b3, 0xffb43e, 0xd7a76c, 0x44301d};
 inline constexpr Theme ice{0x081323, 0xe1f3ff, 0x68dcff, 0x92b8d2, 0x193451};
 
 struct Widgets {
-    Canvas& canvas;
+    Surface& canvas;
     Theme theme = phosphor;
 
     void label(int x, int y, std::string_view title, std::uint16_t scale = 2) const {

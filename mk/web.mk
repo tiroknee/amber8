@@ -14,7 +14,12 @@ build/web/oracle-native: $(showroom_src) $(headers) $(wildcard reference/core/*.
 	@mkdir -p $(@D)
 	$(CXX) $(flags) -ffp-contract=off -DORACLE -Ireference/core $< -o $@
 
-test-web: verify build/web/oracle-native build/web/show.js build/web/oracle.js tests/web/parity.cjs
+build/web/test-views.js: tests/core/views.cpp $(headers)
+	@mkdir -p $(@D)
+	$(EMXX) -std=c++17 -O2 -fno-exceptions -Iinclude -sSINGLE_FILE $< -o $@
+
+test-web: verify build/web/test-views.js build/web/oracle-native build/web/show.js build/web/oracle.js tests/web/parity.cjs
+	node build/web/test-views.js
 	TZ=UTC node tests/web/parity.cjs
 
 web: build/web/index.html

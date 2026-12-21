@@ -2,7 +2,8 @@ build/native/run: benchmarks/reference.cpp $(wildcard reference/core/*.hpp) refe
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core benchmarks/reference.cpp -o $@
 
-test: build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+test: build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+	@./build/native/test-views
 	@./build/native/test-animation
 	@./build/native/test-spectrum
 	@./build/native/test-rescue
@@ -77,3 +78,13 @@ test-sdl: sdl3
 .PHONY: rescue
 rescue: build/native/showroom
 	./build/native/showroom --rescue
+
+.PHONY: test-api
+test: test-api
+test-api:
+	@mkdir -p build/native
+	python3 tests/core/api.py "$(CXX)" "$(CXXFLAGS)"
+
+build/native/test-views: tests/core/views.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@

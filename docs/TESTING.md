@@ -9,6 +9,16 @@ From the repository root on Linux with GCC, GNU Make, coreutils and cmp, run
 
 Tests compare fresh binary RGB PPM files in build/ against baseline/ byte for byte. Benchmark prints and saves build/benchmarks/results.json. Run from a fresh unpack when changing compiler flags. No SDL, network, assets or accounts required.
 
+## Phase 6.1 API checks
+
+`make test` includes `make test-api`. This check needs Python 3 and the configured C++17 compiler. It copies only the portable headers and license into a temporary directory under `build/native/`, compiles each public include independently and links two consumer translation units in debug and release modes. It checks expected compilation failures, assertion paths and release clamping. The native core suite separately counts allocations around repeated typed drawing and result use.
+
+## Phase 6.2 views and presentation
+
+`make test` runs `tests/core/views.cpp` for moves, cloning, nested clipping, extreme coordinates, automatic and explicit updates, overflow to full frame, failed submission and idle behavior. The core allocation counter also covers views and presentation. Spectrum applies only the reported regions to a synthetic texture and compares every result against full rendering. The isolated consumer suite builds and runs the geometry and Canvas guide examples.
+
+`make test-web` also runs the view checks under Node with exceptions disabled. Native builds with exceptions test restoration after a thrown callback. `make test-sdl` checks the showroom partial-upload path with a dummy display.
+
 ## Cross-platform checks
 
 - `make test-web` uses a native C++17 compiler, em++, Node and UTC. The same event stream drives the native executable and the actual single-file showroom module. A second test-only module includes the pinned Phosphor controller for menu and lake checks. Tests compare every update decision and every emitted pixel on little-endian hosts, reporting the first mismatch. Text, menu and lake also match the frozen PPMs. Counts are written to build/web/parity.json.

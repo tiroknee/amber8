@@ -20,14 +20,8 @@ void stopScan();
 void startAdaptiveScan(std::uint64_t now, int fps);
 void retimeScan(std::uint64_t now, int fps);
 
-// Regions are valid until the next step. A zero count requests a full upload.
-struct ScanRegion { int x,y,w,h; };
-struct ScanDamage {
-    ScanRegion regions[14]; // 12 plot strips, progress and rate
-    int count=0;
-};
 void partialScans(bool enabled);
-const ScanDamage& scanDamage();
 
-namespace amber8 { class PixelEditor; }
+namespace amber8 { class Canvas; class PixelEditor; }
+amber8::Canvas& showroomCanvas();
 const std::uint32_t* drawEditor(const amber8::PixelEditor&,int theme,const char* status);

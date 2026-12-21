@@ -28,8 +28,9 @@ struct Sprite {
         constexpr unsigned max=(1u<<Bits)-1;
         return int((index*7+max/2)/max);
     }
-    void draw(Canvas& c,int x,int y,const Ramp& colors,std::uint16_t scale=1) const {
-        if (!scale) return;
+    void draw(Surface& c,int x,int y,const Ramp& colors,std::uint16_t scale=1) const {
+        if (!scale || !c.clip_.width) return;
+        Rect batch{};
         for (unsigned row=0;row<H;++row) {
             auto top=std::int64_t(y)+std::int64_t(row)*scale;
             if (top>=c.height()) break;
@@ -39,9 +40,10 @@ struct Sprite {
                 if (left>=c.width()) break;
                 if (left+scale<=0) continue;
                 int v=at(col,row);
-                if (v>=0) c.rect(int(left),int(top),scale,scale,colors[shade(v)]);
+                if (v>=0) c.fill(left,top,scale,scale,colors[shade(v)],1,&batch);
             }
         }
+        c.record(batch);
     }
 };
 }

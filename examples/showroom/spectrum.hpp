@@ -56,8 +56,7 @@ inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fp
 // Only called for a forward tick in the same scene, palette and playback.
 // Group nearby bars to bound the cost of SDL calls on the Pi.
 inline void updateSpectrum(amber8::Canvas& c, amber8::Theme theme,
-                           unsigned oldMs, unsigned ms, int oldFps, int fps,
-                           ScanDamage& damage) {
+                           unsigned oldMs, unsigned ms, int oldFps, int fps) {
     auto shade=amber8::ramp(theme.accent);
     int prev=scanColumn(oldMs), sweep=scanColumn(ms);
     for (int first=0; first<96; first+=8) {
@@ -82,17 +81,14 @@ inline void updateSpectrum(amber8::Canvas& c, amber8::Theme theme,
         if (end==97) c.rect(608,top,1,252-top,shade[1]);
         for (int i=first;i<first+8;++i) drawBar(c,shade,i,heights[i-first]);
         if (inside(sweep)) c.rect(33+sweep*6,61,2,191,shade[7]);
-        damage.regions[damage.count++]={x,top,w,252-top};
     }
     int left=oldMs*592/scanDuration, right=ms*592/scanDuration;
     if (right>left) {
         c.rect(24+left,293,right-left,5,theme.accent);
-        damage.regions[damage.count++]={24+left,293,right-left,5};
     }
     if (oldFps!=fps) {
         c.rect(493,21,108,21,theme.paper);
         rateLabel(c,shade,fps,false,theme.muted);
-        damage.regions[damage.count++]={493,21,108,21};
     }
 }
 }

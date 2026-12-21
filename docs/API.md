@@ -1,5 +1,7 @@
 # Amber8 library guide
 
+Start with `<amber8/amber8.hpp>` for portable drawing or include individual headers. See [geometry, styling, results and versioning](api/geometry.md) and [Canvas ownership, views and partial updates](api/canvas.md). The positional calls below remain available during migration.
+
 ## Standalone core
 
 Copy include/amber8 with its MIT license into your include path. The default canvas owns one contiguous 921,600-byte framebuffer of 0x00RRGGBB words. Pass unsigned 16-bit width and height to change dimensions. All drawing clips to canvas bounds. Coordinates are integers, rectangles are filled and lines include both endpoints. Amber8 Font is the built-in 5×7 bitmap typeface derived from Phosphor. Its digit 8 also supplies the showroom mark. It supports all 95 printable ASCII characters. The Phosphor uppercase and digits are unchanged. Amber8 uses a true tilde in place of the original degree placeholder. Allow eight rows per line at 1× for the 5×7 glyphs plus descenders. Extended UTF-8 support is described below. Scale and spacing are unsigned, spacing is in unscaled columns.

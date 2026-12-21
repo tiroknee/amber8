@@ -53,12 +53,11 @@ struct App {
                      <<",\"next_fps\":"<<controller.fps()<<"}"<<std::endl;
         resetSample();
     }
-    bool quit=false, hidden=false, asleep=false, cursor=false, refresh=false, dirty=false;
+    bool quit=false, hidden=false, asleep=false, cursor=false, refresh=false;
     SDL_Point pointer{320,180};
     const std::uint32_t* pixels=nullptr;
     unsigned draws=0;
     bool partial=false, rescueRequested=false;
-    ScanDamage pending{};
 
     static constexpr int editorPage=7;
     demo::Editor editor{artwork::star3};
@@ -89,29 +88,31 @@ struct App {
     void render(int key=-1,int theme=-1) {
         if (auto frame=page==editorPage ? drawEditor(editor,theme,status)
                                         : step(scenes[page],key,theme)) {
-            // A second render before flushing may invalidate another area.
-            if (!dirty && page==6) pending=scanDamage();
-            else pending.count=0;
             pixels=frame;
             ++draws;
-            dirty=true;
         }
     }
     void flush() {
-        if (hidden || asleep || (!dirty && !refresh)) return;
-        if (dirty) {
-            if (!pending.count) screen.upload(pixels);
-            for (int i=0;i<pending.count;++i) {
-                auto r=pending.regions[i];
-                SDL_Rect area{r.x,r.y,r.w,r.h};
-                screen.upload(pixels,&area);
-            }
-            pending.count=0;
-        }
-        screen.compose(cursor ? &pointer : nullptr);
-        screen.present();
+        if (hidden || asleep) return;
+        auto& canvas = showroomCanvas();
+        auto present = [&] {
+            screen.compose(cursor ? &pointer : nullptr);
+            screen.present();
+        };
+        if (!canvas.pending().empty()) {
+            canvas.present([&](const amber8::Color* data, const amber8::DirtyRegions& regions) {
+                for (auto r : regions) {
+                    SDL_Rect area{r.x, r.y, r.width, r.height};
+                    screen.upload(data, &area);
+                }
+                present();
+                return true;
+            });
+        } else if (refresh) {
+            present(); // Expose or cursor movement reuses the texture.
+        } else return;
         if (page==6 && automatic && sampleStart==0) resetSample();
-        dirty=refresh=false;
+        refresh=false;
     }
     void sleep() {
         if (asleep) return;
@@ -201,8 +202,8 @@ struct App {
         case SDL_EVENT_DID_ENTER_FOREGROUND: hidden=false; sampleStart=0; refresh=true; break;
         case SDL_EVENT_WINDOW_EXPOSED: case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
         case SDL_EVENT_WINDOW_RESIZED: refresh=true; break;
-        case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); pending.count=0; dirty=true; break;
-        case SDL_EVENT_RENDER_TARGETS_RESET: pending.count=0; dirty=true; break;
+        case SDL_EVENT_RENDER_DEVICE_RESET: screen.reset(); showroomCanvas().invalidate(); break;
+        case SDL_EVENT_RENDER_TARGETS_RESET: showroomCanvas().invalidate(); break;
         case SDL_EVENT_RENDER_DEVICE_LOST: throw std::runtime_error("SDL renderer lost");
         case SDL_EVENT_WINDOW_FOCUS_LOST:
         case SDL_EVENT_MOUSE_BUTTON_UP: editor.endStroke(); break;
@@ -340,7 +341,7 @@ void test(App& app) {
     for (int offset:{250,1500,1600,5300,14990,15000}) {
         if (advanceScan(now+offset)) {
             app.render();
-            if (offset<14990) check(app.pending.count>0,"Expected partial update");
+            if (offset<14990) check(!showroomCanvas().pending().full() && !showroomCanvas().pending().empty(),"Expected partial update");
             app.flush();
             verifyPixels(app);
         }
@@ -555,8 +556,7 @@ int run(int argc,char** argv) {
             app.page=0;
             app.title();
             app.render();
-            app.pending.count=0;
-            app.dirty=true;
+            showroomCanvas().invalidate();
             app.flush();
         }
     }

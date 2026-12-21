@@ -19,7 +19,6 @@ int scanFps=30;
 bool adaptive=false;
 constexpr int rates[]={5,15,30};
 bool scanDirty=true, partial=false;
-ScanDamage damage{};
 unsigned lastMs=0;
 int lastFps=0;
 demo::Receiver receiver;
@@ -71,7 +70,7 @@ void widgets() {
 }
 
 void partialScans(bool enabled) { partial=enabled; }
-const ScanDamage& scanDamage() { return damage; }
+amber8::Canvas& showroomCanvas() { return canvas; }
 
 extern "C" void playScan(double nowMs,int rate) {
     adaptive=false;
@@ -121,7 +120,6 @@ const std::uint32_t* drawEditor(const amber8::PixelEditor& editor,int theme,cons
 // Scenes 0..2 are interactive examples. The test-only build adds two pinned scenes.
 // Key -1 polls without input. Palette -1 keeps the current theme.
 extern "C" const std::uint32_t* step(int scene, int key, int theme) {
-    damage.count=0;
     bool changed = active != scene;
     active = scene;
     if (theme >= 0 && theme < 3 && receiver.palette != theme) {
@@ -181,7 +179,7 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         if (!changed && !scanDirty) return nullptr;
         auto t=receiver.themes[receiver.palette];
         if (partial && !changed && positionMs>lastMs && positionMs<demo::scanDuration)
-            demo::updateSpectrum(canvas,t,lastMs,positionMs,lastFps,scanFps,damage);
+            demo::updateSpectrum(canvas,t,lastMs,positionMs,lastFps,scanFps);
         else
             demo::spectrum(canvas,t,positionMs,scanFps,adaptive);
         lastMs=positionMs;
