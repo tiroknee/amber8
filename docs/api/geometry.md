@@ -70,4 +70,4 @@ int main() {
 
 Error categories are `InvalidFormat`, `UnsupportedVersion`, `InvalidDimensions`, `InvalidDepth`, `IncompleteData` and `BufferTooSmall`. Validate external data before constructing constrained drawing values.
 
-`<amber8/version.hpp>` provides compile-time `major`, `minor`, `patch`, `prerelease` and `string` in `amber8::version`. The development version is `1.0.0-dev`.
+`<amber8/version.hpp>` provides compile-time `major`, `minor`, `patch`, `prerelease` and `string` in `amber8::version`. The candidate version is `1.0.0-rc.1`.

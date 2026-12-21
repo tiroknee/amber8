@@ -6,6 +6,7 @@
 
 using namespace amber8;
 static_assert(version::major == 1 && version::minor == 0 && version::patch == 0);
+static_assert(version::prerelease == "rc.1" && version::string == "1.0.0-rc.1");
 static_assert(sizeof(Scale) == 1 && sizeof(Shade) == 1);
 static_assert(!std::is_constructible_v<Scale, bool>);
 static_assert(!std::is_constructible_v<Scale, double>);

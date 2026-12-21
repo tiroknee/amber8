@@ -1,6 +1,6 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phases 6.1–6.8.1 are implemented. Phase 6.9 is next.** See the [59 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC1 before stable 1.0.** See the [59 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -14,7 +14,7 @@
 
 ## Phase 6 · Build the 1.0.0-rc.1 candidate
 
-See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes](api/colors.md), [typography](api/typography.md), [sprites](api/sprites.md), [input](api/input.md), [layout](api/layout.md), [widgets](api/widgets.md) and [animation](api/animation.md) guides for implemented calls. The [consumer guide](USING-AMBER8.md) and [Phase 6.8 evidence](COMPATIBILITY.md) are available. Packaging remains planned for 6.9. Keep RNET unchanged through 6.9. Use synthetic consumer examples in Amber8. The allocation of later decisions to milestones is a proposed implementation order. Each milestone includes its own tests, guide updates and migration of affected examples, showroom code and benchmarks.
+See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes](api/colors.md), [typography](api/typography.md), [sprites](api/sprites.md), [input](api/input.md), [layout](api/layout.md), [widgets](api/widgets.md) and [animation](api/animation.md) guides for implemented calls. The [consumer guide](USING-AMBER8.md) and [Phase 6.8 evidence](COMPATIBILITY.md) are available. See the [RC1 packages](RELEASE.md). RNET integration begins in Phase 7. Use synthetic consumer examples in Amber8. The allocation of later decisions to milestones is a proposed implementation order. Each milestone includes its own tests, guide updates and migration of affected examples, showroom code and benchmarks.
 
 | Milestone | Scope | Acceptance evidence |
 |---|---|---|
@@ -27,8 +27,8 @@ See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes
 | 6.7 | Widgets and stateful components | Migrate existing controls. Exercise single-line editing, selection, host clipboard, byte and character limits, scrolling, empty lists and large application-owned providers borrowed by reference. |
 | 6.8 | Compatibility and documentation audit | Publish the application guide and run the fresh-agent test below. Verify the supported include set, migration guide and all public examples. Record performance differences and unresolved platform gaps. |
 | 6.8.1 | Showroom and original Zero W regression | [Completed](ZERO-W-REGRESSION.md). Test the directory and existing demos, verify the deployed binary, compare fullscreen readbacks and repeat performance measurements. |
-| 6.8.2 | Shared runtime architecture review | Record whether a host can share Amber8 with separately compiled games using the existing public API. Document any compatibility issues before packaging RC1. |
-| 6.9 | Package and release `1.0.0-rc.1` | Build a standalone consumer from unpacked core files and check optional adapters separately. Verify headers, documentation, examples, license, revision, version and changelog in each package before a private release. |
+| 6.8.2 | Shared runtime architecture review | [Reviewed](SHARED-RUNTIME.md). Record whether a host can share Amber8 with separately compiled games using the existing public API. Document any compatibility issues before packaging RC1. |
+| 6.9 | Package and release `1.0.0-rc.1` | [Packaged](RELEASE.md). Build a standalone consumer from unpacked core files and check optional adapters separately. Verify headers, documentation, examples, license, revision, version and changelog in each package before a private release. |
 
 ### 6.8 · Building applications with Amber8
 

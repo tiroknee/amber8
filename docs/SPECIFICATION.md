@@ -1,8 +1,8 @@
 # Amber8 1.0 specification
 
-**Design approved · Contract draft for review · Target 1.0.0-rc.1**
+**Design approved · Release candidate 1.0.0-rc.1**
 
-This describes the intended release. Use the [current API guide](API.md) for code that builds today. The [decision record](DECISIONS.md) explains the scope. Decisions D38–D59 are incorporated below. The contracts describe required behavior ahead of implementation.
+This describes the intended release. Use the [current API guide](API.md) for code that builds today. The [decision record](DECISIONS.md) explains the scope. Decisions D38–D59 are incorporated below. The contracts describe required behavior for 1.0.
 
 ## 1. Public surface and ownership · D01–D10, D20, D35, D38–D40, D57
 

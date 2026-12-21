@@ -1,9 +1,11 @@
 # Amber8 changelog
 
-## Unreleased · 1.0.0-dev
+## 1.0.0-rc.1
+
+- Phase 6.9 ships a portable core and a self-contained experimental SDL3 bundle. See the [package guide](docs/RELEASE.md) for verification and build commands.
 
 - Phase 6.1 introduces the portable umbrella header, geometry helpers, validated style types, typed results and compile-time version information.
-- Canvas accepts typed points and rectangles for basic drawing. Existing positional calls remain available during the pre-1.0 migration.
+- Canvas accepts typed points and rectangles for basic drawing. See the migration guide for positional calls removed by RC1.
 - `make test-api` checks the isolated C++17 consumer, header independence, compile-time rejection and runtime validation.
 
 - Phase 6.2 makes Canvas move-only. Replace implicit copies with `clone()` and recreate views after ownership transfers.
@@ -19,4 +21,4 @@
 - Phase 6.5 adds [sprite transforms and binary views](docs/api/sprites.md), checked raw and v1 readers, paired fixtures and a caller-buffer writer. Existing compiled sprite headers remain usable.
 - Phase 6.4 replaces positional text arguments with [TextStyle and typed placement](docs/api/typography.md). Fitting and measurement now share scaled glyph bounds, including Bold expansion. Added nine anchors, word and character wrapping, line spacing, clipping and ellipsis.
 
-See the [guide](docs/api/geometry.md) and [roadmap](docs/ROADMAP.md) for current coverage and the path to the first release candidate.
+See the [guide](docs/api/geometry.md) and [roadmap](docs/ROADMAP.md) for current coverage and remaining validation.

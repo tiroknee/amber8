@@ -46,4 +46,4 @@ The [submitted source](../examples/status/main.cpp) compiled and ran on its firs
 
 The first post-build run was slower across all three workloads. On repeat, receiver median rose 0.6% and p95 rose 5.2%. Text median was unchanged. These are local measurements with no release threshold.
 
-Phase 6.9 still needs package assembly and a clean unpacked consumer check. No release was created. Physical Zero 2 W and original Zero W candidate checks remain open, along with interactive macOS and Linux desktop validation. RNET integration remains in [Phase 7](ROADMAP.md). Pi 3–5 are unverified and Windows remains best effort.
+The results above describe the development build. See [Phase 6.9](RELEASE.md) for the unpacked candidate checks. Physical Zero 2 W and original Zero W candidate checks remain open, along with interactive macOS and Linux desktop validation. RNET integration remains in [Phase 7](ROADMAP.md). Pi 3–5 are unverified and Windows remains best effort.

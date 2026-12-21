@@ -16,7 +16,7 @@ source = Path(__file__).resolve().parent
 repository = source.parents[1]
 library = repository / "include" / "amber8"
 guides = ["README.md", "CHANGELOG.md", "docs/README.md", "docs/USING-AMBER8.md",
-          "docs/API.md", "docs/BACKENDS.md", "docs/PERFORMANCE.md", "docs/MIGRATION.md"]
+          "docs/RELEASE.md", "docs/API.md", "docs/BACKENDS.md", "docs/PERFORMANCE.md", "docs/MIGRATION.md"]
 guides += sorted(str(path.relative_to(repository)) for path in (repository / "docs/api").glob("*.md"))
 
 
@@ -32,7 +32,9 @@ def stage(root):
     for name in disk:
         shutil.copy(library / (name + ".hpp"), target)
     shutil.copy(library / "LICENSE", target)
-    shutil.copytree(repository / "docs/showroom", root / "docs/showroom")
+    for picture in (repository / "docs/showroom").glob("*.png"):
+        (root / "docs/showroom").mkdir(parents=True, exist_ok=True)
+        shutil.copy(picture, root / "docs/showroom")
     for name in guides:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(repository / name, root / name)
@@ -75,6 +77,23 @@ def check_frames(root):
         sys.exit("Missing or changing title in application guide")
 
 
+def check_status(root):
+    for name, expected in (
+        ("before.ppm", "9c97b6607abae311fd9310fac3ab08adf3b91186923360041f6aea850f74d098"),
+        ("after.ppm", "7d4c7236b9983c1dc818f0ebb15fb961762241828331b936101824bc16284b93"),
+    ):
+        if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
+            sys.exit(f"Status consumer pixels changed: {name}")
+    print("Status consumer matched both independently reviewed frames")
+
+if sys.argv[1:2] == ["--check-status"]:
+    check_status(Path(sys.argv[2]))
+    sys.exit(0)
+
+if sys.argv[1:2] == ["--package"]:
+    stage(Path(sys.argv[2]))
+    sys.exit(0)
+
 if sys.argv[1:] == ["--stage"]:
     root = Path("build") / "consumer"
     root.mkdir(parents=True, exist_ok=False)
@@ -111,13 +130,7 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
     shutil.copy(repository / "examples/status/main.cpp", root / "station.cpp")
     subprocess.run(compiler + ["station.cpp", "-o", "station"], cwd=root, check=True)
     subprocess.run(["./station"], cwd=root, check=True)
-    for name, expected in (
-        ("before.ppm", "9c97b6607abae311fd9310fac3ab08adf3b91186923360041f6aea850f74d098"),
-        ("after.ppm", "7d4c7236b9983c1dc818f0ebb15fb961762241828331b936101824bc16284b93"),
-    ):
-        if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
-            sys.exit(f"Status consumer pixels changed: {name}")
-    print("Status consumer matched both independently reviewed frames")
+    check_status(root)
 
     for name in ("api.cpp", "api_consumer.cpp"):
         shutil.copy(source / name, root)

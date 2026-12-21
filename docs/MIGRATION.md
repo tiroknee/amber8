@@ -1,6 +1,6 @@
 # Migrating to the 1.0 API
 
-The current build is a development snapshot. Pin both headers and documentation together. There is no previous stable 1.x release. The first candidate establishes the source and asset fixtures for later compatibility checks.
+The current build is the first release candidate, `1.0.0-rc.1`. Pin both headers and documentation together. There is no previous stable 1.x release. The first candidate establishes the source and asset fixtures for later compatibility checks.
 
 ## Replace positional calls
 

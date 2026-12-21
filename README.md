@@ -4,6 +4,8 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
+Choose the [portable core or SDL3 bundle](docs/RELEASE.md) for **1.0.0-rc.1**. Both include the complete header tree and a standalone status example.
+
 ![Sound Rescue at dusk, with a helicopter on a rooftop above Seattle’s waterfront](docs/showroom/rescue.png)
 
 *The Seattle waterfront in [Sound Rescue](examples/rescue/README.md), drawn on a 640 × 360 Amber8 canvas.*
@@ -73,7 +75,7 @@ See [all rates and display costs](benchmarks/standard/RESULTS.md) or [run the co
 
 ## Development
 
-**1.0.0-dev · Phase 6.8.1.** The [original Zero W regression](docs/ZERO-W-REGRESSION.md) passed. Zero 2 W validation remains open. See the [roadmap](docs/ROADMAP.md) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
+**1.0.0-rc.1 · Phase 6.9.** The [original Zero W regression](docs/ZERO-W-REGRESSION.md) passed. Zero 2 W validation remains open. See the [roadmap](docs/ROADMAP.md) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
 
 Run commands from the repository root. Native checks need Python 3, a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
 
