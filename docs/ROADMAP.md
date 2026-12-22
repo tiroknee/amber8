@@ -28,7 +28,7 @@ See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes
 | 6.8 | Compatibility and documentation audit | Publish the application guide and run the fresh-agent test below. Verify the supported include set, migration guide and all public examples. Record performance differences and unresolved platform gaps. |
 | 6.8.1 | Showroom and original Zero W regression | [Completed](ZERO-W-REGRESSION.md). Test the directory and existing demos, verify the deployed binary, compare fullscreen readbacks and repeat performance measurements. |
 | 6.8.2 | Shared runtime architecture review | [Reviewed](SHARED-RUNTIME.md). Record whether a host can share Amber8 with separately compiled games using the existing public API. Document any compatibility issues before packaging RC1. |
-| 6.9 | Package and release `1.0.0-rc.1` | [Packaged](RELEASE.md). Build a standalone consumer from unpacked core files and check optional adapters separately. Verify headers, documentation, examples, license, revision, version and changelog in each package before a private release. |
+| 6.9 | Package and release `1.0.0-rc.1` | [Packaged](RELEASE.md). Build a standalone consumer from unpacked core files and check optional adapters separately. Verify headers, documentation, examples, license, revision, version and changelog in each package before release. |
 
 ### 6.8 · Building applications with Amber8
 

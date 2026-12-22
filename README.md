@@ -10,7 +10,7 @@ Choose the [portable core or SDL3 bundle](docs/RELEASE.md) for **1.0.0-rc.1**. B
 
 *The Seattle waterfront in [Sound Rescue](examples/rescue/README.md), drawn on a 640 × 360 Amber8 canvas.*
 
-Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#reference-and-attribution) and is built for devices where the screen gives the whole product its character.
+Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#license-and-attribution) and is built for devices where the screen gives the whole product its character.
 
 ## Why use Amber8?
 
@@ -114,6 +114,12 @@ Run `make clean` to remove the four output directories below. Save any benchmark
 
 If using the local SDK, run `source build/toolchains/emsdk/emsdk_env.sh` before web builds. Browser tests use `build/toolchains/browser/bin/python` when available and otherwise use `python3`. Override this with `BROWSER_PYTHON`.
 
-## Reference and attribution
+## Contributing
+
+Read the [contribution guide](CONTRIBUTING.md) before proposing changes. Follow the [security policy](SECURITY.md) to report a vulnerability privately.
+
+## License and attribution
+
+Amber8 is distributed under the [MIT License](LICENSE). Keep the original license and revision with code derived from Phosphor.
 
 [Phosphor a2bdb4f](https://github.com/tiroknee/phosphor/tree/a2bdb4f3d55b8a9222dbb458101089c68367af37) by tiroknee, copyright 2026, [MIT](reference/LICENSE). The reference/core directory is an unmodified copy of src/core at reference/REVISION. The native test and benchmark targets check the snapshot manifest. Upstream AGENTS.md, CONTRIBUTING.md and PROJECT.md informed the separation of core and hosts.

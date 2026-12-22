@@ -4,7 +4,7 @@ Use this suite to estimate how much CPU time and memory your application might n
 
 ## Run it
 
-Use the [Zero W cross-build setup](../../tools/pi/PI.md) and the active Amber8 showroom service. Make sends a temporary ARMv6 binary over SSH, verifies its SHA-256 and removes it on exit. Override `PI_HOST` and `PI_KEY` as needed.
+Use the [Zero W cross-build setup](../../tools/pi/PI.md) and the active Amber8 showroom service. Make sends a temporary ARMv6 binary over SSH, verifies its SHA-256 and removes it on exit. Export `PI_HOST` with the board’s SSH destination. Set `PI_KEY` only to select a specific identity file.
 
 | Command | What runs on the original Raspberry Pi Zero W | File under `build/benchmarks/standard/` |
 | --- | --- | --- |

@@ -6,7 +6,12 @@ Use the Mac for compilation. The test device runs 32-bit Raspberry Pi OS Trixie 
 
 Use Apple Clang, the LLVM `lld` driver, QEMU, device-tree tools (`fdtput`), cpio and Python 3.12 or newer. Make uses the local Emscripten SDK's LLVM linker when present. Otherwise put `lld` on PATH or set `PI_LLD` to its path. Homebrew packages for the extra tools include `lld`, `qemu` and `dtc`.
 
-Run `make pi-setup` with the trusted Zero W online. SSH defaults to `zero@p-zero.local` with the existing Phosphor SSH key. Override `PI_HOST` and `PI_KEY` as needed. An empty `PI_KEY=` uses SSH configuration. The target needs BusyBox, g++, libc and SDL3 development files for this snapshot. The read-only setup copies system headers, startup objects, libraries, BusyBox, the kernel and board description into ignored `build/toolchains/pi-sysroot`. Recreate the snapshot after OS or library upgrades. Keep it local.
+Set `PI_HOST` to the trusted Zero W’s SSH alias or login and hostname for setup, deployment and remote benchmarks. SSH uses your normal configuration. Optionally export `PI_KEY` with the path to a key file. Verify the host key before setup.
+
+    export PI_HOST=user@host
+    make pi-setup
+
+Repeat the export in each new shell that runs remote commands. The target needs BusyBox, g++, libc and SDL3 development files for this snapshot. The read-only setup copies system headers, startup objects, libraries, BusyBox, the kernel and board description into ignored `build/toolchains/pi-sysroot`. Recreate the snapshot after OS or library upgrades. Keep it local.
 
 ## Development loop
 
@@ -19,9 +24,9 @@ Deployment expects an active `amber8-showroom.service` running `~/amber8.*/build
 
 ## Physical showroom regression
 
-After deploying, leave the keyboard idle. Use the same trusted host and identity as deployment. The following command needs the tested hash from the exact deployed build. It temporarily takes over HDMI and restarts the user service on exit. Keep the output directory printed by the script for comparison.
+After deploying, leave the keyboard idle. Use the same trusted host and identity as deployment. If you set `PI_KEY`, add `-i "$PI_KEY"` before the host argument. The following command needs the tested hash from the exact deployed build. It temporarily takes over HDMI and restarts the user service on exit. Keep the output directory printed by the script for comparison.
 
-    ssh -oBatchMode=yes -oStrictHostKeyChecking=yes -i ~/.ssh/id_ed25519_phosphor zero@p-zero.local \
+    ssh -oBatchMode=yes -oStrictHostKeyChecking=yes "${PI_HOST:?Set PI_HOST}" \
         "sh -s -- $(cat build/pi/tested.sha256)" < tools/pi/pi-regression.sh
 
 The script checks the process and executable hashes, acquires the deployment lock, runs the [readback tour](../../docs/TESTING.md#phase-681-showroom-regression), three receiver benchmarks and three adaptive partial-update sweeps at 50% followed by an idle check. It reports governor, temperatures and throttle flags. Captures stay in a fresh directory under the Pi user's home. Compare them with a local tour, inspect any differences and check the final running hash. Use `PI_FLIGHT=compare` at deployment to add both Sound Rescue budgets. Keyboard events in the tour are synthetic. Verify physical key response and panel appearance separately.

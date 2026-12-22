@@ -118,6 +118,6 @@ Hosts preserve logical aspect ratio with nearest-neighbor sampling, integer scal
 
 ## 7. Distribution and compatibility · D05, D06, D26–D30, D36, D37, D58
 
-Expose compile-time version information in `version.hpp`. Maintain a changelog and migration guide. Distribute independent, versioned core and optional backend packages through private GitHub releases. Include headers, documentation, examples, license, version information and changelog in each package. Carry attribution and the source revision with derived code. Keep the core usable without host SDKs, the reference snapshot or the development checkout.
+Expose compile-time version information in `version.hpp`. Maintain a changelog and migration guide. Distribute independent, versioned core and optional backend packages through GitHub releases. Changing repository visibility requires separate approval. Include headers, documentation, examples, license, version information and changelog in each package. Carry attribution and the source revision with derived code. Keep the core usable without host SDKs, the reference snapshot or the development checkout.
 
 Protect documented source usage and existing packed assets throughout 1.x. Review intentional visual changes explicitly. Deprecate with a migration path before major-version removal. Experimental interfaces may evolve. The [roadmap](ROADMAP.md) defines compatibility checks, platform evidence and release gates.

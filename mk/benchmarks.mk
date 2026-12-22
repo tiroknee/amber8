@@ -93,7 +93,7 @@ build/benchmarks/standard/hdmi build/benchmarks/standard/zero:
 benchmark-standard: build/benchmarks/standard/suite
 	python3 benchmarks/standard/run.py $< "$(CXX)"
 benchmark-standard-zero: build/benchmarks/standard/zero
-	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)"
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(call remote_host,PI_HOST)" "$(PI_KEY)"
 
 .PHONY: test-standard
 test-standard: build/benchmarks/standard/suite
@@ -101,10 +101,10 @@ test-standard: build/benchmarks/standard/suite
 
 .PHONY: benchmark-display-zero benchmark-pair-zero
 benchmark-display-zero: build/benchmarks/standard/hdmi
-	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" display
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(call remote_host,PI_HOST)" "$(PI_KEY)" display
 benchmark-pair-zero: build/benchmarks/standard/zero build/benchmarks/standard/hdmi
-	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" quiet
-	python3 benchmarks/standard/run.py build/benchmarks/standard/hdmi "$(PI_CXX)" "$(PI_HOST)" "$(PI_KEY)" display
+	python3 benchmarks/standard/run.py $< "$(PI_CXX)" "$(call remote_host,PI_HOST)" "$(PI_KEY)" quiet
+	python3 benchmarks/standard/run.py build/benchmarks/standard/hdmi "$(PI_CXX)" "$(call remote_host,PI_HOST)" "$(PI_KEY)" display
 	python3 -B benchmarks/standard/compare.py
 
 .PHONY: test-standard-display

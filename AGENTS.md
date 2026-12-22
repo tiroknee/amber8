@@ -1,6 +1,6 @@
 # Working on Amber8
 
-Keep this repository independent and private. Treat Phosphor as read-only. Preserve reference/LICENSE and the revision with any derived code. Never edit the snapshot to fix a test. Review any future reference update separately with its manifest and pixel differences.
+Keep this repository independent. Obtain explicit approval before changing visibility or publishing a release. Keep machine-specific SSH destinations and identity paths out of tracked files. Treat Phosphor as read-only. Preserve reference/LICENSE and the revision with any derived code. Never edit the snapshot to fix a test. Review any future reference update separately with its manifest and pixel differences.
 
 Keep shared drawing in portable C++17. Pass time, input and seeds explicitly and sequence random draws. Keep SDL3, browser and Pi APIs in host adapters. Use synthetic fixtures only.
 
@@ -14,4 +14,4 @@ The 1.0 feature set is frozen under D36. Fixes, performance work and API refinem
 
 Use typed geometry and styling, explicit ownership and allocation-free normal drawing. Keep platform APIs out of portable headers. Keep internal and experimental interfaces outside the stable umbrella. Preserve LSB-first assets. Validate external data before accessing it and use typed results for recoverable errors.
 
-Update tests, examples, affected callers and Markdown documentation with each milestone. Verify standalone use and native/WASM parity where applicable. Preserve stable 1.x source and packed asset compatibility, document deprecations and review visual changes explicitly. Record performance differences without imposing unapproved thresholds. Follow the roadmap for private packaging and platform validation.
+Update tests, examples, affected callers and Markdown documentation with each milestone. Verify standalone use and native/WASM parity where applicable. Preserve stable 1.x source and packed asset compatibility, document deprecations and review visual changes explicitly. Record performance differences without imposing unapproved thresholds. Follow the roadmap for packaging and platform validation.

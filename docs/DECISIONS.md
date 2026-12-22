@@ -47,7 +47,7 @@ All 59 choices below were approved during design review. The [specification](SPE
 | ID | Approved decision | Rationale |
 |---|---|---|
 | D26 | Automate source, type, allocation, asset, example, standalone and cross-platform checks. Report performance regressions without hard limits. | Make compatibility measurable while hardware baselines mature. |
-| D27 | Publish separate versioned core and optional backend packages through private GitHub releases. | Keep consuming repositories independent and upgrades deliberate. |
+| D27 | Publish separate versioned core and optional backend packages through GitHub releases. | Keep consuming repositories independent and upgrades deliberate. RC1 was packaged privately. Publication requires separate approval. |
 | D28 | Maintain structured Markdown guides and tested examples. | Make the reference portable, searchable and usable offline. |
 | D29 | Complete the candidate first, validate it in RNET, then release stable 1.0. | Protect the existing RNET implementation while the API changes. |
 | D30 | Make Zero 2 W primary. Support Zero W, macOS development, Linux desktop and WebAssembly officially after validation. | Tie support claims to platform evidence. |

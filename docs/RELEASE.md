@@ -1,6 +1,6 @@
 # Amber8 1.0.0-rc.1 packages
 
-Download one ZIP and SHA256SUMS from the [private prerelease](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.1). Use the named assets for installation. GitHub's automatic source archives contain the development checkout.
+Download one ZIP and SHA256SUMS from the [prerelease](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.1). Use the named assets for installation. GitHub's automatic source archives contain the development checkout.
 
 - `amber8-core-1.0.0-rc.1.zip` contains the portable C++17 headers, [application guide](USING-AMBER8.md), API reference and [status example](../examples/status/main.cpp).
 - `amber8-sdl3-1.0.0-rc.1.zip` includes the same distribution plus the experimental SDL3 adapter and [single-frame example](../examples/sdl3/main.cpp). Supply SDL3 development headers and libraries separately.
