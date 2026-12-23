@@ -55,7 +55,7 @@ int main() {
     r.press(Key::space);
     CHECK(!r.monitor && r.channel == 1 && r.paint(c) && !r.paint(c));
     r.press(Key::right);
-    for (auto t : {amber, ice, phosphor}) {
+    for (auto t : {amber, ice, demo::eink, phosphor}) {
         r.press(Key::enter);
         CHECK(r.paint(c) && c.data()[0] == t.background && !r.paint(c));
     }

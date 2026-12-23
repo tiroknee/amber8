@@ -17,8 +17,8 @@
 namespace {
 using namespace amber8::sdl;
 using amber8::Key;
-constexpr int scenes[]={0,1,2,5,6,7,8,-1,9};
-constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum","Pixel editor","Directory"};
+constexpr int scenes[]={0,1,2,5,6,7,8,-1,9,10};
+constexpr const char* names[]={"Receiver","Widgets","Reference","Font","Symbols","Pixel art","Spectrum","Pixel editor","Directory","Reading"};
 constexpr int W=640,H=360;
 int refreshLimit(Display& screen) {
     auto m=SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(screen.handle()));
@@ -60,7 +60,7 @@ struct App {
     unsigned draws=0;
     bool partial=false, rescueRequested=false;
 
-    static constexpr int editorPage=7, directoryPage=8;
+    static constexpr int editorPage=7, directoryPage=8, readingPage=9;
     demo::Editor editor{artwork::star3};
     const char* status="";
 
@@ -69,7 +69,7 @@ struct App {
         status="";
         if (cmd==E::save || cmd==E::load || cmd==E::header) {
             auto dir=SDL_GetPrefPath("tiroknee","Amber8");
-            status=demo::storeIcon(editor,cmd,dir?dir:"",amber8::Color{swatch(7)});
+            status=demo::storeIcon(editor,cmd,dir?dir:"",artworkColors());
             SDL_free(dir);
         } else editor.apply(cmd);
         render();
@@ -114,7 +114,7 @@ struct App {
         }
     }
     void title() {
-        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    8 Sound Rescue    9 Editor    0 Directory    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
+        std::string text=std::string("Amber8 / ")+names[page]+"    1-7 Scenes    8 Sound Rescue    9 Editor    0 Directory    R Reading    T Theme    F11 Fullscreen    F9 Sleep    Esc Exit";
         SDL_SetWindowTitle(screen.handle(),text.c_str());
     }
     void render(int key=-1,int theme=-1) {
@@ -200,6 +200,11 @@ struct App {
             page=directoryPage;
             title();
             render();
+        } else if (k==SDLK_R && page!=editorPage) {
+            stopScan();
+            page=readingPage;
+            title();
+            render();
         } else if (k==SDLK_8) rescueRequested=true;
         else if (k==SDLK_7) play(rate);
         else if (k==SDLK_9 || (page==5 && k==SDLK_E)) {
@@ -213,7 +218,7 @@ struct App {
             page=int(k-SDLK_1);
             title();
             render(page==3?zoom:-1);
-        } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%3);
+        } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%demo::themeCount);
         else if (k==SDLK_C) { cursor=!cursor; refresh=true; }
         else if (page==editorPage) {
             auto cmd=demo::editorKey(k,mods);
@@ -449,7 +454,7 @@ void test(App& app) {
     check(translate(SDLK_TAB,SDL_KMOD_SHIFT)==Key::backTab,"Reverse navigation");
     for (int i=0;i<6;++i) {
         send(SDL_EVENT_KEY_DOWN,SDLK_1+i);
-        for (int j=0;j<3;++j) {
+        for (int j=0;j<demo::themeCount;++j) {
             send(SDL_EVENT_KEY_DOWN,SDLK_T);
             verifyPixels(app);
         }
@@ -702,7 +707,7 @@ int run(int argc,char** argv) {
         else if (arg=="--2x") scale=2;
         else {
             std::cout<<"showroom [--editor] [--fullscreen] [--2x] [--no-vsync] [--input-wait] [--partial | --full] [--cpu-budget PCT] [--game-cpu-budget PCT] [--tour NEW_DIR | --rescue | --rescue-check | --adaptive-check | --test | --benchmark | --idle-check | --animation-check]\n"
-                     <<"1-7 scenes, 8 Sound Rescue, 9 editor, 0 directory, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
+                     <<"1-7 scenes, 8 Sound Rescue, 9 editor, 0 directory, R reading, T palette, C crosshair, F9 blank, F11 fullscreen, Esc exit\n";
             return arg=="--help"?0:2;
         }
     }

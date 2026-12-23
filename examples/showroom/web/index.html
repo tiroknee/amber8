@@ -4,6 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amber8 · Component showroom</title>
 <!--LICENSE-->
+<!--READING-LICENSE-->
+<!--TERMINAL-LICENSE-->
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f3ed;color:#20231f;font:16px Arial,sans-serif}
@@ -79,7 +81,7 @@ section.symbols{display:block}
 <main>
 <header><strong><svg width="25" height="35" viewBox="0 0 5 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ea9126" d="GLYPH_EIGHT"/></svg>Amber8</strong><span id="status" class="tag">LOADING WASM</span></header>
 <h1>Component showroom</h1>
-<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button>Spectrum</button><button>Directory</button><button id="save">↓ Save PNG</button></nav>
+<nav aria-label="Scene"><button>Receiver</button><button>Widgets</button><button>Reference</button><button>Bitmap text</button><button>Symbols</button><button>Pixel Art</button><button>Spectrum</button><button>Directory</button><button>Reading</button><button id="save">↓ Save PNG</button></nav>
 <section>
 <div>
 <div class="device"><div class="stage"><canvas tabindex="0" width="640" height="360" aria-label="Receiver display" aria-describedby="hint"></canvas></div></div>
@@ -91,6 +93,7 @@ section.symbols{display:block}
 <button><i style="background:#89ffad"></i>Phosphor</button>
 <button><i style="background:#ffb43e"></i>Amber</button>
 <button><i style="background:#68dcff"></i>Ice</button>
+<button><i style="background:#eeeeee;border:1px solid #555"></i>E Ink</button>
 </div>
 <hr><div id="type" hidden>
 <label for="sample"><small>Try your own text</small></label>
@@ -126,7 +129,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4 and 8 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.', 'Enter starts or finishes search. Use Up and Down to select, Page Up and Page Down to read activity. Scroll over either panel or tap the upper or lower half of the log.'];
+'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4, 8 and 16 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.', 'Enter starts or finishes search. Use Up and Down to select, Page Up and Page Down to read activity. Scroll over either panel or tap the upper or lower half of the log.', 'Compare the same paragraph in the Amber8 terminal face and a 19-pixel pre-rasterized reading face. Select a theme to see the difference.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
@@ -287,7 +290,7 @@ function initPad(){
  };
 }
 
-function route(){return ({'#art':5,'#symbols':4,'#font':3,'#spectrum':6,'#directory':7})[location.hash]??0}
+function route(){return ({'#art':5,'#symbols':4,'#font':3,'#spectrum':6,'#directory':7,'#reading':8})[location.hash]??0}
 let scanTimer, rate=2;
 function scheduleScan(){
  const delay=engine._scanWait(performance.now());
@@ -378,7 +381,7 @@ Amber8().then(m=>{
  $('#size').oninput=e=>{ $('#factor').textContent=e.target.value+'×';update(+e.target.value) };
  window.onhashchange=()=>selectScene(route());
 
- scenes.forEach((b,i)=>b.onclick=()=>{if(location.protocol!=="about:")history.replaceState(null,'',i===7?'#directory':i===6?'#spectrum':i===5?'#art':i===4?'#symbols':i===3?'#font':'#');selectScene(i);focusScreen()});
+ scenes.forEach((b,i)=>b.onclick=()=>{if(location.protocol!=="about:")history.replaceState(null,'',i===8?'#reading':i===7?'#directory':i===6?'#spectrum':i===5?'#art':i===4?'#symbols':i===3?'#font':'#');selectScene(i);focusScreen()});
  themes.forEach((b,i)=>b.onclick=()=>{update(-1,i);focusScreen()});
  keys.forEach((b,i)=>b.onclick=()=>{update([0,1,8,9][i]);focusScreen()});
  for(const type of ['pointerdown','pointermove','pointerup','pointercancel','wheel'])

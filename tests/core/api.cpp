@@ -7,7 +7,7 @@
 using namespace amber8;
 constexpr Color ink{0xffffff}, background{};
 static_assert(version::major == 1 && version::minor == 0 && version::patch == 0);
-static_assert(version::prerelease == "rc.2" && version::string == "1.0.0-rc.2");
+static_assert(version::prerelease == "rc.3" && version::string == "1.0.0-rc.3");
 static_assert(sizeof(Scale) == 1);
 static_assert(!std::is_constructible_v<Scale, bool>);
 static_assert(!std::is_constructible_v<Scale, double>);

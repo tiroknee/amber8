@@ -1,6 +1,6 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC2 before stable 1.0.** See the [65 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC3 before stable 1.0.** See the [approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -63,6 +63,18 @@ Record the findings and flag any decisions that would be difficult to change aft
 ## 1.0.0-rc.2 · RGB sprites, blitting and widget styling
 
 D60–D65 reopen D36 for RGB sprites, clipped blitting, application-owned themes, optional adaptive rate goals, widget metrics and styling, and direct menu navigation. Compare direct and keyboard navigation across disabled items and wraparound. Compare default widget pixels with pre-D64 output and check custom menu and list input geometry. Check sampling interval boundaries, runtime changes, fixed rates and recovery with synthetic samples. Keep Green, Amber and Ice in the examples. Verify default colors, independent widget styles and pixel parity with the prior showroom. Preserve the RC1 tag and fixtures. Replace native indexed drawing with RGB, keep packed artwork in tools, migrate callers and verify v1 conversion, v2 validation, transforms, browser exports, native/WASM parity and package consumers. Compare the same moving sprites on both builds. Check blits against direct row copies, overlapping moves, source and destination clipping, masks, update bounds and Sound Rescue frames. Keep Canvas ownership unchanged. Revisit caller-provided storage with the 1.1 display work. Repeat platform checks before stable 1.0. Publication needs separate approval.
+
+## 1.0.0-rc.3 · E Ink preview, typography specimens and ARM64 builds
+
+Keep the [ARM64 workflow](../README.md#cross-compile-for-64-bit-raspberry-pi-os-on-a-mac) separate from Zero W builds. The compact game investigation remains independent.
+
+### D66: E Ink preview and 16-tone themed UI
+
+Add the neutral showroom theme and the additive 16-tone helper; keep the RGB core and legacy eight-tone art compatible. Validate native/browser palette selection, grayscale levels, idle behavior and spectrum partial-update parity. A real panel, fast typing, refresh modes, ghosting and energy measurements are future hardware verification; no hardware selection or release is implied.
+
+### D67: Selected terminal and reading faces
+
+Use ANAKRON 8×12 as the normal terminal face, Atkinson Hyperlegible Next Regular as the proportional long-form reading face, and retain the original Amber8 5×7 for dense and legacy users. The shared showroom comparison is implemented with pinned, offline-generated atlases; the production font integration remains a separate compatibility task. Validate actual target display size, one-bit legibility, glyph inventory and fallback, native size choices, layout and memory/rendering costs before exposing additional stable typography APIs or migrating existing widgets. Keep both font licenses with any redistributed atlas.
 
 ## Phase 7 · Validate the candidate before stable 1.0
 

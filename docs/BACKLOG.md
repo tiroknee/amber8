@@ -1,6 +1,6 @@
 # Amber8 backlog
 
-The [1.0 scope](DECISIONS.md) is frozen under D36 after the D60–D65 exceptions. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
+The [1.0 scope](DECISIONS.md) is frozen under D36 after the D60–D67 decisions. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
 
 ## 1.1 · High priority · Reduce Raspberry Pi display overhead
 
@@ -64,7 +64,7 @@ Keep helicopter pitch and fractional scaling in the game. The current grouped re
 
 | Deferred idea | Revisit when |
 |---|---|
-| Optional smoother typeface | After RC1, compare body text against Amber8 Regular at the same panel size, including line density, glyph coverage, memory and rendering time. No typeface or release has been selected. |
+| Production terminal and reading typography | D67 selects ANAKRON 8×12 and Atkinson Hyperlegible Next Regular; the showroom implements ASCII specimens. Validate glyph coverage, fallback, size choices, memory, rendering and E Ink legibility before adding a supported multi-font interface. The stable 5×7 API is unchanged. |
 | Additive, multiply and invert blending | A measured effect or selected-state rendering need justifies more modes. |
 | Arbitrary polygons, fractional sprite scaling or arbitrary rotations | A concrete use case warrants separate pixel fidelity and throughput tests. |
 | TextArea, dialogs, tabs, sliders and other additional controls | Repeated application code demonstrates a reusable interaction. |

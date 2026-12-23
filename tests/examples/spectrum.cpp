@@ -4,7 +4,7 @@
 #include <vector>
 
 int main() {
-    for (auto theme:{demo::phosphor,demo::ice,demo::amber}) {
+    for (auto theme:{demo::phosphor,demo::ice,demo::amber,demo::eink}) {
         amber8::Canvas ref,canvas;
         demo::spectrum(canvas,theme,0,5,true);
         std::vector<std::uint32_t> texture(canvas.data(),canvas.data()+640*360);

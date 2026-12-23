@@ -1,6 +1,6 @@
 # Amber8 1.0 specification
 
-**Design approved · Release candidate 1.0.0-rc.2**
+**Design approved · Release candidate 1.0.0-rc.3**
 
 This describes the intended release. Use the [current API guide](API.md) for code that builds today. The [decision record](DECISIONS.md) explains the scope. Decisions D38–D59 are incorporated below. The contracts describe required behavior for 1.0.
 
@@ -51,7 +51,7 @@ Support clear, pixel, line, filled rectangle, outline, circle, ellipse, triangle
 
 `Canvas::region(Rect)` returns a lightweight `CanvasView`. The requested origin becomes local (0, 0). Nested drawing is clipped to the intersection of all ancestor bounds and the framebuffer. Drawing operations share the same pixels and use local coordinates. Empty intersections draw nothing. No child framebuffer is created.
 
-Use `Color` for 0x00RRGGBB. A new canvas and parameterless clear use black. Drawing and text default to white. Keep `ramp` and `blend` as color utilities. Each Widgets group copies a WidgetStyle with background, foreground, accent, muted and track colors. Pass it through nested controls. Applications own theme choices, persistence and repaint scheduling. Apply standard opacity to primitives, text, sprites and widgets. Opacity zero leaves the destination unchanged and one paints the source at full coverage. Preserve sprite mask transparency.
+Use `Color` for 0x00RRGGBB. A new canvas and parameterless clear use black. Drawing and text default to white. Keep `ramp` and `blend` as color utilities. D66 adds `toneRamp(background,ink)`, a 16-entry inclusive palette with integer-rounded channels. New themed application UI should use 16 tones by default; existing RGB core, opacity, legacy assets and explicitly opted-in effects are not globally quantized. The showroom includes a neutral white-to-black E Ink theme for testing. A physical panel or driver may support fewer levels or slower refresh; preview does not imply hardware validation. Applications must not rely on hue alone for meaning. Each Widgets group copies a WidgetStyle with background, foreground, accent, muted and track colors. Pass it through nested controls. Applications own theme choices, persistence and repaint scheduling. Apply standard opacity to primitives, text, sprites and widgets. Opacity zero leaves the destination unchanged and one paints the source at full coverage. Preserve sprite mask transparency.
 
 ### Blitting · D61
 
@@ -65,9 +65,9 @@ Copy a source rectangle to a destination point at 1:1 scale. Accept a Canvas or 
 4. Keep repaint requests distinct from upload tracking so painting does not itself schedule endless repaints. A clean idle frame requires no drawing or upload.
 5. Retain dirty regions through upload and clear the submitted regions only after successful presentation. If upload or presentation fails, retry with the pending regions and any newly affected bounds.
 
-## 3. Typography · D02, D03, D07, D11, D12, D43–D46
+## 3. Typography · D02, D03, D07, D11, D12, D43–D46, D67
 
-Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular and Bold, scaling, color, opacity and spacing. Preserve printable ASCII and the supported UTF-8 repertoire, question-mark fallback and ignored presentation selectors. Keep generated glyph data internal.
+Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular and Bold, scaling, color, opacity and spacing. Preserve printable ASCII and the supported UTF-8 repertoire, question-mark fallback and ignored presentation selectors. Keep generated glyph data internal. Under D67, the normal RNET-style terminal face is ANAKRON 8×12 and the long-form reading face is proportional Atkinson Hyperlegible Next Regular, using pre-generated four-bit coverage at selected logical sizes. The existing bitmap font remains available for dense status and compatibility. The two selected faces currently live in showroom specimens; no change to the stable font API or automatic widget migration is implied.
 
 | Operation | Contract |
 |---|---|

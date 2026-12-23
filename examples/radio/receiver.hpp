@@ -10,7 +10,8 @@ struct Receiver {
     Invalidation dirty;
     int channel = 0, palette = 0;
     bool monitor = true;
-    inline static constexpr WidgetStyle themes[] = {phosphor, amber, ice};
+    inline static constexpr WidgetStyle themes[] = {phosphor, amber, ice, eink};
+    static_assert(std::size(themes)==themeCount);
 
     Action press(Key key) {
         auto action = menu.press(key);
@@ -18,7 +19,7 @@ struct Receiver {
             switch (menu.selected()) {
             case 0: channel = (channel+1)%3; break;
             case 1: monitor = !monitor; break;
-            case 2: palette = (palette+1)%3; break;
+            case 2: palette = (palette+1)%themeCount; break;
             case 3:
                 if (!channel && !palette && monitor) return action;
                 channel = palette = 0;
@@ -32,7 +33,7 @@ struct Receiver {
     bool paint(Canvas& c) {
         if (!dirty.consume()) return false;
         constexpr const char* freq[] = {"145.500", "146.520", "147.240"};
-        constexpr const char* names[] = {"PHOSPHOR", "AMBER", "ICE"};
+        constexpr const char* names[] = {"PHOSPHOR", "AMBER", "ICE", "E-INK"};
         constexpr int signal[] = {82, 55, 34};
         auto t = themes[palette];
         Widgets w{c, t};

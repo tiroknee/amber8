@@ -24,6 +24,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
 | Enter, Space | Activate, adjust or mute |
 | T | Cycle the palette except on the frozen text scene |
+| R | Reading-font comparison (outside the editor and directory text field) |
 | Up, Down | Resize both Regular and Bold samples on the font scene |
 | C | Toggle a crosshair that tracks the mouse without uploading pixels |
 | F9 | Blank once, then consume the first key or mouse button to wake |
@@ -33,13 +34,23 @@ The native host and browser share examples/showroom/show.cpp. The radio demo and
 
 See the [physical Zero W regression](ZERO-W-REGRESSION.md) for the latest deployment evidence.
 
+### E Ink preview and tonal policy
+
+Press **T** in the native showroom or select **E Ink** in the browser theme controls. The receiver, widgets, directory, font, symbols, pixel art, editor and spectrum use a neutral white-paper/black-ink style in this mode. The fixed Phosphor reference, original theme role colors and RGB game are deliberate compatibility exceptions; existing packed icon editing remains eight-level for asset compatibility. The pixel-art comparison shows four panels of the same 4-bit source quantized to 2, 4, 8 or 16 tones. Each panel has its own swatch row. The existing editor intentionally retains the old three-bit saved-icon format. The spectrum uses the 16-tone ramp.
+
+The default design target for new themed interfaces is 16 discrete tones of a single hue (4-bit grayscale for E Ink), with meaning preserved in black-and-white. The aim is readable static pages and low-update displays: favor readable contrast, explicit page changes and dirty-region updates; don't rely on continuous animation, color-only indicators or blinking notifications. The E Ink preview checks neutral tones on an LCD/browser, not the panel's refresh latency, ghosting, controller waveforms or actual power use. The app owns redraw cadence and its notification policy; no E Ink hardware driver is provided.
+
+### Reading-font comparison
+
+Press **R** in the native showroom or choose **Reading** (`#reading`) in the browser. The upper specimens compare the native ANAKRON 8×12 monospace bitmap at 2× (16×24 cell) and the proportional 19px Atkinson Hyperlegible Next Regular atlas. Both have a 10px lowercase x-height at the displayed logical size and share 28px line spacing. The lower strip compares native 8×12 and the existing 5×7 at 1×. Under D67, ANAKRON is the selected normal terminal face and Atkinson the long-form reading face. Keep the original 5×7 for compact status text and existing consumers; the comparison does not replace the existing built-in font. Source revisions and licenses are pinned in [the font attribution](../examples/showroom/reading/README.md). The ANAKRON specimen is an exact one-bit strike and integer magnification; the reading specimen uses pre-generated 4-bit coverage with separate integer bearings and advances. Both examples are ASCII-only; neither is a stable font-loading, international text or book-layout API. No runtime font engine or font files are needed. Compare at the same physical display scale and verify the chosen face at the target display resolution.
+
 ### Station directory
 
 Press **0** in SDL or choose **Directory** in the browser (`#directory`). The 24 synthetic stations and activity samples are local fixtures. No radio, network or stored contacts are involved.
 
 - Press **Enter** or click the search box. Type `lake` for three matches. Add `x` to see an empty list. Backspace restores the matches. Control+A followed by Delete clears the filter. Enter or Escape leaves the field, retaining the query. While editing, scene shortcuts such as Q and T are text.
 - Up, Down, Home and End select a station. A primary press on a row also selects it. The left scrollbar follows the visible rows. Selecting a different station resets its history to the top.
-- Page Up and Page Down scroll the activity log five lines. Scroll over a panel to move one row, or tap the upper or lower half of the log to page. Try all three themes.
+- Page Up and Page Down scroll the activity log five lines. Scroll over a panel to move one row, or tap the upper or lower half of the log to page. Try all four themes.
 
 The [shared screen](../examples/showroom/directory.hpp) uses TextInput, a ListView borrowing its filtered station provider, ScrollView for the log, and separate Scrollbar indicators. The cursor stays visible while editing so this example can idle without a blink timer.
 
@@ -47,7 +58,7 @@ The [shared screen](../examples/showroom/directory.hpp) uses TextInput, a ListVi
 
 Run `./build/native/showroom --editor --2x` after `make sdl3`, or press **9**. Amber8 draws the editor directly on its 640×360 canvas. Custom icons remain separate from the font.
 
-Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at three bit depths and E to resume editing.
+Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at four bit depths and E to resume editing.
 
 S saves one 128-byte raw masked editor project (separate from headered v2 assets) to `icon.a8` and L loads it. H exports `icon.hpp` with a C++17 RGB `mySprite` in the current theme. The header contains a standalone sprite definition. Both files use the SDL preference directory for tiroknee/Amber8. The console reports each saved path. Saving or exporting again replaces the corresponding file. Save before quitting.
 

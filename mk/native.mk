@@ -2,7 +2,7 @@ build/native/run: benchmarks/reference.cpp $(wildcard reference/core/*.hpp) refe
 	@mkdir -p $(@D)
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core benchmarks/reference.cpp -o $@
 
-test: build/native/test-widgets build/native/test-input build/native/test-sprites build/native/test-typography build/native/test-graphics build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+test: build/native/test-eink build/native/test-widgets build/native/test-input build/native/test-sprites build/native/test-typography build/native/test-graphics build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
 	@PYTHONPATH=. python3 -B tests/core/convert_sprite.py
 	@./build/native/test-sprites > build/native/sprites.rgb
 	@./build/native/test-input > build/native/input.txt
@@ -12,6 +12,7 @@ test: build/native/test-widgets build/native/test-input build/native/test-sprite
 	@./build/native/test-views
 	@./build/native/test-animation
 	@./build/native/test-spectrum
+	@./build/native/test-eink
 	@./build/native/test-rescue
 	@./build/native/test-core
 	@./build/native/test-bitmap
@@ -117,3 +118,8 @@ build/native/test-widgets: tests/core/widgets.cpp $(headers)
 build/native/test-typography: tests/core/typography.cpp $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@
+
+# Shared showroom E Ink palette regression, independent of SDL.
+build/native/test-eink: tests/examples/eink.cpp $(showroom_src) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) tests/examples/eink.cpp examples/showroom/show.cpp -o $@

@@ -1,6 +1,6 @@
 # Amber8 1.0 decision record
 
-All 64 choices below were approved during design review. The [specification](SPECIFICATION.md) defines the target contracts. The [roadmap](ROADMAP.md) gives the delivery order. The [audit](API-AUDIT.md) records the earlier alternatives. Numbers follow the discussion so later reviews can refer to a decision directly.
+The choices below were approved during design review. The [specification](SPECIFICATION.md) defines the target contracts. The [roadmap](ROADMAP.md) gives the delivery order. The [audit](API-AUDIT.md) records the earlier alternatives. Numbers follow the discussion so later reviews can refer to a decision directly.
 
 ## Public contract
 
@@ -101,5 +101,7 @@ All 64 choices below were approved during design review. The [specification](SPE
 | D63 | Retain AdaptiveRate as an experimental opt-in for RC2. Allow application CPU targets, FPS bounds and sampling intervals (default 2000 ms), runtime changes and recovery after temporary slowdowns. | Applications choose goals, hosts supply measurements and Amber8 recommends a rate without owning the event loop. |
 | D64 | Add WidgetMetrics, size queries, explicit toggle rectangles, button text opacities and alignment, and label and button weight to RC2. Preserve existing default pixels and navigation. | Applications can size controls and calculate layouts. Drawing and hit testing share row geometry. |
 | D65 | Approve direct Menu navigation for RC2 under D36. Add next(), previous(), first() and last(). Keep press() and handle() as keyboard conveniences. | Applications map their own controls. Amber8 shares wraparound and disabled-item handling across input sources. |
+| D66 | Approve a 16-tone target for new themed interfaces, including a neutral white-to-black E Ink showroom theme. Retain the RGB framebuffer and application-owned theme policy (D60–D62). Keep the original eight-entry ramp and packed source assets for compatibility; full RGB/effects and legacy art are deliberate exceptions. | Make an interface designed for slow-refresh reflective displays as testable on LCD as on an E Ink panel, without changing existing sprite encodings or imposing a global render-time quantizer. |
+| D67 | Select ANAKRON (native 8×12 monospace bitmap) for the normal RNET-style terminal face, and proportional Atkinson Hyperlegible Next Regular for sustained reading. Retain the original 5×7 Amber8 glyphs for dense status text and compatibility. Use integer-scale terminal strikes and offline-rasterized reading strikes with four-bit coverage; preserve native advances. Keep the existing public typography and widget contracts unchanged. The showroom specimens are the approved face choices, not yet a supported multi-font API. | Preserve the retro terminal character while improving text detail and offering a more comfortable reading face; keep runtime dependencies and display refresh minimal without assuming hardware energy gains. |
 
 Record future approved changes against the affected IDs and reconcile the specification, roadmap and [backlog](BACKLOG.md) together.

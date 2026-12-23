@@ -4,6 +4,8 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
+**1.0.0-rc.3** is in development with a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See [local packages](docs/RELEASE.md).
+
 **[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
 
 Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete header tree and a standalone status example.
@@ -26,11 +28,11 @@ Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Ras
 | --- | --- |
 | ![Green receiver readout tuned to 145.500 MHz with a signal meter and command bar](docs/showroom/receiver.png) | ![Amber spectrum sweep showing signal peaks from 144 to 146 MHz](docs/showroom/spectrum.png) |
 | **An audio control panel** | **Pixel art for a game or device** |
-| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four and eight shades](docs/showroom/art.png) |
+| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four, eight and sixteen shades](docs/showroom/art.png) |
 
 ### Try the showroom
 
-With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **T** on the receiver to cycle through palettes.
+With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of the selected ANAKRON 8×12 terminal and pre-rasterized Atkinson Hyperlegible Next reading faces, with the built-in 5×7 retained for dense text and compatibility. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
 
 See the [showroom guide](docs/SHOWROOM.md) for the full controls and offline browser setup.
 
