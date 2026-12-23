@@ -17,13 +17,14 @@ include mk/native.mk
 include mk/web.mk
 include mk/benchmarks.mk
 include mk/pi.mk
+include mk/arm64.mk
 
 # Keep local toolchains, downloaded archives and experiment logs across rebuilds.
 .PHONY: clean
 clean:
 	@test ! -L build || { echo "Refusing to clean a symlinked build directory" >&2; exit 1; }
 	@test ! -e build/pi/sysroot || { echo "Move the legacy build/pi/sysroot to build/toolchains/pi-sysroot before cleaning" >&2; exit 1; }
-	rm -rf build/native build/web build/benchmarks build/pi
+	rm -rf build/native build/web build/benchmarks build/pi build/arm64
 
 .PHONY: package test-package
 package:

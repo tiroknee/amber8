@@ -1,4 +1,4 @@
-"""Build inputs, offline QEMU check and binary-only deployment for the Zero W."""
+"""Pi cross-build snapshots, ARM64 smoke test and Zero W QEMU/deployment."""
 import hashlib
 import json
 import os
@@ -15,6 +15,8 @@ OUT = Path("build/pi")
 ROOT = Path("build/toolchains/pi-sysroot")
 APP = OUT / "showroom"
 PASS = "AMBER8-ZERO-PASS"
+ARM64 = Path("build/arm64")
+ARM64_ROOT = Path("build/toolchains/arm64-sysroot")
 
 
 def ssh(host, key):
@@ -23,21 +25,55 @@ def ssh(host, key):
 
 
 def setup(host, key):
-    ROOT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+    snapshot(host, key, ROOT, OUT, "pi-snapshot.sh")
+
+
+def snapshot(host, key, root, output, script, prefix=None):
+    args = ["sh", "-s"] if prefix is None else ["sh", "-s", "--", prefix]
+    root.parent.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
         base = Path(tmp)
         with (base / "inputs.tar").open("wb") as out:
-            sp.run(ssh(host, key) + ["sh -s"],
-                   input=Path("tools/pi/pi-snapshot.sh").read_bytes(), stdout=out, check=True)
+            sp.run(ssh(host, key) + [shlex.join(args)],
+                   input=Path(__file__).with_name(script).read_bytes(), stdout=out, check=True)
         new = base / "root"
         new.mkdir()
         with tarfile.open(base / "inputs.tar") as archive:
             archive.extractall(new, filter="data")
+        if prefix is not None:
+            (new / "sdl-prefix").write_text(prefix)
+            (new / "host").write_text(host)
         (new / ".ready").touch()
-        if ROOT.exists():
-            ROOT.rename(base / "old")
-        new.rename(ROOT)
+        if root.exists():
+            root.rename(base / "old")
+        new.rename(root)
+
+
+def setup_arm64(host, key, prefix):
+    previous = ARM64_ROOT / "host"
+    if not prefix and previous.exists() and previous.read_text() == host:
+        prefix = (ARM64_ROOT / "sdl-prefix").read_text()
+    snapshot(host, key, ARM64_ROOT, ARM64, "arm64-snapshot.sh", prefix or "/usr")
+
+
+def test_arm64(host, key):
+    prefix = (ARM64_ROOT / "sdl-prefix").read_text()
+    binary = (ARM64 / "showroom").read_bytes()
+    digest = hashlib.sha256(binary).hexdigest()
+    script = """
+set -eu
+exe=$(mktemp)
+trap 'rm -f "$exe"' EXIT
+cat > "$exe"
+echo "$1  $exe" | sha256sum -c --quiet
+chmod 700 "$exe"
+lib="$2/lib/aarch64-linux-gnu"
+export LD_LIBRARY_PATH="$lib:$lib/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software "$exe" --test
+"""
+    command = shlex.join(["sh", "-c", script, "amber8", digest, prefix])
+    sp.run(ssh(host, key) + [command], input=binary, check=True)
 
 
 def initramfs(binary):
@@ -117,4 +153,5 @@ def deploy(host, key):
 
 
 if __name__ == "__main__":
-    {"setup": setup, "test": test, "deploy": deploy}[sys.argv[1]](*sys.argv[2:])
+    {"setup": setup, "test": test, "deploy": deploy,
+     "setup-arm64": setup_arm64, "test-arm64": test_arm64}[sys.argv[1]](*sys.argv[2:])

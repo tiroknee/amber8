@@ -1,4 +1,4 @@
-"""Run the same process-isolated cases locally or on the original Zero W."""
+"""Run the same process-isolated cases locally or over SSH on a Pi."""
 import hashlib
 import json
 from pathlib import Path

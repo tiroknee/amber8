@@ -27,11 +27,43 @@ The [pre-release measurements](../benchmarks/standard/RESULTS.md) used a physica
 
 **Exploratory goals** on the original Zero W are under 30% CPU for the terminal at 30 FPS, under 16 MiB terminal peak RSS, 60 FPS full-screen animation and under 1% idle CPU with input enabled. These are proposed comparison points only. No release gates or automated performance thresholds are approved.
 
+## Compact games · Unscheduled proposals
+
+The [standalone investigation](ROADMAP.md#post-rc1-investigation--compact-game-distribution) comes first, including physical Pi validation, reusable build guidance and a compressed-size benchmark. The priorities below guide later review. No release or API is committed. Preserve standalone C++17 and existing packed assets. Measure compressed size, memory, Pi frame cost, pixel and gameplay differences in both modes and any cost to consumers that omit a feature.
+
+### High priority
+
+| Work | Acceptance evidence |
+|---|---|
+| Asset tooling for compact source artwork | Pack readable rows and palette symbols into deterministic LSB-first color and mask planes at compile time. Validate row widths, palette limits, unknown symbols and transparency. Match existing bytes and clipped, mirrored pixels. Verify no runtime conversion code ships. Consider an offline tool only if needed. |
+| Optional SDL3 fit-to-window policy | Keep integer upscaling as the default. Allow fractional and undersized windows in the experimental adapter. Use one viewport for nearest-neighbor letterboxing and pointer mapping. Test edges, resize and high-DPI windows. Review backend stability separately. |
+| Legacy text centering recipe | Extend the [anchor documentation](api/typography.md) with a measured-width recipe for legacy centering. Test odd and even widths at multiple scales and negative positions. Preserve default rounding and the existing API. |
+
+### Medium priority
+
+Keep helicopter pitch and fractional scaling in the game. The current grouped rectangles handle this case. Evaluate reusable spans before reconsidering specialized transforms.
+
+| Experiment | Acceptance evidence |
+|---|---|
+| Batched spans and palette-indexed rectangles | Compare grouped fills with spans using mirrored synthetic art, pivot offsets, fractional rounding and pitch extremes. Check draw order, clipping and total decoder cost. |
+| Held keys and bindings over KeyEvent | Check simultaneous flight, boost and winch, overlapping bindings, either Shift release, repeats and focus loss. Games define actions. |
+| Sprite sequences over transforms and animation samples | Compare shared pivots, frame references and durations with procedural birds, rotors and fire. Test flips, loops, skipped frames, pause and exact one-shot completion. |
+| Local radial fill | Compare clipped lights with game loops independently of display glow. Check opacity, falloff, overlapping edges and output with display effects off. |
+
+### Deferred
+
+| Proposal | Revisit when |
+|---|---|
+| Optional runtime using the [6.8.2 service table](SHARED-RUNTIME.md) | The roadmap’s size, reuse or launch criteria warrant a prototype. Review OS, CPU, trust and isolation first. Measure empty module overhead, host growth and incremental savings from drawing, fonts, effects, clock, presentation, input and scoped storage. Compare batched weather drawing and bounded pixel access with individual callbacks. Check buffer lifetime, version and capability rejection, failed startup, repeated exit, focus restoration and quit. |
+| Compact palettes in asset tools | D60 provides full RGB rendering. Compare wider indexed storage only if compact source art needs more colors. Include palette and decoder costs. |
+| Fixed-step accumulator | Another game needs shared simulation timing. Compare explicit time, bounded catch-up and remainders with subdivided flight and 60 Hz replay. Check stalls, pause, rescue outcomes and handling across refresh rates. |
+| Supported SDL3 backend | Review experimental display and input alongside 1.1 backend trials. Verify lifecycle, focus, texture recovery and error paths independently of runtime compatibility. |
+| Synthetic game and adoption guide | After host design approval, compare standalone, hosted and compact-art builds with identical inputs. Document core and SDL selection, drawing, input and timing migration. Show existing lines, circles, anchored text, outlines, CanvasView and TextInput where they match the controls and pixels. Verify consumer savings externally. |
+
 ## Unscheduled ideas
 
 | Deferred idea | Revisit when |
 |---|---|
-| Optional shared runtime for games | After RC1, use the [Phase 6.8.2 review](ROADMAP.md) to guide implementation. Evaluate game-only package size, memory use, rendering performance and return to the host on exit. |
 | Optional smoother typeface | After RC1, compare body text against Amber8 Regular at the same panel size, including line density, glyph coverage, memory and rendering time. No typeface or release has been selected. |
 | Additive, multiply and invert blending | A measured effect or selected-state rendering need justifies more modes. |
 | Arbitrary polygons, fractional sprite scaling or arbitrary rotations | A concrete use case warrants separate pixel fidelity and throughput tests. |

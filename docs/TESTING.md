@@ -2,6 +2,8 @@
 
 For a physical Zero W comparison run `make benchmark-pair-zero` with HDMI connected. It pauses and restores the showroom for each pass. Use `make benchmark-standard` for a local headless run. See the [standard suite](../benchmarks/standard/README.md) for fixed rates, missed deadlines, memory and the original Zero W SSH procedure.
 
+For a [Mac to ARM64 cross-build](../README.md#cross-compile-for-64-bit-raspberry-pi-os-on-a-mac), run `make test-arm64` for the SDL3 showroom smoke test and `make benchmark-standard-arm64` for headless timing over SSH. Both run temporary binaries on the board. Run `make test` separately for the native core and standalone API checks.
+
 ## RC2 regression
 
 Run `make benchmark-blit` for a 640×360 camera moving across a synthetic 2,986×360 panorama. It compares 300 full frames with manual row copies after 30 warmups, alternating measurement order. Run `make benchmark-rescue` for seeded game parity. Native and WASM tests cover padded rows, nested clipping, overlapping moves, masked subrectangles and pending updates.
