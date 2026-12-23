@@ -1,5 +1,6 @@
 #pragma once
 #include "art.hpp"
+#include "../radio/styles.hpp"
 
 namespace art {
 using namespace amber8;
@@ -28,12 +29,15 @@ void column(Canvas& c, int x, const Ramp& shades, const char* title,
                 shades[Icon::shade((v*((1<<Icon::depth)-1)+3)/7)]);
         }
 }
-inline void draw(Canvas& c,Color accent) {
+inline void draw(Canvas& c,WidgetStyle theme) {
     using namespace artwork;
-    auto colors=ramp(accent);
+    auto colors=demo::artworkRamp(theme);
     c.clear(colors[0]);
     column(c,16,colors,"1 BIT / 2",radio1,lake1,smile1,folder1,heart1);
     column(c,224,colors,"2 BIT / 4",radio2,lake2,smile2,folder2,heart2);
     column(c,432,colors,"3 BIT / 8",radio3,lake3,smile3,folder3,heart3);
+    // Show the new 16-tone target separately from the legacy source art.
+    auto tones=demo::themeTones(theme);
+    for (int i=0;i<16;++i) c.rect({16+i*38,182,38,7},tones[i]);
 }
 }

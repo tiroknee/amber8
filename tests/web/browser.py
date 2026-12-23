@@ -37,6 +37,15 @@ with sync_playwright() as pw:
     assert color() == [19,14,9,255]
     page.get_by_text("Ice", exact=True).click()
     assert color() == [8,19,35,255]
+    page.get_by_text("E Ink", exact=True).click()
+    assert color() == [255,255,255,255]
+    assert page.evaluate("""() => {
+        const d=ctx.getImageData(0,0,640,360).data;
+        for(let i=0;i<d.length;i+=4)
+            if(d[i]!==d[i+1] || d[i]!==d[i+2] || d[i]%17!==0) return false;
+        return true;
+    }""")
+    page.get_by_text("Ice", exact=True).click()
     page.get_by_text("Widgets", exact=True).click()
     page.keyboard.press("Space")
     page.wait_for_function("!pending")

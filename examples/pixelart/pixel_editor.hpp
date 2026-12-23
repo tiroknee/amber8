@@ -1,5 +1,6 @@
 #pragma once
 #include "packed.hpp"
+#include "../radio/styles.hpp"
 #include <cstdlib>
 #include <amber8/widgets.hpp>
 
@@ -66,7 +67,7 @@ public:
     }
 
     void draw(Canvas& c,WidgetStyle t,std::string_view status={}) const {
-        auto colors=ramp(t.accent);
+        auto colors=demo::artworkRamp(t);
         c.clear(t.background);
         c.text("PIXEL EDITOR", Point{left, 13}, TextStyle{Scale{2}, t.accent});
         c.text("16 x 16", Point{222, 13}, TextStyle{Scale{2}, t.muted});

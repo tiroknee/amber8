@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <amber8/color.hpp>
 
 // Shared single-instance showroom. Pixels remain valid until the next step.
 extern "C" {
@@ -23,6 +24,7 @@ void startAdaptiveScan(std::uint64_t now, int fps);
 void retimeScan(std::uint64_t now, int fps);
 
 void partialScans(bool enabled);
+amber8::Ramp artworkColors();
 
 namespace amber8 { class Canvas; class PixelEditor; }
 amber8::Canvas& showroomCanvas();

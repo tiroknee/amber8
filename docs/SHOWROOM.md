@@ -33,13 +33,19 @@ The native host and browser share examples/showroom/show.cpp. The radio demo and
 
 See the [physical Zero W regression](ZERO-W-REGRESSION.md) for the latest deployment evidence.
 
+### E Ink preview and tonal policy
+
+Press **T** in the native showroom or select **E Ink** in the browser theme controls. The receiver, widgets, directory, font, symbols, pixel art, editor and spectrum use a neutral white-paper/black-ink style in this mode. The fixed Phosphor reference, original theme role colors and RGB game are deliberate compatibility exceptions; existing packed icon editing remains eight-level for asset compatibility. The pixel-art comparison includes a shared 16-tone swatch strip between the radio and landscape images. The spectrum uses the 16-tone ramp.
+
+The default design target for new themed interfaces is 16 discrete tones of a single hue (4-bit grayscale for E Ink), with meaning preserved in black-and-white. The aim is readable static pages and low-update displays: favor readable contrast, explicit page changes and dirty-region updates; don't rely on continuous animation, color-only indicators or blinking notifications. The E Ink preview checks neutral tones on an LCD/browser, not the panel's refresh latency, ghosting, controller waveforms or actual power use. The app owns redraw cadence and its notification policy; no E Ink hardware driver is provided.
+
 ### Station directory
 
 Press **0** in SDL or choose **Directory** in the browser (`#directory`). The 24 synthetic stations and activity samples are local fixtures. No radio, network or stored contacts are involved.
 
 - Press **Enter** or click the search box. Type `lake` for three matches. Add `x` to see an empty list. Backspace restores the matches. Control+A followed by Delete clears the filter. Enter or Escape leaves the field, retaining the query. While editing, scene shortcuts such as Q and T are text.
 - Up, Down, Home and End select a station. A primary press on a row also selects it. The left scrollbar follows the visible rows. Selecting a different station resets its history to the top.
-- Page Up and Page Down scroll the activity log five lines. Scroll over a panel to move one row, or tap the upper or lower half of the log to page. Try all three themes.
+- Page Up and Page Down scroll the activity log five lines. Scroll over a panel to move one row, or tap the upper or lower half of the log to page. Try all four themes.
 
 The [shared screen](../examples/showroom/directory.hpp) uses TextInput, a ListView borrowing its filtered station provider, ScrollView for the log, and separate Scrollbar indicators. The cursor stays visible while editing so this example can idle without a blink timer.
 

@@ -26,7 +26,7 @@ inline Edit editorKey(SDL_Keycode k,SDL_Keymod mods) {
     }
 }
 
-inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& directory,amber8::Color accent) {
+inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& directory,const amber8::Ramp& colors) {
     if (directory.empty()) return "Storage unavailable";
     auto path=directory+(cmd==Edit::header?"icon.hpp":"icon.a8");
     if (cmd==Edit::load) {
@@ -42,7 +42,7 @@ inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& director
     const auto& bytes=editor.sprite().data;
     std::string header;
     if (cmd==Edit::header) {
-        const auto rgb=editor.sprite().expand(amber8::ramp(accent));
+        const auto rgb=editor.sprite().expand(colors);
         header="#pragma once\n#include <amber8/sprite.hpp>\n"
                "inline constexpr amber8::Sprite<16,16,amber8::Mask::Binary> mySprite{{\n";
         for (unsigned i=0;i<rgb.data.size();++i)

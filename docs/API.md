@@ -85,7 +85,7 @@ int main() {
 
 A masked 16×16 RGB sprite uses 800 bytes. An opaque 640×360 sprite uses 691,200 bytes. The [source art example](../examples/pixelart/packed.hpp) expands 1-, 2- or 3-bit indices using the current theme before drawing. Both editor exports bake in the selected colors. For dynamic themes retain the source and expand again when the palette changes.
 
-- Run python3 tools/generators/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all three themes.
+- Run python3 tools/generators/art.py to regenerate the original demo assets. make test-browser compiles the downloaded star headers and compares their bytes with the generated examples. Run make test-web for native and WASM comparison in all four themes.
 
 ## Extended character set
 

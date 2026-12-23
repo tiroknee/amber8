@@ -69,7 +69,7 @@ struct App {
         status="";
         if (cmd==E::save || cmd==E::load || cmd==E::header) {
             auto dir=SDL_GetPrefPath("tiroknee","Amber8");
-            status=demo::storeIcon(editor,cmd,dir?dir:"",amber8::Color{swatch(7)});
+            status=demo::storeIcon(editor,cmd,dir?dir:"",artworkColors());
             SDL_free(dir);
         } else editor.apply(cmd);
         render();
@@ -213,7 +213,7 @@ struct App {
             page=int(k-SDLK_1);
             title();
             render(page==3?zoom:-1);
-        } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%3);
+        } else if (k==SDLK_T && page!=2) render(-1,(palette()+1)%demo::themeCount);
         else if (k==SDLK_C) { cursor=!cursor; refresh=true; }
         else if (page==editorPage) {
             auto cmd=demo::editorKey(k,mods);
@@ -449,7 +449,7 @@ void test(App& app) {
     check(translate(SDLK_TAB,SDL_KMOD_SHIFT)==Key::backTab,"Reverse navigation");
     for (int i=0;i<6;++i) {
         send(SDL_EVENT_KEY_DOWN,SDLK_1+i);
-        for (int j=0;j<3;++j) {
+        for (int j=0;j<demo::themeCount;++j) {
             send(SDL_EVENT_KEY_DOWN,SDLK_T);
             verifyPixels(app);
         }

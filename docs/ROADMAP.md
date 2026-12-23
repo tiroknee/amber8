@@ -68,3 +68,7 @@ D60–D65 reopen D36 for RGB sprites, clipped blitting, application-owned themes
 | WebAssembly | Run native parity and offline browser checks, including input and scaling. |
 | Pi 3, 4 and 5 | Compatibility expected, validation pending. Outside the official release gate. |
 | Windows and other C++17 targets | Windows is best effort. Other targets receive portable core only. |
+
+### D66: E Ink preview and 16-tone themed UI
+
+Add the neutral showroom theme and the additive 16-tone helper; keep the RGB core and legacy eight-tone art compatible. Validate native/browser palette selection, grayscale levels, idle behavior and spectrum partial-update parity. A real panel, fast typing, refresh modes, ghosting and energy measurements are future hardware verification; no hardware selection or release is implied.

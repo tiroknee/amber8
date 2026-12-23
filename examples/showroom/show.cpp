@@ -136,7 +136,8 @@ static void sampleInput(amber8::TextEvent event) {
 }
 extern "C" void setSample(const char* value) { sampleInput({value}); }
 extern "C" const unsigned char* initialSprite() { return artwork::star3.data.data(); }
-extern "C" unsigned swatch(int i) { return amber8::ramp(receiver.themes[receiver.palette].accent)[i&7].value(); }
+amber8::Ramp artworkColors() { return demo::artworkRamp(receiver.themes[receiver.palette]); }
+extern "C" unsigned swatch(int i) { return artworkColors()[i&7].value(); }
 extern "C" void setSprite(const unsigned char* bytes) {
     std::copy_n(bytes,art::custom.data.size(),art::custom.data.begin());
     art::changed=true;
@@ -145,7 +146,7 @@ extern "C" int palette() { return receiver.palette; }
 extern "C" int selected() { return int(receiver.menu.selected()); }
 const std::uint32_t* drawEditor(const amber8::PixelEditor& editor,int theme,const char* status) {
     active=-1; // Force a full repaint when returning to a comparison or other scene.
-    if (theme>=0 && theme<3) receiver.palette=theme;
+    if (theme>=0 && theme<demo::themeCount) receiver.palette=theme;
     editor.draw(canvas,receiver.themes[receiver.palette],status);
     return canvas.data();
 }
@@ -155,7 +156,7 @@ const std::uint32_t* drawEditor(const amber8::PixelEditor& editor,int theme,cons
 extern "C" const std::uint32_t* step(int scene, int key, int theme) {
     bool changed = active != scene;
     active = scene;
-    if (theme >= 0 && theme < 3 && receiver.palette != theme) {
+    if (theme >= 0 && theme < demo::themeCount && receiver.palette != theme) {
         receiver.palette = theme;
         changed = true;
     }
@@ -206,7 +207,7 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         }
     } else if (scene == 7) {
         if (!changed && !art::changed) return nullptr;
-        art::draw(canvas,receiver.themes[receiver.palette].accent);
+        art::draw(canvas,receiver.themes[receiver.palette]);
         art::changed=false;
     } else if (scene == 8) {
         if (!changed && !scanDirty) return nullptr;
