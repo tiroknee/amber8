@@ -78,8 +78,10 @@ with sync_playwright() as pw:
     page.get_by_text("Receiver", exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     box = page.locator(".device canvas").bounding_box()
-    page.mouse.click(box["x"]+box["width"]*400/640,box["y"]+box["height"]*276/360)
-    assert color() == [2,12,9,255]
+    # The receiver cycles from Ice through E Ink before returning to Green.
+    for expected in ([255,255,255,255], [2,12,9,255]):
+        page.mouse.click(box["x"]+box["width"]*400/640,box["y"]+box["height"]*276/360)
+        assert color() == expected
     page.get_by_role("button",name="Symbols",exact=True).click()
     page.wait_for_selector("#grid button")
     assert page.locator("#grid button").count()==165
@@ -105,16 +107,17 @@ with sync_playwright() as pw:
     page.wait_for_function("!pending")
     page.screenshot(path="build/web/art.png",full_page=True)
     assert page.evaluate("engine._swatch(7)") == 0xffb43e
-    for x, shades in [(16,2),(224,4),(432,8)]:
-        assert page.evaluate("""x=>new Set(Array.from({length:8},(_,i)=>
-            ctx.getImageData(x+i*24,40,1,1).data[0])).size""",x)==shades
+    for x, y, shades in [(12,30,2),(324,30,4),(12,208,8),(324,208,16)]:
+        assert page.evaluate("""([x,y])=>new Set(Array.from({length:304},(_,i)=>
+            ctx.getImageData(x+i,y,1,1).data[0])).size""",[x,y])==shades
     page.locator('#clear').click()
     page.locator('#ramp button').nth(0).click()
     page.locator('#pad').click(position={'x':10,'y':10})
     page.locator('#ramp button').nth(7).click()
     page.locator('#pad').click(position={'x':30,'y':10})
     page.wait_for_function("!pending")
-    assert page.evaluate('ctx.getImageData(579,298,1,1).data[0]')==255
+    # Second pixel of the custom star in the 4-bit panel at 2x scale.
+    assert page.evaluate('ctx.getImageData(575,309,1,1).data[0]')==255
     page.locator('#undo').click()
     assert page.evaluate('sprite[1]')==-1
     page.locator('#restore').click()
