@@ -115,13 +115,13 @@ static void fieldPixels() {
     masked.handle(key(Key::end));
     a.clear(Color{0x123456});
     masked.draw({a},{2,3,20,18},0);
-    CHECK(masked.scrollX()==29 && a.data()[3*80+21]==a.palette().theme.accent);
+    CHECK(masked.scrollX()==29 && a.data()[3*80+21]==WidgetStyle{}.accent);
     CHECK(a.data()[3*80+22]==0x123456 && a.data()[3*80+1]==0x123456);
     masked.draw({a},{2,3,65,18},100);
-    CHECK(masked.scrollX()==0 && a.data()[3*80+50]==a.palette().theme.paper);
+    CHECK(masked.scrollX()==0 && a.data()[3*80+50]==WidgetStyle{}.background);
     masked.handle(key(Key::home));
     masked.draw({a},{2,3,20,18},0);
-    CHECK(masked.scrollX()==0 && a.data()[3*80+2]==a.palette().theme.accent);
+    CHECK(masked.scrollX()==0 && a.data()[3*80+2]==WidgetStyle{}.accent);
     report(a);
 }
 
@@ -194,4 +194,108 @@ static void scrolling() {
     list.draw({c});
     CHECK(data.calls==5);
 }
-int main() { editing(); limits(); fieldPixels(); scrolling(); }
+static void navigation() {
+    auto checkStationary = [](auto& menu, std::size_t index) {
+        CHECK(menu.next()==Action::none && menu.previous()==Action::none);
+        CHECK(menu.first()==Action::none && menu.last()==Action::none);
+        CHECK(menu.selected()==index);
+    };
+    Menu<0> empty{{}};
+    Menu<2> disabled{std::array<Item,2>{{{"A",false},{"B",false}}}};
+    Menu<2> single{std::array<Item,2>{{{"A",false},{"B"}}}};
+    checkStationary(empty,0);
+    checkStationary(disabled,2);
+    checkStationary(single,1);
+
+    Menu<5> direct{std::array<Item,5>{{{"A",false},{"B"},{"C",false},{"D"},{"E",false}}}};
+    auto keyboard = direct;
+    auto compare = [&](Action result, Key key, std::size_t index) {
+        CHECK(result==keyboard.handle(KeyEvent{key,KeyAction::Down}));
+        CHECK(direct.selected()==index && keyboard.selected()==index);
+    };
+    compare(direct.first(),Key::home,1);
+    compare(direct.previous(),Key::up,3);
+    compare(direct.next(),Key::down,1);
+    compare(direct.next(),Key::tab,3);
+    compare(direct.previous(),Key::backTab,1);
+    compare(direct.last(),Key::end,3);
+    compare(direct.last(),Key::end,3);
+    compare(direct.first(),Key::home,1);
+}
+
+static void sizing() {
+    Canvas c{96,80};
+    Widgets ui{c};
+    CHECK(ui.rowHeight()==34 && ui.buttonSize("A").height==26);
+    CHECK(ui.buttonSize("A").width==font::width("A",TextStyle{Scale{2}})+26);
+    CHECK(ui.toggleSize().width==40 && ui.toggleSize().height==18);
+    ui.toggle({0,0},true);
+    CHECK(c.data()[2*96+24]==ui.style.background && c.data()[2*96+23]==ui.style.accent);
+
+    ui.metrics={Scale{1},14,6,2,24,12,1};
+    ui.style.weight=font::Weight::Bold;
+    ui.style.buttonAlignment=HorizontalAlign::Right;
+    ui.style.normalOpacity=Opacity{0.5};
+    ui.style.disabledOpacity=Opacity{0.25};
+    CHECK(ui.rowHeight()==16 && ui.toggleSize().width==24 && ui.toggleSize().height==12);
+    TextStyle text{Scale{1},ui.style.foreground,font::Weight::Bold};
+    CHECK(ui.buttonSize("AB").width==font::width("AB",text)+12);
+    Canvas expected{96,80};
+    c.clear();
+    ui.label({1,1},"AB");
+    expected.text("AB",Point{1,1},text);
+    ui.label({1,12},"AB",Scale{2});
+    text.scale=Scale{2};
+    expected.text("AB",Point{1,12},text);
+    text.scale=Scale{1};
+    text.vertical=VerticalAlign::Middle;
+    text.horizontal=HorizontalAlign::Right;
+    text.opacity=Opacity{0.5};
+    ui.button({2,30,70,14},"AB",false);
+    expected.text("AB",Rect{2,30,70,14},text);
+    ui.button({2,46,70,14},"AB",true,false);
+    text.color=ui.style.muted;
+    text.opacity=Opacity{0.25};
+    expected.text("AB",Rect{2,46,70,14},text);
+    CHECK(std::equal(c.data(),c.data()+96*80,expected.data()));
+    ui.toggle(Point{0,64},true);
+    ui.toggle(Rect{26,64,32,10},false);
+    CHECK(c.data()[65*96+13]==ui.style.background && c.data()[65*96+12]==ui.style.accent);
+    CHECK(c.data()[65*96+27]==ui.style.muted && c.data()[65*96+35]==ui.style.track);
+    ui.toggle(Rect{60,64,1,1},false);
+    CHECK(c.data()[64*96+60]==ui.style.muted);
+    report(c);
+
+    c.clear();
+    Menu<2> menu{std::array<Item,2>{{{"AB"},{"C"}}}};
+    menu.row(ui,{0,0});
+    CHECK(c.data()[ui.buttonSize("AB").width-1]==ui.style.accent);
+    CHECK(c.data()[ui.buttonSize("AB").width]==0);
+    menu.press(Key::down);
+    menu.list(ui,{0,20,60,30});
+    CHECK(c.data()[35*96]==0 && c.data()[36*96]==ui.style.accent);
+    Provider provider;
+    provider.n=20;
+    ListView list{provider,{0,0,60,46}};
+    list.setMetrics(ui.metrics);
+    CHECK(list.scrollbar().visible==3);
+    CHECK(list.press(Key::pageDown)==Action::moved && list.selected()==3);
+    CHECK(list.firstVisible()==1);
+    c.clear();
+    list.draw(ui);
+    CHECK(c.data()[32*96]==ui.style.accent && c.data()[31*96]==0);
+    auto click=[&](int y) {
+        return list.handle(PointerEvent{{2,y},PointerAction::Down,PointerSource::Mouse,Button::Primary});
+    };
+    CHECK(click(15)==Action::none && click(16)==Action::moved && list.selected()==2);
+    ui.metrics.rowGap=0;
+    ui.metrics.buttonHeight=10;
+    list.draw(ui);
+    CHECK(list.scrollbar().visible==4 && click(20)==Action::moved && list.selected()==3);
+    report(c);
+    ui.metrics.buttonPadding=INT_MAX;
+    ui.metrics.rowGap=INT_MAX;
+    CHECK(ui.buttonSize("AB").width==INT_MAX && ui.rowHeight()==INT_MAX);
+}
+
+int main() { editing(); limits(); fieldPixels(); scrolling(); navigation(); sizing(); }

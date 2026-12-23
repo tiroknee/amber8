@@ -114,7 +114,7 @@ with sync_playwright() as pw:
         with page.expect_download() as file:
             page.locator('#export').click()
         file.value.save_as(f'build/web/art{bits}.hpp')
-        assert f'Sprite<16,16,{bits},true>' in Path(f'build/web/art{bits}.hpp').read_text()
+        assert 'Sprite<16,16,amber8::Mask::Binary>' in Path(f'build/web/art{bits}.hpp').read_text()
     with page.expect_download() as png:
         page.locator('#spritePNG').click()
     assert png.value.path().read_bytes()[16:24]==bytes.fromhex('0000001000000010')

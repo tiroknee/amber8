@@ -1,6 +1,6 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC1 before stable 1.0.** See the [59 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC2 before stable 1.0.** See the [65 approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -47,12 +47,16 @@ Record the findings and flag any decisions that would be difficult to change aft
 
 - Follow [testing guidance](TESTING.md). Run `make test` and `make benchmark` before and after drawing changes. Review pixel differences individually. Keep the reference and baselines frozen. Report skipped targets and performance changes without mandatory timing thresholds.
 - Compile each supported header alone, link multiple translation units, compile guide examples and ensure incorrect type combinations fail compilation. Verify allocation-free drawing after initialization. Preserve prior generated assets and compare equivalent native and WASM pixels.
-- Exercise an isolated consumer with no repository-only dependencies. For future 1.x releases, compile consumers from earlier stable versions. The first candidate establishes fixtures because no earlier stable API exists.
+- Exercise an isolated consumer with no repository-only dependencies. For future 1.x releases, compile consumers from earlier stable versions. Preserve RC1 fixtures for migration and use the RC2 RGB fixtures for the proposed stable API.
 - Maintain a Markdown index, getting-started guide, API overview, backend, performance and migration guides. Under `docs/api/` cover geometry, canvas, colors, typography, sprites, widgets, layout, input and animation. Document each public signature, parameters, defaults, result, limitations, behavior and working example. Keep [architecture](ARCHITECTURE.md), testing and roadmap current.
+
+## 1.0.0-rc.2 · RGB sprites, blitting and widget styling
+
+D60–D65 reopen D36 for RGB sprites, clipped blitting, application-owned themes, optional adaptive rate goals, widget metrics and styling, and direct menu navigation. Compare direct and keyboard navigation across disabled items and wraparound. Compare default widget pixels with pre-D64 output and check custom menu and list input geometry. Check sampling interval boundaries, runtime changes, fixed rates and recovery with synthetic samples. Keep Green, Amber and Ice in the examples. Verify default colors, independent widget styles and pixel parity with the prior showroom. Preserve the RC1 tag and fixtures. Replace native indexed drawing with RGB, keep packed artwork in tools, migrate callers and verify v1 conversion, v2 validation, transforms, browser exports, native/WASM parity and package consumers. Compare the same moving sprites on both builds. Check blits against direct row copies, overlapping moves, source and destination clipping, masks, update bounds and Sound Rescue frames. Keep Canvas ownership unchanged. Revisit caller-provided storage with the 1.1 display work. Repeat platform checks before stable 1.0. Publication needs separate approval.
 
 ## Phase 7 · Validate the candidate before stable 1.0
 
-1. Pin the candidate in RNET. Use an explicit storage version to migrate legacy saved and built-in icons to LSB-first once. Repeat the migration check on already updated data. Verify no double conversion, four brightness levels, selection and both themes using synthetic fixtures.
+1. Pin the candidate in RNET. Use an explicit storage version to migrate legacy saved and built-in icons to LSB-first once. Expand these compact sources to RGB when loaded or rethemed. Repeat the migration check on already updated data. Verify no double conversion, four brightness levels, selection and both themes using synthetic fixtures.
 2. Exercise representative RNET screens, keyboard and pointer navigation, scrolling, message layout, palette changes and idle redraws. Record regressions and return API gaps for review under D36.
 3. Complete official platform validation and review the evidence before tagging stable `1.0.0`. The experimental SDL3 interface retains its classification even on officially supported systems.
 

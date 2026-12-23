@@ -39,7 +39,7 @@ examples/radio/rnet_bitmap.hpp is a standalone C++17 example for one binary Mesh
 
 For a 24×24 opaque 2-bit image, bytes 8–11 are 12 18 18 42 in hex. The indices consume 144 bytes. With a mask they would consume 216 bytes together, beyond the v1 limit. The decoder checks the tag, version, flags and exact total length before copying. This detects structural mistakes, not intentional changes or corruption with a valid shape. Callers check the route budget before sending and choose a fresh message ID. Multi-packet rows in the calculator are hypothetical and v1 has no fragmentation.
 
-    auto packet = rnet::encode(amber8::Sprite<24,24,2>{}, 123, 456);
+    auto packet = rnet::encode(artwork::Packed<24,24,2>{}, 123, 456);
     auto image = rnet::Bitmap::decode(packet.data(), packet.size());
-    amber8::Sprite<24,24,2> sprite;
-    if (image && image->unpack(sprite)) sprite.draw(screen, 0, 0, shades);
+    artwork::Packed<24,24,2> sprite;
+    if (image && image->unpack(sprite)) sprite.expand(shades).draw(screen, {0,0});

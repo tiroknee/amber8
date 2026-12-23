@@ -22,7 +22,7 @@ benchmark-sdl: sdl3
 	@cat build/benchmarks/sdl.json
 
 compare = benchmarks/compare
-compare_src = $(compare)/run.cpp $(compare)/scene.hpp $(compare)/renderer.hpp $(headers)
+compare_src = $(compare)/run.cpp examples/radio/styles.hpp $(compare)/scene.hpp $(compare)/renderer.hpp $(headers)
 compare_flags = -O2 -std=c++17 -Iinclude -pthread $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-Wl$(comma)--gc-sections)
 comma := ,
 build/benchmarks/lv.a: $(compare)/lvgl.sh
@@ -65,7 +65,7 @@ build/benchmarks/effects: benchmarks/effects.cpp $(radio_headers) $(headers)
 	$(CXX) $(flags) $< -o $@
 
 # Standard headless workloads. Keep the short reference benchmark independent.
-standard_src = benchmarks/standard/main.cpp $(compare)/scene.hpp $(compare)/renderer.hpp \
+standard_src = benchmarks/standard/main.cpp examples/radio/styles.hpp $(art_headers) $(compare)/scene.hpp $(compare)/renderer.hpp \
                examples/showroom/spectrum.hpp examples/pixelart/art.hpp $(rescue_headers) $(headers)
 standard_flags = -DNATIVE_TEXT -ffp-contract=off
 build/benchmarks/standard/suite: $(standard_src)
@@ -113,3 +113,11 @@ build/benchmarks/standard/check-display: $(standard_src) benchmarks/standard/out
 	$(CXX) $(flags) $(standard_flags) -DSTANDARD_DISPLAY -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
 test-standard-display: build/benchmarks/standard/suite build/benchmarks/standard/check-display
 	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software python3 -B benchmarks/standard/test.py $^
+
+.PHONY: benchmark-blit
+benchmark-blit: build/benchmarks/blit
+	./build/benchmarks/blit
+
+build/benchmarks/blit: benchmarks/blit.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@

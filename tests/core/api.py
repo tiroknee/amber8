@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 stable = set("version geometry style input layout viewport typography result color canvas sprite widgets menu scroll text_input animation invalidation".split())
-optional = {"adaptive", "effects", "pixel_editor"}
+optional = {"adaptive", "effects"}
 internal = {"shapes", "font", "bold", "symbols", "utf8"}
 headers = stable | optional | {"amber8"}
 source = Path(__file__).resolve().parent
@@ -146,10 +146,10 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
                     sys.exit(f"Missing debug assertion for {kind}")
 
     for invalid in (
-        "Canvas{}.pixel(0, 1, ink, 0.5);",
-        "Canvas{}.rect(1, 2, 3, 4, ink);",
-        "Canvas{}.line(0, 0, 1, 1, ink, 2);",
-        "Canvas c; Sprite<1,1,1>{}.draw(c, 0, 0, ramp(ink), 2);",
+        "Canvas{}.pixel(0, 1, Color{0xffffff}, 0.5);",
+        "Canvas{}.rect(1, 2, 3, 4, Color{0xffffff});",
+        "Canvas{}.line(0, 0, 1, 1, Color{0xffffff}, 2);",
+        "Canvas c; Sprite<1,1>{}.draw(c, 0, 0, ramp(Color{0xffffff}), 2);",
         "AdaptiveRate control;",
         "PixelEditor editor;",
         "Canvas c; Effects display{c};",
@@ -163,19 +163,28 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
         "Event bad = Key::left;",
         "layout::split(Rect{}, HorizontalAlign::Left, 3);",
         "Viewport::fit(Point{}, Size{});",
+        "Sprite<1,1,1> legacy;",
+        "Canvas c; c.blit(c,Point{},Rect{});",
+        "Canvas c; c.blit(c.data(),Rect{},Point{});",
+        "Theme removed;",
+        "Palette removed;",
+        "Shade removed{1};",
+        "Paint removed{Color{}};",
+        "Canvas{}.palette();",
+        "Canvas{}.setPalette({});",
         "SpriteStyle bad{Scale{2}, Rotation::Deg90};",
         "SpriteView::fromRaw(nullptr, 0, Size{2,2}, 2);",
-        "Sprite<1,1,1>{}.view();",
-        'Canvas{}.text("A", 2, 3, 1, ink);',
+        "Sprite<1,1>{}.view();",
+        'Canvas{}.text("A", 2, 3, 1, Color{0xffffff});',
         'Canvas{}.text("A", Point{}, Scale{2});',
         'TextStyle style; style.spacing = LineSpacing{1};',
         'TextStyle style; style.horizontal = VerticalAlign::Top;',
         "Canvas{}.pixel(Size{2,3});",
         "Canvas{}.pixel(Point{}, 0x123456);",
         "Canvas{}.rect(Rect{}, Opacity{1});",
-        "Canvas{}.ellipse(Rect{}, Shade{1}, Scale{2});",
-        "Canvas{}.rect(Rect{}, ink, Scale{1});",
-        "Canvas{}.line(Point{}, Point{}, ink, Opacity{1});",
+        "Canvas{}.ellipse(Rect{}, Color{1}, Scale{2});",
+        "Canvas{}.rect(Rect{}, Color{0xffffff}, Scale{1});",
+        "Canvas{}.line(Point{}, Point{}, Color{0xffffff}, Opacity{1});",
         "constexpr Scale bad{256};",
         "constexpr auto bad = Rect{0,0,-1,2}.empty();",
         "constexpr auto bad = CornerRadius{3}.forSize({4,4});",

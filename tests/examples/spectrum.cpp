@@ -1,9 +1,10 @@
+#include "../../examples/radio/styles.hpp"
 #include "../../examples/showroom/spectrum.hpp"
 #include <cassert>
 #include <vector>
 
 int main() {
-    for (auto theme:{amber8::phosphor,amber8::ice,amber8::amber}) {
+    for (auto theme:{demo::phosphor,demo::ice,demo::amber}) {
         amber8::Canvas ref,canvas;
         demo::spectrum(canvas,theme,0,5,true);
         std::vector<std::uint32_t> texture(canvas.data(),canvas.data()+640*360);

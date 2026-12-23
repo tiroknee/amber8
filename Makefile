@@ -8,8 +8,9 @@ flags = $(CXXFLAGS) -std=c++17 -Iinclude
 
 rescue_headers = $(wildcard examples/rescue/*.hpp) examples/rescue/REVISION examples/rescue/LICENSE
 
-radio_headers = examples/radio/rnet.hpp examples/radio/receiver.hpp
-showroom_src = examples/showroom/show.cpp examples/showroom/show.hpp examples/showroom/directory.hpp examples/showroom/spectrum.hpp \
+art_headers = examples/pixelart/packed.hpp examples/pixelart/pixel_editor.hpp
+radio_headers = examples/radio/styles.hpp examples/radio/rnet.hpp examples/radio/receiver.hpp
+showroom_src = examples/showroom/show.cpp $(art_headers) examples/showroom/show.hpp examples/showroom/directory.hpp examples/showroom/spectrum.hpp \
                examples/pixelart/comparison.hpp examples/pixelart/art.hpp $(radio_headers)
 
 include mk/native.mk

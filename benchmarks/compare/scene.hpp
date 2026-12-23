@@ -1,4 +1,5 @@
 #pragma once
+#include "../../examples/radio/styles.hpp"
 #include "renderer.hpp"
 
 struct Scene {
@@ -21,7 +22,7 @@ struct Scene {
 
     bool paint(Renderer& r,bool partial) {
         if (!dirty.consume()) return false;
-        auto c=amber8::ramp((ice?amber8::ice:amber8::amber).accent);
+        auto c=amber8::ramp((ice?demo::ice:demo::amber).accent);
         if (partial) r.rect({486,8,140,30},c[0]); else r.rect({0,0,640,360},c[0]);
         for (int i=0;i<5;++i) r.rect({490+i*10,32-4*(i+1),7,4*(i+1)},c[i<signal?7:2]);
         r.rect({558,14,54,18},c[6]);

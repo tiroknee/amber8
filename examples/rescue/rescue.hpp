@@ -1528,8 +1528,9 @@ inline void draw(rescue::gfx::Frame& f,const Game& g,const HighScores& scores){
         cached=index;
     }
     int cam=g.camera();
-    for(int y=0;y<360;++y)
-        std::copy_n(background.begin()+coast::stride*y+cam/3,640,f.data()+640*y);
+    auto landscape=amber8::PixelView::fromRaw(background.data(),background.size(),
+                                             {coast::stride,gfx::H},coast::stride);
+    if (landscape) f.blit(landscape.value(),{cam/3,0,gfx::W,gfx::H},{0,0});
     coast::activity(f,cam/3,g.time);
     vessels(f,g,cam);
     weatherLayer(f,g,cam);

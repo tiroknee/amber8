@@ -6,14 +6,14 @@
 
 template<unsigned W,unsigned H,unsigned B,bool M>
 void roundtrip() {
-    amber8::Sprite<W,H,B,M> src{},dst{};
+    artwork::Packed<W,H,B,M> src{},dst{};
     for (unsigned i=0;i<src.data.size();++i) src.data[i]=std::uint8_t(i*71+13);
     auto packet=rnet::encode(src,0x12345678,0x98765432);
     CHECK(packet[0]==0x78 && packet[7]==0x98 && packet[8]==0x10+B+4*M);
     auto b=rnet::Bitmap::decode(packet.data(),packet.size());
     CHECK(b && b->sender==0x12345678 && b->id==0x98765432);
     CHECK(b->unpack(dst) && src.data==dst.data);
-    amber8::Sprite<W,H,B==3?1:3,M> wrong{};
+    artwork::Packed<W,H,B==3?1:3,M> wrong{};
     CHECK(!b->unpack(wrong));
     for(unsigned n=0;n<packet.size();++n) CHECK(!rnet::Bitmap::decode(packet.data(),n));
 }
@@ -25,7 +25,7 @@ int main() {
     roundtrip<7,5,1,true>();
     roundtrip<7,5,2,true>();
     roundtrip<16,16,3,true>();
-    auto p=rnet::encode(amber8::Sprite<24,24,2>{},1,2);
+    auto p=rnet::encode(artwork::Packed<24,24,2>{},1,2);
     static_assert(sizeof(p)==156);
     for(int flag : {0,0x10,0x11,0x13,0x16,0x1a,0x22}) {
         p[8]=flag;

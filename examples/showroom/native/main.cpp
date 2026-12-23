@@ -41,7 +41,7 @@ struct App {
     }
     void observe() {
         auto now=SDL_GetTicks();
-        if (now-sampleStart<2000 || scanWait(now)<0) return;
+        if (now-sampleStart<Uint64(controller.goals().sampleIntervalMs) || scanWait(now)<0) return;
         auto dt=now-sampleStart;
         double cpuMs=1000.*(std::clock()-sampleCPU)/CLOCKS_PER_SEC;
         unsigned count=screen.presents-sampleFrames;
@@ -69,7 +69,7 @@ struct App {
         status="";
         if (cmd==E::save || cmd==E::load || cmd==E::header) {
             auto dir=SDL_GetPrefPath("tiroknee","Amber8");
-            status=demo::storeIcon(editor,cmd,dir?dir:"");
+            status=demo::storeIcon(editor,cmd,dir?dir:"",amber8::Color{swatch(7)});
             SDL_free(dir);
         } else editor.apply(cmd);
         render();
@@ -223,7 +223,9 @@ struct App {
             if (k==SDLK_SPACE) play(rate);
             else if (k==SDLK_A) {
                 automatic=true;
-                controller=amber8::AdaptiveRate(controller.budget(),refreshLimit(screen));
+                auto goals=controller.goals();
+                goals.maxFPS=std::min(60,refreshLimit(screen));
+                controller=amber8::AdaptiveRate{goals};
                 play(rate);
             } else if (k==SDLK_LEFT || k==SDLK_RIGHT) {
                 automatic=false;
@@ -710,7 +712,7 @@ int run(int argc,char** argv) {
     App app{display};
     app.partial=partial;
     partialScans(partial);
-    app.controller=amber8::AdaptiveRate(budget,refreshLimit(display));
+    app.controller.configure({double(budget),1,std::min(60,refreshLimit(display))});
     if (openEditor && !testing && !bench && !idle && !animate && !adaptiveTest) app.page=App::editorPage;
     app.title();
     app.render();

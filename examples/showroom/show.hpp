@@ -5,6 +5,7 @@
 extern "C" {
 const std::uint32_t* step(int scene,int key,int theme);
 int palette();
+unsigned swatch(int i);
 int selected();
 void setSample(const char*);
 void setSprite(const unsigned char*);

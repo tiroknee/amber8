@@ -7,8 +7,8 @@
 
 namespace rescue::gfx {
 using Color = std::uint32_t;
-constexpr Color ink=amber8::ink.value();
-constexpr Color bg=amber8::background.value();
+constexpr Color ink=0x89ffad;
+constexpr Color bg=0x020c09;
 constexpr int W=640, H=360;
 inline Color mix(Color a,Color b,double f){return amber8::blend(amber8::Color{a},amber8::Color{b},f).value();}
 inline double smooth(double v){
@@ -33,6 +33,8 @@ inline Sun sunAt(double hour){
 }
 
 struct Frame : amber8::Canvas {
+    // The panorama blends its first layer over the original dark green.
+    Frame() { clear(amber8::Color{bg}); }
     void box(double x,double y,int w,int h,double a=1,Color col=ink){
         if (w<=0 || h<=0 || a<=0) return;
         rect({int(std::lround(x)),int(std::lround(y)),w,h},amber8::Color{col},amber8::Opacity{std::min(a,1.)});

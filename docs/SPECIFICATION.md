@@ -1,6 +1,6 @@
 # Amber8 1.0 specification
 
-**Design approved · Release candidate 1.0.0-rc.1**
+**Design approved · Release candidate 1.0.0-rc.2**
 
 This describes the intended release. Use the [current API guide](API.md) for code that builds today. The [decision record](DECISIONS.md) explains the scope. Decisions D38–D59 are incorporated below. The contracts describe required behavior for 1.0.
 
@@ -10,14 +10,14 @@ Amber8 remains an independent, header-only C++17 library. Support individual hea
 
 | Surface | Commitment |
 |---|---|
-| Stable for 1.x | Geometry, colors, drawing, views, text, sprite assets, themes, controls, input events, layout, invalidation and animation timing. Include the public result and version types. |
+| Stable for 1.x | Geometry, colors, drawing, views, text, sprite assets, widget styling, controls, input events, layout, invalidation and animation timing. Include the public result and version types. |
 | Experimental | Adaptive rate control, pixel editor, display effects and SDL3 adapter. Interfaces can change independently. |
 | Internal | Glyph tables, storage offsets, UTF-8 decoder helpers, stroke algorithms and implementation helpers. |
 | Host or application | Device events, clocks, clipboard, file access, browser bindings, routing, focus, application data, transport and persistence. The showroom demonstrates integration. |
 
 Use `Point` for coordinates, `Size` for dimensions and `Rect` for positioned bounds. Use public mutable signed 32-bit fields and validate dimensions when consumed. Provide geometry helpers such as `center()`, `inset()` and `movedBy()`.
 
-Distinguish scale, spacing, weight, opacity, alignment, direct color and shade at compile time. Swapping unrelated typed arguments must fail to compile. Preserve a simple default text call using a point. Replace loose positional styling before 1.0 and migrate all in-tree consumers including benchmarks.
+Distinguish scale, spacing, weight, opacity, alignment and RGB color at compile time. Swapping unrelated typed arguments must fail to compile. Preserve a simple default text call using a point. Replace loose positional styling before 1.0 and migrate all in-tree consumers including benchmarks.
 
 Canvas owns its contiguous row-major RGB framebuffer. Default dimensions are 640×360, or 921,600 bytes at four bytes per pixel. Expose dimensions and borrowed mutable and const pixel access. Canvas supports moves and prohibits implicit copying. Use `clone()` to allocate an independent copy explicitly. A `CanvasView` is freely copyable. Destruction, replacement or ownership transfer invalidates every view of the affected storage, including nested views and copies. Recreate views and reacquire pixel pointers from the current owner. Views, input buffers, list providers, labels and sprite data must remain valid for their use. Keep the owner alive while any view is in use.
 
@@ -27,7 +27,7 @@ Resource creation may allocate. Normal drawing, measurement, clipping, dirty tra
 |---|---|
 | Invalid drawing value | Reject invalid constant expressions where possible. Assert for invalid runtime values in debug. Clamp or ignore safely in release. Signed offscreen positions remain valid. |
 | Malformed external data or insufficient output capacity | Return a typed error through allocation-free `[[nodiscard]] Result<T>`. Check success before accessing the value. Never assert on malformed input. |
-| Recoverable error categories | Distinguish invalid format, unsupported version, invalid dimensions or depth, incomplete data and insufficient buffer space. |
+| Recoverable error categories | Distinguish invalid format, unsupported version, invalid dimensions, incomplete data and insufficient buffer space. |
 
 ### Validation ranges
 
@@ -36,26 +36,30 @@ Validate styling inputs before narrowing to compact storage. Apply D09 at constr
 | Value | Valid range | Release behavior |
 |---|---|---|
 | `Opacity` | 0.0–1.0 | Clamp |
-| `Shade` | 0–7 | Clamp |
 | `Scale`, `StrokeWidth` | 1–255 | Clamp |
 | `Spacing`, `LineSpacing` | 0–255 | Clamp |
+| Widget dimensions, padding and gaps | Positive dimensions, nonnegative padding and gaps | Clamp to minimum, saturate derived extents |
 | `CornerRadius` | 0 through half the shorter side, rounded down | Clamp to the shape |
 | `Point`, `Rect` origin | Signed 32-bit coordinates | Clip drawing to visible bounds |
 | `Size`, `Rect` dimensions | Nonnegative signed 32-bit values | Ignore operations with negative dimensions |
 
 A zero width or height is valid and draws nothing. Calculate clipping and bounds without overflowing at signed coordinate limits.
 
-## 2. Canvas, views and updates · D13–D16, D18–D20, D41–D43
+## 2. Canvas, views and updates · D13–D16, D18–D20, D41–D43, D62
 
 Support clear, pixel, line, filled rectangle, outline, circle, ellipse, triangle and rounded rectangle. Provide filled and outlined forms of closed shapes. Preserve inclusive line endpoints and clipping. Clip even when geometry begins offscreen. Ensure calculations cannot overflow into an out-of-bounds write.
 
 `Canvas::region(Rect)` returns a lightweight `CanvasView`. The requested origin becomes local (0, 0). Nested drawing is clipped to the intersection of all ancestor bounds and the framebuffer. Drawing operations share the same pixels and use local coordinates. Empty intersections draw nothing. No child framebuffer is created.
 
-Use `Color` for 0x00RRGGBB and `Shade` for indices 0–7. Support Green, Amber, Ice and custom eight-color palettes. Keep widget theme roles for paper, text, accent, muted and track. Derive widget role colors automatically from the active palette, including custom palettes. Allow applications to override individual roles. Resolve shades during drawing. Apply standard opacity to primitives, text, sprites and widgets. Opacity zero leaves the destination unchanged and one paints the source at full coverage. Preserve sprite mask transparency.
+Use `Color` for 0x00RRGGBB. A new canvas and parameterless clear use black. Drawing and text default to white. Keep `ramp` and `blend` as color utilities. Each Widgets group copies a WidgetStyle with background, foreground, accent, muted and track colors. Pass it through nested controls. Applications own theme choices, persistence and repaint scheduling. Apply standard opacity to primitives, text, sprites and widgets. Opacity zero leaves the destination unchanged and one paints the source at full coverage. Preserve sprite mask transparency.
+
+### Blitting · D61
+
+Copy a source rectangle to a destination point at 1:1 scale. Accept a Canvas or CanvasView, a validated read-only strided PixelView of 0x00RRGGBB words, or an RGB Sprite or SpriteView. Clip against both visible areas and preserve pixel correspondence. Support overlaps between surfaces sharing one framebuffer. External pixel and sprite data must be disjoint from destination storage. Respect mask bits in the original sprite coordinates. Record one enclosing bound for pixels written, without requesting a repaint. Empty or transparent copies do nothing. No allocation or change to D40 ownership.
 
 ### Repainting and presentation
 
-1. The first frame requires painting. Application changes can invalidate the entire canvas, a rectangle or a view. Palette changes request a full application repaint, including any content drawn with direct RGB.
+1. The first frame requires painting. Application changes can invalidate the entire canvas, a rectangle or a view. Applications invalidate affected areas after changing styles. Canvas never schedules a repaint for a style change.
 2. Applications redraw affected content immediately when servicing a repaint. Drawing records affected bounds in framebuffer coordinates after clipping. Direct pixel writes require explicit invalidation of the affected region.
 3. Merge overlapping regions in fixed-capacity storage. Fall back to a full update when necessary. Hosts may upload only affected regions or use a full upload.
 4. Keep repaint requests distinct from upload tracking so painting does not itself schedule endless repaints. A clean idle frame requires no drawing or upload.
@@ -73,22 +77,22 @@ Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular 
 | Rectangle layout | Support no wrap, word wrap and character wrap. Respect explicit newlines and configurable line spacing. When a word exceeds the full line width, fall back to character wrapping without splitting UTF-8 sequences. Clip or use three ASCII periods (`...`) on overflow. Keep all output inside the requested clip. |
 | Wrapped measurement | Use the same breaks and dimensions as drawing for identical style, content and constraints. No heap allocation. |
 
-## 4. Sprites and binary assets · D04, D17, D33–D35, D47–D52, D59
+## 4. Sprites and binary assets · D04, D17, D33–D35, D47–D52, D59–D60
 
-Preserve compiled `Sprite` assets. Support a borrowed `SpriteView` for validated headered or raw bytes. Require the caller to provide byte extent and, for raw data, dimensions, depth and mask information. File reading belongs to hosts. Parse fields bytewise or equivalently without assumptions about host alignment or endianness.
+Use RGB24 for compiled `Sprite` assets and borrowed views. Support a borrowed `SpriteView` for validated headered or raw bytes. Require the caller to provide byte extent and, for raw data, dimensions and mask information. File reading belongs to hosts. Parse fields bytewise or equivalently without assumptions about host alignment or endianness.
 
 | Byte offset | Length | Meaning |
 |---|---|---|
 | 0 | 2 | ASCII `A8` |
-| 2 | 1 | Format version 1 (`0x01`), independent of library SemVer |
-| 3 | 1 | Bits 0–1 encode depth. Bit 2 indicates a mask. Bits 3–7 must be zero. |
+| 2 | 1 | Format version 2 (`0x02`), independent of library SemVer |
+| 3 | 1 | Bit 2 indicates a mask. All other bits must be zero. |
 | 4 | 2 | Width, unsigned little-endian |
 | 6 | 2 | Height, unsigned little-endian |
 | 8 | Variable | Color plane followed by optional opacity mask |
 
-For positive width W, height H and depth B in {1, 2, 3}, let N = W × H. Require ceil(N × B / 8) color bytes plus ceil(N / 8) bytes when masked. Check all size calculations and available bytes before exposing a view, including on 32-bit targets. Reject unsupported versions, reserved flag bits and invalid depths. Require the exact payload length for both headered and raw views. Reject truncated data and trailing bytes. Never read past the supplied extent.
+For N pixels, require exactly 3 × N bytes of row-major R, G, B triples without padding. An optional LSB-first mask follows with ceil(N / 8) bytes. One means opaque. Black is a valid color. Check dimensions, arithmetic and exact size before borrowing any payload, including on 32-bit hosts. Reject reserved bits and unsupported versions.
 
-Pixels run left to right and top to bottom without row padding. Pixel i starts at bit i × B, least significant bit first, including across bytes. The mask begins at the next byte boundary. Mask bit one means opaque. Preserve the existing ramp mapping of 0 and 7 at one bit, 0, 2, 5 and 7 at two bits, and 0 through 7 at three bits. Preserve the distinction between black and transparency.
+Tools expand RC1 LSB-first indices through a supplied ramp. One bit maps to 0 and 7, two bits to 0, 2, 5 and 7, three bits to 0 through 7. Preserve masks and hidden colors. Applications rebuild themed sprites on palette changes.
 
 Support integer scale, horizontal and vertical flips, 0°, 90°, 180° and 270° turns, and opacity through sprite styling. Apply flips in source coordinates, then rotate clockwise, then scale. Transform the mask with the pixels. Quarter turns swap rectangular dimensions. Render without an intermediate image.
 
@@ -100,7 +104,7 @@ Applications draw immediately and supply data. Components retain presentation st
 
 | Component | Behavior |
 |---|---|
-| Widgets and menus | Retain labels, buttons, meters, toggles, command rows and fixed scrolling menus. Preserve disabled-item skipping, wraparound and the no-selection sentinel. Titles borrow application storage. |
+| Widgets and menus | Under D64 use [widget metrics](api/widgets.md#sizing-and-measurement) for measurement, rendering, scrolling, paging and hit testing. Keep default pixels unchanged. Support explicit toggle rectangles, label and button weight, button alignment and normal and disabled text opacity. Retain labels, buttons, meters, toggles, command rows and fixed scrolling menus. Under D65 expose next(), previous(), first() and last() alongside keyboard navigation. Preserve disabled-item skipping, wraparound and the no-selection sentinel. Titles borrow application storage. |
 | `TextInput` | Edit a single line in an application-owned buffer with explicit capacity and configurable byte and character limits. Enforce both active limits for typing and paste. Support insertion, deletion, Home, End, UTF-8-aware movement, word navigation and deletion, Shift selection, select all, cut, copy and paste. Keep the cursor visible with horizontal scrolling. Provide filtering, masking and configurable blink using host time. Preserve valid UTF-8 at buffer boundaries. |
 | `ScrollView` | Track an offset into clipped application content. Keep the offset valid when the viewport or content changes. |
 | `ListView` | Request visible rows from a borrowed provider, retain selection and scrolling state, and handle empty or shrinking lists without reading invalid rows. |
@@ -110,7 +114,7 @@ Support absolute placement alongside region splitting, padding, margins, centeri
 
 ## 6. Timing, effects and hosts · D01, D30–D32, D57
 
-Use host-provided monotonic milliseconds for animation start, rate changes, stopping, deadline queries and ticks. Retain skipped stale samples, a single completion sample and the idle deadline sentinel. Adaptive frame control remains experimental.
+Use host-provided monotonic milliseconds for animation start, rate changes, stopping, deadline queries and ticks. Retain skipped stale samples, a single completion sample and the idle deadline sentinel. Under D63, experimental [adaptive frame control](api/animation.md#optional-adaptive-rate) accepts a CPU target, FPS bounds and a minimum sampling interval in milliseconds (default 2000, minimum 1). Support runtime reconfiguration, fixed rates and recovery without permanently reducing the requested maximum.
 
 Glow and scanlines are experimental in 1.0 and start disabled. Adjust each independently. Disabled effects must incur no additional rendering or buffer cost. Measure enabled effects separately. Cover the full affected area when an effect changes neighboring pixels, using a full update if needed.
 
@@ -120,4 +124,4 @@ Hosts preserve logical aspect ratio with nearest-neighbor sampling, integer scal
 
 Expose compile-time version information in `version.hpp`. Maintain a changelog and migration guide. Distribute independent, versioned core and optional backend packages through GitHub releases. Changing repository visibility requires separate approval. Include headers, documentation, examples, license, version information and changelog in each package. Carry attribution and the source revision with derived code. Keep the core usable without host SDKs, the reference snapshot or the development checkout.
 
-Protect documented source usage and existing packed assets throughout 1.x. Review intentional visual changes explicitly. Deprecate with a migration path before major-version removal. Experimental interfaces may evolve. The [roadmap](ROADMAP.md) defines compatibility checks, platform evidence and release gates.
+Protect documented source usage and stable RGB assets throughout 1.x. Review intentional visual changes explicitly. Deprecate with a migration path before major-version removal. Experimental interfaces may evolve. The [roadmap](ROADMAP.md) defines compatibility checks, platform evidence and release gates.

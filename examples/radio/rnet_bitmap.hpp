@@ -1,5 +1,5 @@
 #pragma once
-#include <amber8/sprite.hpp>
+#include "../pixelart/packed.hpp"
 #include <optional>
 
 // Proposed RNET application payload. No MeshCore dependencies or radio I/O.
@@ -14,7 +14,7 @@ inline std::uint32_t read32(const std::uint8_t* p) {
 }
 
 template<unsigned W,unsigned H,unsigned B,bool M>
-auto encode(const amber8::Sprite<W,H,B,M>& sprite, std::uint32_t sender, std::uint32_t id) {
+auto encode(const artwork::Packed<W,H,B,M>& sprite, std::uint32_t sender, std::uint32_t id) {
     constexpr auto size = sizeof(sprite.data);
     static_assert(W<=255 && H<=255 && size<=limit,"Bitmap exceeds RNET v1 budget");
     std::array<std::uint8_t,header+size> out{};
@@ -54,9 +54,9 @@ public:
         return b;
     }
 
-    // Require an exact type match before handing the decoded bytes to Amber8.
+    // Require an exact type match before copying the packed artwork.
     template<unsigned W,unsigned H,unsigned B,bool M>
-    bool unpack(amber8::Sprite<W,H,B,M>& out) const {
+    bool unpack(artwork::Packed<W,H,B,M>& out) const {
         if (W!=width || H!=height || B!=depth || M!=masked || out.data.size()>limit) return false;
         std::copy_n(data.begin(),out.data.size(),out.data.begin());
         return true;

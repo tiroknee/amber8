@@ -2,6 +2,12 @@
 
 For a physical Zero W comparison run `make benchmark-pair-zero` with HDMI connected. It pauses and restores the showroom for each pass. Use `make benchmark-standard` for a local headless run. See the [standard suite](../benchmarks/standard/README.md) for fixed rates, missed deadlines, memory and the original Zero W SSH procedure.
 
+## RC2 regression
+
+Run `make benchmark-blit` for a 640×360 camera moving across a synthetic 2,986×360 panorama. It compares 300 full frames with manual row copies after 30 warmups, alternating measurement order. Run `make benchmark-rescue` for seeded game parity. Native and WASM tests cover padded rows, nested clipping, overlapping moves, masked subrectangles and pending updates.
+
+All 14 logical BMPs from the SDL dummy/software tour matched a separate build of tag `v1.0.0-rc.1` byte for byte, including art and editor. See the [sprite benchmark](PERFORMANCE.md#rc2-sprite-comparison). This comparison does not cover physical presentation.
+
 ## Phase 6.8.1 showroom regression
 
 `make test-sdl` routes synthetic text, navigation, scrolling and focus through the SDL application. `make test-web` compares the shared directory frames across native C++ and WebAssembly. `make test-browser` exercises filtering, deletion, empty results and selection in Chromium.
@@ -35,11 +41,13 @@ Tests compare fresh binary RGB PPM files in build/ against baseline/ byte for by
 
 ## Phase 6.3 rendering
 
-`make test` checks direct and indexed drawing, inherited palettes, role overrides, shape coverage and clipping, opacity, sprite masks and effect retries. The core allocation test exercises the enabled filter after setup. `make test-api` also compiles the [color guide](api/colors.md) examples. `make test-web` compares native and WASM output pixel by pixel for synthetic shape and filter fixtures, in addition to showroom parity.
+`make test` checks RGB defaults, independent widget styles, explicit repaint requests, shape coverage and clipping, opacity, sprite masks and effect retries. The core allocation test exercises the enabled filter after setup. `make test-api` also compiles the [color guide](api/colors.md) examples. `make test-web` compares native and WASM output pixel by pixel for synthetic shape and filter fixtures, in addition to showroom parity.
 
 `make benchmark-effects` writes `build/benchmarks/effects.jsonl` for disabled, glow-only, scanline-only and combined filtering at 640×360. The benchmark uses 10 warmups and 100 full-frame submissions per configuration, with 50% glow and 25% scanline strength when enabled. Timings include pending-region handling and a minimal host callback. They exclude scene drawing, SDL uploads and panel refresh.
 
 ## Phase 6.7 widgets
+
+D64 adds native and WASM checks for custom sizing, measurement, alignment and opacity, menu layout, gaps, pointer selection, scrolling and paging. Compare the default SDL tour and original widget fixture bytes before and after a sizing change.
 
 `make test` covers UTF-8 boundaries, byte and character limits, synthetic clipboard failure, selection, filtering, masking, scrolling, blink timing, clipped rows and a shrinking million-row provider. The allocation counter exercises all four components. The original menu strip and receiver comparisons remain active. `make test-web` compares native and WebAssembly widget pixels. `make test-api` builds the [guide examples](api/widgets.md) and rejects positional calls, temporary providers and editor copies. Clipboard tests use a synthetic host implementation and leave the system clipboard untouched.
 
@@ -49,7 +57,7 @@ Tests compare fresh binary RGB PPM files in build/ against baseline/ byte for by
 
 ## Phase 6.5 sprites
 
-`make test` checks the [raw and v1 fixture pairs](../tests/fixtures/sprites/README.md), malformed lengths, flags, byte order, overflow, borrowed storage and writer output. Six depth and mask combinations cover all flips and clockwise turns at two scales against independently placed cells. The allocation check includes serialization, parsing and transformed drawing. `make test-web` runs the same fixtures on 32-bit WebAssembly and compares every rendered pixel with native output. `make test-api` compiles the [sprite guide](api/sprites.md) and rejects invalid types and temporary owners.
+`make test` checks the [raw and v2 fixture pairs](../tests/fixtures/sprites/README.md), malformed lengths, flags, byte order, overflow, borrowed storage and writer output. RC1 conversion tests retain the old packed fixtures. RGB compiled and borrowed images with and without masks cover all flips and clockwise turns at two scales against independently placed cells. The allocation check includes serialization, parsing and transformed drawing. `make test-web` runs the same fixtures on 32-bit WebAssembly and compares every rendered pixel with native output. `make test-api` compiles the [sprite guide](api/sprites.md) and rejects invalid types and temporary owners.
 
 ## Phase 6.4 typography
 

@@ -1,5 +1,7 @@
 # Amber8 architecture findings and decisions
 
+[D60](DECISIONS.md) moves packed sprite decoding outside the renderer for RC2. The RGB sprite payload uses three bytes per pixel plus an optional mask. The framebuffer still uses four bytes per pixel. For themed images, retain compact artwork and expand it when loading or changing the theme. The measurements below predate RC2.
+
 Phase 5 · Evidence through the partial-update trial · December 2026
 
 **Keep Amber8’s renderer and SDL3 for now.** On the original Pi Zero W, changing how the application waits for input cut idle CPU by about 95% without replacing the graphics backend. Updating changed regions raised Spectrum from 8 to 25 FPS at the same 25% CPU budget. Measure similar changes in the actual RNET screens before replacing the drawing engine.

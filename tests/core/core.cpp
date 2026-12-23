@@ -1,6 +1,6 @@
 #include <amber8/amber8.hpp>
 #include <amber8/effects.hpp>
-#include <amber8/pixel_editor.hpp>
+#include "../../examples/pixelart/pixel_editor.hpp"
 #include "../../examples/radio/receiver.hpp"
 #include "../../examples/radio/rnet.hpp"
 #include <amber8/invalidation.hpp>
@@ -26,6 +26,7 @@ void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 int main() {
     using namespace amber8;
+    constexpr Color ink{0xffffff}, background{};
     PixelEditor editor;
     using Edit=PixelEditor::Command;
     auto cell=[](int n){return n*PixelEditor::cell+9;};
@@ -57,20 +58,21 @@ int main() {
     CHECK(!editor.drag(col(8),row(0)));
     constexpr auto colors=ramp(Color{0xffb43e});
     static_assert(colors[0]==0 && colors[7]==0xffb43e);
-    constexpr Sprite<4,1,2> four{{0xe4}};
-    static_assert(four.shade(0)==0 && four.shade(1)==2 && four.shade(2)==5 && four.shade(3)==7);
-    constexpr Sprite<4,2,3,true> eight{{0x88,0xc6,0xfa,0xfd}};
-    static_assert(eight.at(0,0)==0 && eight.at(1,0)==-1 && eight.at(2,0)==2);
-    static_assert(eight.at(1,1)==5 && eight.at(3,1)==7 && eight.at(4,1)==-1);
-    static_assert(sizeof(Sprite<640,360,3>)==86400);
+    constexpr artwork::Packed<4,1,2> packed{{0xe4}};
+    static_assert(packed.shade(0)==0 && packed.shade(1)==2 && packed.shade(2)==5 && packed.shade(3)==7);
+    constexpr auto four=packed.expand(colors);
+    constexpr auto eight=artwork::Packed<4,2,3,true>{{0x88,0xc6,0xfa,0xfd}}.expand(colors);
+    static_assert(eight.at(0,0)==0 && eight.at(1,0)==-1 && eight.at(2,0)==int(colors[2].value()));
+    static_assert(eight.at(1,1)==int(colors[5].value()) && eight.at(3,1)==0xffb43e && eight.at(4,1)==-1);
+    static_assert(sizeof(Sprite<640,360>)==691200);
     Canvas spriteTest(8,4);
     spriteTest.clear(Color{0x123456});
-    eight.draw(spriteTest,{0,0},colors,SpriteStyle{Scale{2}});
+    eight.draw(spriteTest,{0,0},SpriteStyle{Scale{2}});
     CHECK(spriteTest.data()[0]==0 && spriteTest.data()[2]==0x123456);
     CHECK(spriteTest.data()[31]==colors[7]);
-    four.draw(spriteTest,{-1,0},colors,{});
+    four.draw(spriteTest,{-1,0});
     CHECK(spriteTest.data()[0]==colors[2] && spriteTest.data()[2]==colors[7]);
-    constexpr Sprite<3,2,1> mono{{0x2a}};
+    constexpr artwork::Packed<3,2,1> mono{{0x2a}};
     CHECK(mono.at(0,1)==1 && mono.at(1,1)==0);
     using font::Weight;
     CHECK(font::chars.size() == 95);
@@ -151,21 +153,23 @@ int main() {
     for (int i=0;i<24;++i)
         CHECK(std::equal(clipped.data()+30*i,clipped.data()+30*(i+1),sample.data()+48*i));
     Canvas canvas;
+    canvas.clear(demo::phosphor.background);
+    constexpr auto green=demo::phosphor.foreground;
     lake::Frame oracle;
     for (double a : {-.1, 0., .35, .5, .99, 1., 2.}) {
         canvas.rect({-3,351,700,40}, Color{0x124589}, Opacity{std::clamp(a,0.,1.)});
         oracle.box(-3, 351, 700, 40, a, 0x124589);
-        canvas.pixel({639,0}, ink, Opacity{std::clamp(a,0.,1.)});
+        canvas.pixel({639,0}, green, Opacity{std::clamp(a,0.,1.)});
         oracle.box(639, 0, 1, 1, a);
         for (int z : {1, 2, 4}) {
             std::string label = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:>-. /%()+A";
-            TextStyle style{Scale{z},ink};
+            TextStyle style{Scale{z},green};
             style.opacity = Opacity{std::clamp(a,0.,1.)};
             style.spacing = Spacing{0};
             style.horizontal = HorizontalAlign::Center;
             // Match Phosphor's rightward rounding on odd widths.
             canvas.text(label, Point{320 + font::width(label,style)%2, z*30}, style);
-            oracle.text(label, 320, z*30, z, a, true, ink.value(), 0);
+            oracle.text(label, 320, z*30, z, a, true, green.value(), 0);
             CHECK(std::equal(oracle.pixels.begin(), oracle.pixels.end(), canvas.data()));
         }
     }
@@ -174,8 +178,8 @@ int main() {
     lines.clear(Color{});
     for (int x : {-10, 100, 421, 3000})
         for (int y : {-50, 100, 370}) {
-            lines.line({100,100}, {x,y}, ink, StrokeWidth{2});
-            coast.line(100, 100, x, y, ink.value(), 2);
+            lines.line({100,100}, {x,y}, green, StrokeWidth{2});
+            coast.line(100, 100, x, y, green.value(), 2);
         }
     CHECK(std::equal(coast.pixels.begin(), coast.pixels.end(), lines.data()));
     Canvas tiny(3, 2);
@@ -214,12 +218,17 @@ int main() {
         results.press(Key::down);
         panel.scrollTo({0,i%2});
         auto content=panel.content(filtered);
-        results.draw({content});
+        Widgets compact{content};
+        compact.metrics={Scale{1},14,6,2,24,12,1};
+        compact.style.weight=font::Weight::Bold;
+        results.draw(compact);
+        compact.toggle(Rect{0,16,24,12},true);
+        CHECK(compact.buttonSize("A").height==14);
         results.scrollbar().draw({filtered},{28,0,4,32});
-        filtered.circle({12,12},8,Shade{4},Opacity{.5});
+        filtered.circle({12,12},8,ramp(ink)[4],Opacity{.5});
         filtered.triangle({1,1},{12,3},{5,24},ink,StrokeWidth{2});
-        filtered.roundRect(filtered.bounds(),CornerRadius{4},Shade{2});
-        filtered.ellipse(filtered.bounds(),Shade{7});
+        filtered.roundRect(filtered.bounds(),CornerRadius{4},ramp(ink)[2]);
+        filtered.ellipse(filtered.bounds(),ramp(ink)[7]);
         CHECK(effects.present([](auto, const auto&) { return true; }));
         dirty.invalidate();
         dirty.invalidate();
@@ -235,10 +244,15 @@ int main() {
         canvas.text("Café 123456789",Rect{10,10,75,24},body);
         canvas.text("MWm8@0Be", Point{0, 0}, TextStyle{Scale{1}, ink, Weight::Bold});
         canvas.text("Café 08", Point{0, 0}, TextStyle{Scale{3}, ink, Weight::Bold});
-        std::uint8_t binary[12];
+        std::uint8_t binary[8+eight.data.size()];
         CHECK(eight.view().writeTo(binary,sizeof binary));
         auto sprite=SpriteView::fromBytes(binary,sizeof binary);
         CHECK(sprite);
+        canvas.blit(eight,{1,0,3,2},{8,8});
+        canvas.blit(spriteTest,spriteTest.bounds(),{12,12});
+        auto pixels=PixelView::fromRaw(spriteTest.data(),32,{8,4},8);
+        CHECK(pixels);
+        canvas.blit(pixels.value(),{0,1,8,2},{16,12});
         canvas.sprite(sprite.value(),{8,10},{Scale{2},Flip::Vertical,Rotation::Deg90});
         receiver.press(amber8::Key::right);
         receiver.press(amber8::Key::enter);

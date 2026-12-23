@@ -9,8 +9,6 @@ using namespace amber8;
     std::fprintf(stderr,"graphics.cpp:%d: %s\n",__LINE__,#__VA_ARGS__); std::abort(); \
 } } while (false)
 static_assert(!std::is_convertible_v<unsigned, Color>);
-static_assert(!std::is_convertible_v<Color, Shade>);
-static_assert(!std::is_convertible_v<Shade, Color>);
 static_assert(Color{0xffabcdef}.value() == 0xabcdef);
 
 constexpr Color black{}, white{0xffffff}, red{0xff0000};
@@ -21,56 +19,54 @@ static void flush(Canvas& canvas) {
     CHECK(canvas.present([](auto, const auto&) { return true; }));
 }
 
-static void palettes() {
+static void widgetStyles() {
     Canvas canvas{32,16};
     auto view = canvas.region({2,2,24,12});
     Widgets controls{view};
+    CHECK(canvas.data()[0]==black);
+    CHECK(controls.style.foreground==white && controls.style.background==black);
+    CHECK(controls.style.accent==0x3399ff && controls.style.muted==0x888888);
+    CHECK(controls.style.track==0x333333);
     canvas.clear(red);
     flush(canvas);
-    canvas.setPalette(Palette::Green);
+    WidgetStyle custom{Color{0x0b0101},Color{0xffcccc},red,Color{0xaa5555},Color{0x330000}};
+    Widgets alerts{view,custom};
+    custom.accent=white;
+    CHECK(alerts.style.accent==red && controls.style.accent==0x3399ff);
     CHECK(!canvas.needsRepaint() && canvas.pending().empty());
-    Palette custom{ramp(white)};
-    canvas.setPalette(custom);
-    CHECK(canvas.consumeRepaint().full() && canvas.pending().full());
-    CHECK(canvas.data()[0]==red);
-    CHECK(controls.colors().text==white && controls.colors().paper==black);
-    CHECK(controls.colors().accent==custom.shades[6]);
-    CHECK(controls.colors().muted==custom.shades[4] && controls.colors().track==custom.shades[2]);
-    controls.meter({0,0,8,10}, 50);
-    CHECK(canvas.data()[66]==custom.shades[6] && canvas.data()[70]==custom.shades[2]);
+    controls.meter({0,0,8,10},50);
+    alerts.meter({8,0,8,10},50);
+    CHECK(canvas.data()[66]==0x3399ff && canvas.data()[70]==0x333333);
+    CHECK(canvas.data()[74]==red && canvas.data()[78]==custom.track);
     flush(canvas);
-    custom.theme.accent=red;
-    canvas.setPalette(custom);
-    CHECK(canvas.consumeRepaint().full());
-    controls.meter({0,0,8,10}, 50);
-    CHECK(canvas.data()[66]==red);
-    view.pixel(Point{0,0},Shade{7});
-    CHECK(canvas.data()[66]==white);
-    canvas.setPalette(Palette::Ice);
-    CHECK(controls.colors().text==ice.text);
-    auto copy = canvas.clone();
-    canvas.setPalette(Palette::Amber);
-    CHECK(copy.palette().theme.accent==ice.accent && view.palette().theme.accent==amber.accent);
+    alerts.style=custom;
+    CHECK(!canvas.needsRepaint() && canvas.pending().empty());
+    CHECK(canvas.data()[74]==red);
+    view.invalidate();
+    CHECK(canvas.needsRepaint());
+    alerts.meter({8,0,8,10},50);
+    CHECK(canvas.data()[74]==white);
     canvas.clear();
-    CHECK(canvas.data()[0]==amber.paper);
-    Widgets explicitTheme{view,phosphor,half};
-    explicitTheme.meter({0,0,8,10}, 50);
-    CHECK(canvas.data()[66]==blend(amber.paper,ink,.5));
+    CHECK(canvas.data()[0]==black);
+    view.pixel({0,0});
+    CHECK(canvas.data()[66]==white);
+    Widgets faded{view,custom,half};
+    faded.meter({0,0,8,10},50);
+    CHECK(canvas.data()[70]==blend(black,custom.track,.5));
     canvas.clear(black);
-    canvas.setPalette(custom);
-    Sprite<4,1,2,true> icon{{0xe4,0x0b}};
+    Sprite<4,1,Mask::Binary> icon{{0,0,0,0x23,0x67,0xef,0,0,0,255,255,255,0x0b}};
     icon.draw(view,Point{0,0},Scale{1},half);
-    CHECK(canvas.data()[67]==blend(black,custom.shades[2],.5));
+    CHECK(canvas.data()[67]==blend(black,Color{0x2367ef},.5));
     CHECK(canvas.data()[68]==black && canvas.data()[69]==Color{0x808080});
-    canvas.text("A",Point{0,0},TextStyle{Scale{1},Shade{7},font::Weight::Regular,half});
+    canvas.text("A",Point{0,0},TextStyle{Scale{1},white,font::Weight::Regular,half});
     CHECK(canvas.data()[2]==Color{0x808080});
 }
 
 static void draw(Surface& c) {
     c.clear(black);
-    c.roundRect({-2,-1,12,9},CornerRadius{4},Shade{7},half);
+    c.roundRect({-2,-1,12,9},CornerRadius{4},white,half);
     c.circle({13,8},6,white,StrokeWidth{2},half);
-    c.ellipse({-4,10,14,8},Shade{4},half);
+    c.ellipse({-4,10,14,8},ramp(white)[4],half);
     c.triangle({13,4},{3,18},{19,14},red,StrokeWidth{2},half);
     c.outline({2,1,15,12},white,StrokeWidth{1},half);
 }
@@ -136,7 +132,7 @@ static void shapes() {
     auto v = crop.region({4,3,10,11}).region({-4,-3,19,17});
     draw(v);
     for (int y=0;y<17;++y) for (int x=0;x<19;++x)
-        CHECK(crop.data()[y*19+x]==(x>=4 && x<14 && y>=3 && y<14 ? pixel(x,y) : background.value()));
+        CHECK(crop.data()[y*19+x]==(x>=4 && x<14 && y>=3 && y<14 ? pixel(x,y) : black.value()));
     report(c.data(),19*17);
 }
 
@@ -184,7 +180,7 @@ static void effects() {
 }
 
 int main() {
-    palettes();
+    widgetStyles();
     shapes();
     effects();
 }

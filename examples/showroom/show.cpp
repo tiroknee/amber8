@@ -4,7 +4,7 @@
 #endif
 #include <amber8/viewport.hpp>
 #include <amber8/text_input.hpp>
-#include <amber8/pixel_editor.hpp>
+#include "../pixelart/pixel_editor.hpp"
 #include <amber8/animation.hpp>
 #include "spectrum.hpp"
 #include "../pixelart/comparison.hpp"
@@ -36,8 +36,8 @@ int zoom = 4;
 bool edited = false;
 
 void specimen() {
-    Theme t = receiver.themes[receiver.palette];
-    canvas.clear(t.paper);
+    WidgetStyle t = receiver.themes[receiver.palette];
+    canvas.clear(t.background);
     using font::Weight;
     for (auto weight : {Weight::Regular,Weight::Bold}) {
         bool bold = weight == Weight::Bold;
@@ -48,25 +48,23 @@ void specimen() {
 
         int x = bold ? 340 : 24;
         canvas.text(bold ? "BOLD" : "REGULAR", Point{x, 160}, TextStyle{Scale{2}, t.accent, weight});
-        TextStyle alphabet{Scale{2}, t.text, weight};
+        TextStyle alphabet{Scale{2}, t.foreground, weight};
         alphabet.spacing = Spacing{3};
         canvas.text("ABCDEFGHIJKLM", Point{x, 191}, alphabet);
         canvas.text("NOPQRSTUVWXYZ", Point{x, 212}, alphabet);
         canvas.text("abcdefghijklm", Point{x, 239}, alphabet);
         canvas.text("nopqrstuvwxyz", Point{x, 260}, alphabet);
         canvas.text("0123456789  0O 1Il 5S 8B", Point{x, 289}, TextStyle{Scale{2}, t.accent, weight});
-        canvas.text(R"SYM(!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~)SYM", Point{x, 319}, TextStyle{Scale{1}, t.text, weight});
-        canvas.text("The quick brown fox jumps over the lazy dog.", Point{x, 337}, TextStyle{Scale{1}, t.text, weight});
+        canvas.text(R"SYM(!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~)SYM", Point{x, 319}, TextStyle{Scale{1}, t.foreground, weight});
+        canvas.text("The quick brown fox jumps over the lazy dog.", Point{x, 337}, TextStyle{Scale{1}, t.foreground, weight});
     }
     canvas.rect({319,158,2,188},t.track);
 }
 
 void widgets() {
-    constexpr Palette palettes[]{Palette::Green, Palette::Amber, Palette::Ice};
-    canvas.setPalette(palettes[receiver.palette]);
-    auto t = canvas.palette().theme;
-    Widgets w{canvas};
-    canvas.clear();
+    const auto& t = receiver.themes[receiver.palette];
+    Widgets w{canvas,t};
+    canvas.clear(t.background);
     canvas.text("AUDIO MATRIX", Point{30, 26}, TextStyle{Scale{3}, t.accent});
     canvas.rect({30,68,580,2},t.track);
     list.list(w,{30,95,160,204});
@@ -200,7 +198,7 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
     } else if (scene == 6) {
         if (!changed) return nullptr;
         auto themeColor = receiver.themes[receiver.palette];
-        canvas.clear(themeColor.paper);
+        canvas.clear(themeColor.background);
         for (int i=0; i<int(std::size(font::symbols)); ++i) {
             auto s = font::symbols[i];
             int x = (i%20)*32+16-s.width, y = (i/20)*30+15-s.height;

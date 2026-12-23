@@ -1,5 +1,5 @@
 #pragma once
-#include <amber8/pixel_editor.hpp>
+#include "../../pixelart/pixel_editor.hpp"
 #include <SDL3/SDL.h>
 #include <string>
 
@@ -26,7 +26,7 @@ inline Edit editorKey(SDL_Keycode k,SDL_Keymod mods) {
     }
 }
 
-inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& directory) {
+inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& directory,amber8::Color accent) {
     if (directory.empty()) return "Storage unavailable";
     auto path=directory+(cmd==Edit::header?"icon.hpp":"icon.a8");
     if (cmd==Edit::load) {
@@ -42,10 +42,11 @@ inline const char* storeIcon(Editor& editor,Edit cmd,const std::string& director
     const auto& bytes=editor.sprite().data;
     std::string header;
     if (cmd==Edit::header) {
+        const auto rgb=editor.sprite().expand(amber8::ramp(accent));
         header="#pragma once\n#include <amber8/sprite.hpp>\n"
-               "inline constexpr amber8::Sprite<16,16,3,true> mySprite{{\n";
-        for (unsigned i=0;i<bytes.size();++i)
-            header+=std::to_string(bytes[i])+(i%16==15?",\n":",");
+               "inline constexpr amber8::Sprite<16,16,amber8::Mask::Binary> mySprite{{\n";
+        for (unsigned i=0;i<rgb.data.size();++i)
+            header+=std::to_string(rgb.data[i])+(i%16==15?",\n":",");
         header+="}};\n";
     }
     auto temp=path+".tmp";

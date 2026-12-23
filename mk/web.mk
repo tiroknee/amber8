@@ -69,4 +69,4 @@ build/web/index.html: build/web/show.js build/web/logo.path examples/showroom/we
 test-browser: web
 	$(BROWSER_PYTHON) tests/web/browser.py
 	@for bits in 1 2 3; do $(CXX) $(flags) -Ibuild/web -DEXPORT_BITS=$$bits tests/web/export.cpp -o build/web/test-export && ./build/web/test-export || exit 1; done
-	@echo "Packed sprite exports verified at all three depths"
+	@echo "RGB sprite exports verified for all three quantization settings"

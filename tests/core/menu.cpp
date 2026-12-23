@@ -6,6 +6,9 @@
 
 int main() {
     using namespace amber8;
+    using demo::ice;
+    using demo::amber;
+    using demo::phosphor;
     Menu<0> empty{{}};
     CHECK(empty.press(Key::enter) == Action::none);
     Menu<2> off{std::array<Item,2>{{{"A",false},{"B",false}}}};
@@ -36,11 +39,11 @@ int main() {
     lakeside::UI ui;
     Menu<4> strip{std::array<Item,4>{{{"WEATHER"},{"TODAY"},{"SETTINGS"},{"ABOUT"}}}};
     for (int i = 0; i < 4; ++i) {
-        c.clear();
+        c.clear(phosphor.background);
         std::fill(oracle.pixels.begin(), oracle.pixels.end(), lake::bg);
         ui.pick = i;
         oracle.menu(ui);
-        strip.row({c},{30,164},61);
+        strip.row({c,phosphor},{30,164},61);
         CHECK(std::equal(c.data()+164*640, c.data()+190*640, oracle.pixels.begin()+164*640));
         strip.press(Key::right);
     }
@@ -54,7 +57,7 @@ int main() {
     r.press(Key::right);
     for (auto t : {amber, ice, phosphor}) {
         r.press(Key::enter);
-        CHECK(r.paint(c) && c.data()[0] == t.paper && !r.paint(c));
+        CHECK(r.paint(c) && c.data()[0] == t.background && !r.paint(c));
     }
     r.press(Key::end);
     r.press(Key::enter);

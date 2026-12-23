@@ -1,10 +1,14 @@
 # Amber8 backlog
 
-The [1.0 scope](DECISIONS.md) is frozen under D36. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
+The [1.0 scope](DECISIONS.md) is frozen under D36 after the D60–D65 exceptions. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
 
 ## 1.1 · High priority · Reduce Raspberry Pi display overhead
 
 **Start after 1.0 ships.** Investigate how much CPU time and memory we can free for application logic while preserving the 1.x API, pixel output and input behavior. Keep SDL3 for 1.0 and as the comparison path. The investigation is scheduled for 1.1. Backend selection remains open.
+
+### Framebuffer ownership review
+
+Under D61, revisit caller-provided framebuffer storage alongside the 1.1 display measurements. Check whether a real backend saves a copy or needs preallocated, padded rows. Review lifetime, presentation retries and compatibility with owned canvases before approving any new interface. RC2 only borrows source pixels for copying.
 
 ### Why this matters
 
@@ -29,7 +33,6 @@ The [pre-release measurements](../benchmarks/standard/RESULTS.md) used a physica
 |---|---|
 | Optional shared runtime for games | After RC1, use the [Phase 6.8.2 review](ROADMAP.md) to guide implementation. Evaluate game-only package size, memory use, rendering performance and return to the host on exit. |
 | Optional smoother typeface | After RC1, compare body text against Amber8 Regular at the same panel size, including line density, glyph coverage, memory and rendering time. No typeface or release has been selected. |
-| Caller-provided framebuffer storage | A target needs preallocated display memory or tighter control over initialization. |
 | Additive, multiply and invert blending | A measured effect or selected-state rendering need justifies more modes. |
 | Arbitrary polygons, fractional sprite scaling or arbitrary rotations | A concrete use case warrants separate pixel fidelity and throughput tests. |
 | TextArea, dialogs, tabs, sliders and other additional controls | Repeated application code demonstrates a reusable interaction. |

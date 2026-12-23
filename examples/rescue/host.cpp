@@ -76,7 +76,7 @@ struct Cadence {
     }
     void presented(Uint64 now) {
         ++frames;
-        if (now-start<2000) return;
+        if (now-start<Uint64(rate.goals().sampleIntervalMs)) return;
         int old=rate.fps();
         rate.observe(now-start,1000.*(std::clock()-cpu)/CLOCKS_PER_SEC,frames);
         if (rate.fps()!=old) timer.setRate(now,rate.fps());
@@ -95,7 +95,7 @@ bool trial(Display& display,InputWait& wait,int budget,int hz,bool partial,View&
         game.a=moving;
         advance(game,2000);
         view.paint(display,game,scores,partial); // populate panorama before timing
-        Cadence cadence{amber8::AdaptiveRate(budget,hz),{}};
+        Cadence cadence{amber8::AdaptiveRate{amber8::AdaptiveRate::Goals{double(budget),1,std::min(hz,60)}},{}};
         auto start=SDL_GetTicks(),last=start;
         cadence.begin(start);
         for (int i=0;i<2;++i) {
@@ -158,7 +158,7 @@ bool run(amber8::sdl::Display& display,amber8::sdl::InputWait& wait,int budget,i
     }
     Game game;
     game.start(Mode::Free,true,1984);
-    Cadence cadence{amber8::AdaptiveRate(budget,hz),{}};
+    Cadence cadence{amber8::AdaptiveRate{amber8::AdaptiveRate::Goals{double(budget),1,std::min(hz,60)}},{}};
     bool dirty=true, shifts[2]={};
     auto last=SDL_GetTicks();
     for (;;) {

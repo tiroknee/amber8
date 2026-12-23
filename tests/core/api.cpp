@@ -5,9 +5,10 @@
 #include <type_traits>
 
 using namespace amber8;
+constexpr Color ink{0xffffff}, background{};
 static_assert(version::major == 1 && version::minor == 0 && version::patch == 0);
-static_assert(version::prerelease == "rc.1" && version::string == "1.0.0-rc.1");
-static_assert(sizeof(Scale) == 1 && sizeof(Shade) == 1);
+static_assert(version::prerelease == "rc.2" && version::string == "1.0.0-rc.2");
+static_assert(sizeof(Scale) == 1);
 static_assert(!std::is_constructible_v<Scale, bool>);
 static_assert(!std::is_constructible_v<Scale, double>);
 static_assert(!std::is_constructible_v<Opacity, bool>);
@@ -17,7 +18,7 @@ static_assert(!std::is_convertible_v<Spacing, LineSpacing>);
 static_assert(!std::is_convertible_v<HorizontalAlign, VerticalAlign>);
 static_assert(Scale{255}.value() == 255 && StrokeWidth{1}.value() == 1);
 static_assert(Spacing{0}.value() == 0 && LineSpacing{255}.value() == 255);
-static_assert(Shade{7}.value() == 7 && Opacity{0.5}.value() == 0.5);
+static_assert(Opacity{0.5}.value() == 0.5);
 static_assert(CornerRadius{4}.forSize({9, 10}) == 4);
 
 constexpr Rect bounds{-9, 5, 11, 7};
@@ -69,7 +70,6 @@ int main(int argc, char** argv) {
     CHECK(StrokeWidth{-1}.value() == 1 && StrokeWidth{256}.value() == 255);
     CHECK(Spacing{-1}.value() == 0 && Spacing{256}.value() == 255);
     CHECK(LineSpacing{-1}.value() == 0 && LineSpacing{256}.value() == 255);
-    CHECK(Shade{-1}.value() == 0 && Shade{256}.value() == 7);
     CHECK(Opacity{-1}.value() == 0 && Opacity{2}.value() == 1);
     CHECK(Opacity{std::numeric_limits<double>::quiet_NaN()}.value() == 0);
     CHECK(CornerRadius{-1}.forSize(box.size()) == 0);

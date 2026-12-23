@@ -16,11 +16,11 @@ void column(Canvas& c, int x, const Ramp& shades, const char* title,
     for (int i=0;i<8;++i)
         c.rect({x+i*24,39,24,8},shades[Radio::shade((i*((1<<Radio::depth)-1)+3)/7)]);
     c.rect({x,54,192,128},shades[0]);
-    radio.draw(c,Point{x,54},shades,SpriteStyle{Scale{2}});
-    lake.draw(c,Point{x,190},shades,SpriteStyle{Scale{2}});
-    smile.draw(c,Point{x,298},shades,SpriteStyle{Scale{3}});
-    heart.draw(c,Point{x+48,298},shades,SpriteStyle{Scale{3}});
-    folder.draw(c,Point{x+96,298},shades,SpriteStyle{Scale{3}});
+    radio.expand(shades).draw(c,Point{x,54},SpriteStyle{Scale{2}});
+    lake.expand(shades).draw(c,Point{x,190},SpriteStyle{Scale{2}});
+    smile.expand(shades).draw(c,Point{x,298},SpriteStyle{Scale{3}});
+    heart.expand(shades).draw(c,Point{x+48,298},SpriteStyle{Scale{3}});
+    folder.expand(shades).draw(c,Point{x+96,298},SpriteStyle{Scale{3}});
     for (int row=0;row<16;++row)
         for (int col=0;col<16;++col) {
             int v=custom.at(col,row);

@@ -33,9 +33,9 @@ inline void rateLabel(amber8::Canvas& c,const amber8::Ramp& shade,int fps,
 }
 
 // Synthetic sweeping receiver. All motion is a function of playback time.
-inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fps, bool adaptive) {
+inline void spectrum(amber8::Canvas& c, amber8::WidgetStyle theme, unsigned ms, int fps, bool adaptive) {
     const auto shade = amber8::ramp(theme.accent);
-    c.clear(theme.paper);
+    c.clear(theme.background);
     c.text("RNET / SPECTRUM", amber8::Point{24, 21}, amber8::TextStyle{amber8::Scale{3}, shade[7]});
     rateLabel(c,shade,fps,adaptive,theme.muted);
     c.rect({24,60,592,193},shade[0]);
@@ -50,12 +50,12 @@ inline void spectrum(amber8::Canvas& c, amber8::Theme theme, unsigned ms, int fp
     c.rect({24,293,592,5},theme.track);
     c.rect({24,293,int(ms*592/scanDuration),5},theme.accent);
     c.text(ms==scanDuration?"COMPLETE":"SCANNING", amber8::Point{24, 320}, amber8::TextStyle{amber8::Scale{2}, theme.accent});
-    c.text("LEFT/RIGHT RATE    SPACE REPLAY", amber8::Point{238, 320}, amber8::TextStyle{amber8::Scale{2}, theme.text});
+    c.text("LEFT/RIGHT RATE    SPACE REPLAY", amber8::Point{238, 320}, amber8::TextStyle{amber8::Scale{2}, theme.foreground});
 }
 
 // Only called for a forward tick in the same scene, palette and playback.
 // Group nearby bars to bound the cost of SDL calls on the Pi.
-inline void updateSpectrum(amber8::Canvas& c, amber8::Theme theme,
+inline void updateSpectrum(amber8::Canvas& c, amber8::WidgetStyle theme,
                            unsigned oldMs, unsigned ms, int oldFps, int fps) {
     auto shade=amber8::ramp(theme.accent);
     int prev=scanColumn(oldMs), sweep=scanColumn(ms);
@@ -87,7 +87,7 @@ inline void updateSpectrum(amber8::Canvas& c, amber8::Theme theme,
         c.rect({24+left,293,right-left,5},theme.accent);
     }
     if (oldFps!=fps) {
-        c.rect({493,21,108,21},theme.paper);
+        c.rect({493,21,108,21},theme.background);
         rateLabel(c,shade,fps,false,theme.muted);
     }
 }

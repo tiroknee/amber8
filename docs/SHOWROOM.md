@@ -49,9 +49,9 @@ Run `./build/native/showroom --editor --2x` after `make sdl3`, or press **9**. A
 
 Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at three bit depths and E to resume editing.
 
-S saves one 128-byte masked sprite to `icon.a8` and L loads it. H exports `icon.hpp` with a C++17 `mySprite` definition. Both files use the SDL preference directory for tiroknee/Amber8. The console reports each saved path. Saving or exporting again replaces the corresponding file. Save before quitting.
+S saves one 128-byte raw masked editor project (separate from headered v2 assets) to `icon.a8` and L loads it. H exports `icon.hpp` with a C++17 RGB `mySprite` in the current theme. The header contains a standalone sprite definition. Both files use the SDL preference directory for tiroknee/Amber8. The console reports each saved path. Saving or exporting again replaces the corresponding file. Save before quitting.
 
-The portable component in `include/amber8/pixel_editor.hpp` accepts logical coordinates and commands. The SDL3 host handles window scaling, shortcuts and file access.
+The portable component in `examples/pixelart/pixel_editor.hpp` accepts logical coordinates and commands. The SDL3 host handles window scaling, shortcuts and file access.
 
 ### Sound Rescue
 
@@ -77,7 +77,7 @@ Native Spectrum redraws and uploads changed regions by default. Pass `--full` to
 
 Each sweep reports `uploaded_pixels`, the sum of texture rectangle areas passed to SDL. See [Zero W results](ARCHITECTURE.md#partial-spectrum-updates-on-the-zero-w).
 
-The [controller](../include/amber8/adaptive.hpp) consumes elapsed wall time, process CPU time and completed frame intervals. The host samples after at least two seconds of playback. The controller estimates a whole-number rate assuming locally proportional cost, reserving 3% of the budget when raising it. It lowers the rate on overspend and limits future attempts after missing over 3% of scheduled frames beyond one frame of tolerance. Recalibrate after a display or workload change. Rates range from 1 FPS to the lower of 60 and the rounded reported refresh rate (60 if unknown). The budget accepts integer percentages from 1 to 100. It is a feedback target. Startup, load changes and even the minimum rate can exceed it. GPU time and compositor CPU are outside the process measurement.
+The [controller](../include/amber8/adaptive.hpp) consumes elapsed wall time, process CPU time and completed frame intervals. The host samples on the first frame at or beyond the configured interval. Spectrum and Sound Rescue keep the 2000 ms default. The controller estimates a whole-number rate assuming locally proportional cost, reserving 3% of the budget when raising it. It lowers the rate on overspend and reduces the rate after missing over 3% of scheduled frames beyond one frame of tolerance. RC2 probes for recovery after delivery improves. Press A to restart calibration. Rates range from 1 FPS to the lower of 60 and the rounded reported refresh rate (60 if unknown). The budget accepts integer percentages from 1 to 100. It is a feedback target. Startup, load changes and even the minimum rate can exceed it. GPU time and compositor CPU are outside the process measurement.
 
 ### Scheduled playback
 

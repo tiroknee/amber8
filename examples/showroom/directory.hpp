@@ -79,14 +79,14 @@ public:
         return changed;
     }
 
-    void draw(amber8::Canvas& c, amber8::Theme t) {
+    void draw(amber8::Canvas& c, amber8::WidgetStyle t) {
         using namespace amber8;
         Widgets ui{c,t};
-        c.clear(t.paper);
+        c.clear(t.background);
         auto label=[&](int x,int y,std::string_view s,Color color,int z=2){
             c.text(s,Point{x,y},TextStyle{Scale{z},color});
         };
-        label(24,18,"STATION DIRECTORY",t.text,3);
+        label(24,18,"STATION DIRECTORY",t.foreground,3);
         label(470,24,"SIMULATED",t.muted);
         c.outline(search,editing?t.accent:t.track,StrokeWidth{2});
         field.draw(ui,search.inset(8),0,editing);
@@ -97,14 +97,14 @@ public:
         list.draw(ui);
         list.scrollbar().draw(ui,{250,122,4,162});
         if (!count()) {
-            label(24,130,"No matches",t.text);
+            label(24,130,"No matches",t.foreground);
             label(276,130,"Try a shorter name",t.muted);
         } else {
             auto i=selected();
             unsigned id=stations.ids[i];
             label(276,99,stations.title(i),t.accent);
             std::snprintf(line,sizeof line,"CH %02u",id+1);
-            label(552,99,line,t.text);
+            label(552,99,line,t.foreground);
             label(276,128,"LINK",t.muted);
             ui.meter({340,130,276,10},55+int(id*17%46));
             c.rect({276,153,340,2},t.track);
@@ -112,7 +112,7 @@ public:
             constexpr const char* messages[]={"BEACON RX","LINK CHECK","SYNC OK","REPORT RX","ACK SENT"};
             for (int n=offset()/24;n<offset()/24+5;++n) {
                 std::snprintf(line,sizeof line,"14:%02d  %-10s -%02u dB",59-n,messages[(n+id)%5],60+(id+3*n)%32);
-                content.text(line,Point{0,n*24},TextStyle{Scale{2},t.text});
+                content.text(line,Point{0,n*24},TextStyle{Scale{2},t.foreground});
             }
             Scrollbar{std::size_t(history.contentSize().height),log.height,std::size_t(offset())}.draw(ui,{612,log.y,4,log.height});
         }

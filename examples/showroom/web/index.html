@@ -259,11 +259,18 @@ function initPad(){
  $('#clear').onclick=()=>{stash();sprite.fill(-1);commitSprite()};
  $('#restore').onclick=()=>{stash();sprite=original.slice();commitSprite()};
  $('#export').onclick=()=>{
-   const bits=Number($('#depth').value), data=packed(bits);
+   const max=(1<<Number($('#depth').value))-1;
+   const data=new Uint8Array(3*256+32);
+   sprite.forEach((v,i)=>{
+     if(v<0)return;
+     const rgb=engine._swatch(Math.round(Math.round(v*max/7)*7/max));
+     data.set([rgb>>16,rgb>>8,rgb],3*i);
+     data[768+(i>>3)]|=1<<(i%8);
+   });
    const rows=[];
    for(let i=0;i<data.length;i+=16)rows.push('    '+Array.from(data.slice(i,i+16)).join(',')+',');
    const source=['#pragma once','#include <amber8/sprite.hpp>',
-    'inline constexpr amber8::Sprite<16,16,'+bits+',true> mySprite{{',...rows,'}};',''].join('\n');
+    'inline constexpr amber8::Sprite<16,16,amber8::Mask::Binary> mySprite{{',...rows,'}};',''].join('\n');
    const a=document.createElement('a');
    a.href=URL.createObjectURL(new Blob([source],{type:'text/plain'}));a.download='sprite.hpp';a.click();
    setTimeout(()=>URL.revokeObjectURL(a.href),1000);

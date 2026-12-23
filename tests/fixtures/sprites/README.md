@@ -1,5 +1,11 @@
 # Synthetic 3×2 sprite fixtures
 
+## RGB v2
+
+The [opaque](rgb.a8) and [masked](rgb-mask.a8) files have flags 00 and 04. Their [opaque](rgb.raw) and [masked](rgb-mask.raw) payloads contain black, 123456, white, green, red and blue in RGB order. Mask byte 3B hides white and leaves black opaque. These bytes are independent of the writer.
+
+## RC1 v1 conversion inputs
+
 These hand-specified bytes are independent of the encoder. Each pair contains a raw payload and the same bytes preceded by an eight-byte v1 header. Rows run together. Read index groups from the low bits first.
 
 | Pair | Depth | Top row | Bottom row | Flags | Payload (hex) |

@@ -23,12 +23,12 @@ double cpuSeconds() {
 
 void sprites(amber8::Canvas& canvas, int tick) {
     using namespace amber8;
-    auto shades = ramp(ice.accent);
-    canvas.clear(ice.paper);
+    static constexpr auto star = artwork::star3.expand(ramp(demo::ice.accent));
+    canvas.clear(demo::ice.background);
     for (int i = 0; i < 48; ++i) {
         int x = (tick * (2 + i%5) + i*97) % 688 - 48;
         int y = 156 + (i%3 - 1)*92 + 48 - std::abs((tick*2 + i*31)%192 - 96);
-        artwork::star3.draw(canvas, Point{x,y}, shades, SpriteStyle{Scale{3}});
+        star.draw(canvas, Point{x,y}, SpriteStyle{Scale{3}});
     }
 }
 
@@ -58,8 +58,8 @@ struct Workload {
             for (int i = last+1; i <= tick; ++i) terminal.event(i,"active");
             terminal.paint(canvas,false);
         } else if (name == "dashboard") {
-            if (!last) demo::spectrum(canvas,amber8::amber,tick*1000/60,rate,false);
-            else demo::updateSpectrum(canvas,amber8::amber,last*1000/60,tick*1000/60,rate,rate);
+            if (!last) demo::spectrum(canvas,demo::amber,tick*1000/60,rate,false);
+            else demo::updateSpectrum(canvas,demo::amber,last*1000/60,tick*1000/60,rate,rate);
         } else if (name == "animation") {
             sprites(canvas,tick);
         } else if (name == "game") {

@@ -3,6 +3,7 @@ build/native/run: benchmarks/reference.cpp $(wildcard reference/core/*.hpp) refe
 	$(CXX) $(CXXFLAGS) -std=c++17 -ffp-contract=off -Ireference/core benchmarks/reference.cpp -o $@
 
 test: build/native/test-widgets build/native/test-input build/native/test-sprites build/native/test-typography build/native/test-graphics build/native/test-views build/native/test-rescue build/native/test-spectrum build/native/test-animation build/native/test-bitmap build/native/test-menu build/native/receiver verify build/native/run build/native/frame build/native/test-core
+	@PYTHONPATH=. python3 -B tests/core/convert_sprite.py
 	@./build/native/test-sprites > build/native/sprites.rgb
 	@./build/native/test-input > build/native/input.txt
 	@./build/native/test-widgets > build/native/widgets.rgb
@@ -26,7 +27,7 @@ build/native/frame: examples/radio/frame.cpp $(radio_headers) $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@
 
-build/native/test-core: tests/core/core.cpp $(radio_headers) $(headers) $(wildcard reference/core/*.hpp)
+build/native/test-core: tests/core/core.cpp $(art_headers) $(radio_headers) $(headers) $(wildcard reference/core/*.hpp)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) -Ireference/core $< -o $@
 
@@ -42,11 +43,11 @@ build/native/receiver: examples/radio/receiver.cpp $(radio_headers) $(headers)
 demo: build/native/receiver
 	python3 examples/radio/live.py
 
-build/native/test-bitmap: tests/examples/bitmap.cpp examples/radio/rnet_bitmap.hpp $(headers)
+build/native/test-bitmap: tests/examples/bitmap.cpp examples/radio/rnet_bitmap.hpp $(art_headers) $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@
 
-build/native/test-spectrum: tests/examples/spectrum.cpp examples/showroom/spectrum.hpp examples/showroom/show.hpp $(headers)
+build/native/test-spectrum: tests/examples/spectrum.cpp examples/radio/styles.hpp examples/showroom/spectrum.hpp examples/showroom/show.hpp $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@
 

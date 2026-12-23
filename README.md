@@ -4,7 +4,9 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
-Choose the [portable core or SDL3 bundle](docs/RELEASE.md) for **1.0.0-rc.1**. Both include the complete header tree and a standalone status example.
+**[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
+
+Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete header tree and a standalone status example.
 
 ![Sound Rescue at dusk, with a helicopter on a rooftop above Seattle’s waterfront](docs/showroom/rescue.png)
 
@@ -41,8 +43,9 @@ Copy [include/amber8](include/amber8/) with its [MIT license](include/amber8/LIC
 
 int main() {
     using namespace amber8;
+    constexpr Color ink{0x89ffad};
     Canvas screen;
-    screen.clear();
+    screen.clear(Color{0x020c09});
     screen.text("SIGNAL", Point{24, 24}, TextStyle{Scale{2}, ink});
     screen.rect(Rect{24, 48, 200, 12}, ink, Opacity{0.25});
     screen.rect(Rect{24, 48, 150, 12}, ink);
@@ -75,7 +78,7 @@ See [all rates and display costs](benchmarks/standard/RESULTS.md) or [run the co
 
 ## Development
 
-**1.0.0-rc.1 · Phase 6.9.** The [original Zero W regression](docs/ZERO-W-REGRESSION.md) passed. Zero 2 W validation remains open. See the [roadmap](docs/ROADMAP.md) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
+**RC1 hardware baseline.** The [original Zero W regression](docs/ZERO-W-REGRESSION.md) passed. Zero 2 W validation remains open. See the [roadmap](docs/ROADMAP.md) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
 
 Run commands from the repository root. Native checks need Python 3, a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
 

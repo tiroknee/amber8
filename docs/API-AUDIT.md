@@ -50,7 +50,7 @@ RNET's `src/icons.js` reads the first pixel from the **high** two bits. [Sprite]
 
 Check appearance separately. RNET skips level zero and uses 33%, 66% and 100% opacity for the other levels. Amber8's unmasked sprite paints level zero black and selects ramp entries 0, 2, 5 and 7. For fidelity on a uniform background, use a derived mask for zero and a custom ramp blended against that background. Test selected and inverted icons too. A varying background needs per-pixel blending for exact parity.
 
-The [pixel editor](../include/amber8/pixel_editor.hpp) uses a masked three-bit icon occupying 128 bytes. Defer generalizing the editor until RNET needs shared editing. Displaying station icons requires no editor changes.
+The [pixel editor](../examples/pixelart/pixel_editor.hpp) uses a masked three-bit icon occupying 128 bytes. Defer generalizing the editor until RNET needs shared editing. Displaying station icons requires no editor changes.
 
 ### 2. Measured width and fitting answer different questions
 
@@ -88,7 +88,7 @@ The following tables cover the 13 library headers and two SDL3 headers. Names ar
 | [widgets.hpp](../include/amber8/widgets.hpp) | `Theme{paper, text, accent, muted, track}`, `phosphor`, `amber`, `ice` | **Keep.** Preserve aggregate field order for custom themes. |
 | [widgets.hpp](../include/amber8/widgets.hpp) | `Widgets{canvas, theme}`, `label`, `button`, `meter`, `toggle` | **Keep.** Canvas is borrowed and theme copied. Document coordinates-first calls, fixed dimensions, disabled focus behavior and meter clamping. Avoid renaming to match Canvas. |
 | [menu.hpp](../include/amber8/menu.hpp) | `Key`, `Action`, `Item{title, enabled}`, `Menu<N>(items)`, `selected`, `press`, `row`, `list` | **Keep.** Preserve wraparound, disabled-item skipping and sentinel N for no selection. Titles borrow storage even after items are copied. Use fixed menus for commands. Keep changing conversation lists in RNET. |
-| [pixel_editor.hpp](../include/amber8/pixel_editor.hpp) | `PixelEditor(initial)`, `Icon`, `Command`, `left`, `top`, `cell`, `sprite`, `canUndo`, `endStroke`, `replace`, `apply`, `press`, `drag`, `draw` | **Experimental.** Keep its 640×360 layout and commands opt-in. The host owns save, load and export. |
+| [pixel_editor.hpp](../examples/pixelart/pixel_editor.hpp) | `PixelEditor(initial)`, `Icon`, `Command`, `left`, `top`, `cell`, `sprite`, `canUndo`, `endStroke`, `replace`, `apply`, `press`, `drag`, `draw` | **Experimental.** Keep its 640×360 layout and commands opt-in. The host owns save, load and export. |
 
 ### Timing and presentation
 
