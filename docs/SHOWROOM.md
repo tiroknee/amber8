@@ -24,6 +24,7 @@ Use make showroom for a resizable 640×360 window. F11 toggles fullscreen. The d
 | Arrows, Tab, Shift+Tab, Home, End | Move focus in receiver and widgets |
 | Enter, Space | Activate, adjust or mute |
 | T | Cycle the palette except on the frozen text scene |
+| R | Reading-font comparison (outside the editor and directory text field) |
 | Up, Down | Resize both Regular and Bold samples on the font scene |
 | C | Toggle a crosshair that tracks the mouse without uploading pixels |
 | F9 | Blank once, then consume the first key or mouse button to wake |
@@ -38,6 +39,10 @@ See the [physical Zero W regression](ZERO-W-REGRESSION.md) for the latest deploy
 Press **T** in the native showroom or select **E Ink** in the browser theme controls. The receiver, widgets, directory, font, symbols, pixel art, editor and spectrum use a neutral white-paper/black-ink style in this mode. The fixed Phosphor reference, original theme role colors and RGB game are deliberate compatibility exceptions; existing packed icon editing remains eight-level for asset compatibility. The pixel-art comparison shows four panels of the same 4-bit source quantized to 2, 4, 8 or 16 tones. Each panel has its own swatch row. The existing editor intentionally retains the old three-bit saved-icon format. The spectrum uses the 16-tone ramp.
 
 The default design target for new themed interfaces is 16 discrete tones of a single hue (4-bit grayscale for E Ink), with meaning preserved in black-and-white. The aim is readable static pages and low-update displays: favor readable contrast, explicit page changes and dirty-region updates; don't rely on continuous animation, color-only indicators or blinking notifications. The E Ink preview checks neutral tones on an LCD/browser, not the panel's refresh latency, ghosting, controller waveforms or actual power use. The app owns redraw cadence and its notification policy; no E Ink hardware driver is provided.
+
+### Reading-font comparison
+
+Press **R** in the native showroom or choose **Reading** (`#reading`) in the browser. The same original paragraph is drawn in the existing 5×7 Amber8 font at 2× and in a provisional proportional 19px reading face derived from Atkinson Hyperlegible Next Regular. Its source revision is pinned in [the font attribution](../examples/showroom/reading/README.md); the pre-generated 4-bit coverage atlas includes separate bearings and advances. This example uses integer metrics and ASCII only; it is a reading experiment, not a stable font-loading or book-layout API. No runtime font engine or font files are needed. Compare at the same physical display scale.
 
 ### Station directory
 

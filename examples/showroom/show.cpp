@@ -7,6 +7,7 @@
 #include "../pixelart/pixel_editor.hpp"
 #include <amber8/animation.hpp>
 #include "spectrum.hpp"
+#include "reading.hpp"
 #include "../pixelart/comparison.hpp"
 #include "../radio/receiver.hpp"
 #include "../radio/rnet.hpp"
@@ -219,6 +220,9 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         lastMs=positionMs;
         lastFps=scanFps;
         scanDirty=false;
+    } else if (scene == 10) {
+        if (!changed) return nullptr;
+        demo::reading::specimen(canvas,receiver.themes[receiver.palette]);
     } else if (scene == 9) {
         if (input) directoryEvent(KeyEvent{Key(key),KeyAction::Down});
         if (!changed && !directoryDirty) return nullptr;

@@ -166,6 +166,11 @@ with sync_playwright() as pw:
     page.keyboard.press("Delete")
     page.keyboard.press("Escape")
     assert directory_frame() == initial
+    page.get_by_text("Reading",exact=True).click()
+    page.get_by_text("E Ink",exact=True).click()
+    page.wait_for_function("scene === 8 && !pending")
+    assert color()==[255,255,255,255]
+    page.locator(".device canvas").screenshot(path="build/web/reading.png")
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

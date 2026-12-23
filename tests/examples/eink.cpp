@@ -25,7 +25,7 @@ int main(int argc,char** argv) {
         for (int i=1;i<16;++i) assert(tones[i]!=tones[i-1]);
     }
     // Exercise the same portable showroom used by both native and browser.
-    for (int scene:{0,1,5,6,7,8,9}) {
+    for (int scene:{0,1,5,6,7,8,9,10}) {
         auto frame=step(scene,-1,3);
         assert(palette()==3);
         verify(frame);
