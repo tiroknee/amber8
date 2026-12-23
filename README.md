@@ -30,7 +30,7 @@ Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Ras
 
 ### Try the showroom
 
-With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of 8×12 terminal and pre-rasterized proportional reading candidates, with the built-in 5×7 retained as a dense reference. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
+With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of the selected ANAKRON 8×12 terminal and pre-rasterized Atkinson Hyperlegible Next reading faces, with the built-in 5×7 retained for dense text and compatibility. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
 
 See the [showroom guide](docs/SHOWROOM.md) for the full controls and offline browser setup.
 

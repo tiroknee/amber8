@@ -65,9 +65,9 @@ Copy a source rectangle to a destination point at 1:1 scale. Accept a Canvas or 
 4. Keep repaint requests distinct from upload tracking so painting does not itself schedule endless repaints. A clean idle frame requires no drawing or upload.
 5. Retain dirty regions through upload and clear the submitted regions only after successful presentation. If upload or presentation fails, retry with the pending regions and any newly affected bounds.
 
-## 3. Typography · D02, D03, D07, D11, D12, D43–D46
+## 3. Typography · D02, D03, D07, D11, D12, D43–D46, D67
 
-Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular and Bold, scaling, color, opacity and spacing. Preserve printable ASCII and the supported UTF-8 repertoire, question-mark fallback and ignored presentation selectors. Keep generated glyph data internal.
+Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular and Bold, scaling, color, opacity and spacing. Preserve printable ASCII and the supported UTF-8 repertoire, question-mark fallback and ignored presentation selectors. Keep generated glyph data internal. Under D67, the normal RNET-style terminal face is ANAKRON 8×12 and the long-form reading face is proportional Atkinson Hyperlegible Next Regular, using pre-generated four-bit coverage at selected logical sizes. The existing bitmap font remains available for dense status and compatibility. The two selected faces currently live in showroom specimens; no change to the stable font API or automatic widget migration is implied.
 
 | Operation | Contract |
 |---|---|
