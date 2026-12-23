@@ -4,7 +4,7 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
-**1.0.0-rc.3** is in development with a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See [local packages](docs/RELEASE.md).
+**[Amber8 1.0.0-rc.3](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.3)** adds a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See the [package guide](docs/RELEASE.md).
 
 **[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
 

@@ -2,7 +2,9 @@
 
 Upgrading from [RC1](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.1)? Follow the [migration guide](MIGRATION.md) before switching to RGB sprites and application-owned colors.
 
-## RC3 local packages
+## RC3 downloads
+
+Download one ZIP and SHA256SUMS from the [RC3 prerelease](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.3). GitHub’s automatic source archives contain the development checkout.
 
 Build with `make test-package` from a clean commit. The ZIPs and SHA256SUMS are in `build/release/1.0.0-rc.3/`. RC2 consumers can rebuild unchanged. The showroom font specimens and Pi build tools stay in the development checkout.
 

@@ -1,6 +1,6 @@
 # Amber8 changelog
 
-## 1.0.0-rc.3 (unreleased)
+## 1.0.0-rc.3
 
 - Add `ToneRamp` and `toneRamp(background, ink)` alongside the existing eight-level ramp. RC2 callers need no changes.
 - Preview E Ink in the showroom, compare 1–4 bit artwork, and inspect ANAKRON and Atkinson Hyperlegible Next alongside the original 5×7 text. The public font API stays unchanged.
