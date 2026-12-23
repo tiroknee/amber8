@@ -1,6 +1,7 @@
 #pragma once
 #include <amber8/widgets.hpp>
 #include "reading/glyphs.hpp"
+#include "reading/terminal_glyphs.hpp"
 
 namespace demo::reading {
 using namespace amber8;
@@ -29,7 +30,7 @@ inline void drawGlyph(Surface& c, int x, int baseline, char ch,const ToneRamp& t
 }
 inline void paragraph(CanvasView& c,std::string_view text,const ToneRamp& tones) {
     int x=0,baseline=18;
-    constexpr int leading=23;
+    constexpr int leading=28;
     while(!text.empty()&&baseline<c.height()) {
         auto end=text.find(' ');
         auto word=text.substr(0,end);
@@ -50,24 +51,65 @@ inline void paragraph(CanvasView& c,std::string_view text,const ToneRamp& tones)
     }
 }
 
+// Fixed 8x12 strike with exact integer magnification. No resampling.
+inline const std::uint8_t* terminalGlyph(char ch) {
+    const auto code=static_cast<unsigned char>(ch);
+    return terminalGlyphs[(code>=32&&code<=126?code:'?')-32];
+}
+inline void terminalText(Surface& c, int x, int y, std::string_view text, int scale, Color ink) {
+    for(char ch:text) {
+        const auto* rows=terminalGlyph(ch);
+        for(int row=0;row<12;++row) {
+            for(int col=0;col<8;) {
+                if(!(rows[row]&(0x80>>col))) {++col; continue;}
+                int start=col++;
+                while(col<8&&(rows[row]&(0x80>>col))) ++col;
+                c.rect({x+start*scale,y+row*scale,(col-start)*scale,scale},ink);
+            }
+        }
+        x+=8*scale;
+    }
+}
+inline void terminalParagraph(CanvasView& c,std::string_view text,int scale,Color ink) {
+    int x=0,y=0;
+    const int advance=8*scale, leading=14*scale;
+    while(!text.empty()&&y+12*scale<=c.height()) {
+        auto end=text.find(' ');
+        auto word=text.substr(0,end);
+        if(x&&x+int(word.size())*advance>c.width()) {x=0;y+=leading;}
+        for(char ch:word) {
+            if(x+advance>c.width()) {x=0;y+=leading;}
+            if(y+12*scale>c.height()) return;
+            terminalText(c,x,y,std::string_view(&ch,1),scale,ink);
+            x+=advance;
+        }
+        if(end==std::string_view::npos) break;
+        text.remove_prefix(end+1);
+        x+=advance;
+    }
+}
+
 inline void specimen(Canvas& c,WidgetStyle theme) {
     constexpr std::string_view passage=
         "The morning is quiet. The radio listened while you slept. "
-        "A few messages wait in the inbox. Read them when you are ready. "
-        "No noise and no screen demanding your attention.";
+        "A few messages wait. Read them when you are ready.";
     c.clear(theme.background);
-    c.text("READING / FONT COMPARISON",Point{16,12},TextStyle{Scale{2},theme.accent});
+    c.text("TERMINAL / READING FONTS",Point{16,12},TextStyle{Scale{2},theme.accent});
     c.rect({16,36,608,2},theme.track);
-    c.text("AMBER8 5x7 / 2X",Point{16,48},TextStyle{Scale{2},theme.accent});
+    c.text("8x12 TERMINAL / 2X",Point{16,48},TextStyle{Scale{2},theme.accent});
     c.text("ATKINSON NEXT / 19 PX",Point{332,48},TextStyle{Scale{2},theme.accent});
-    c.rect({316,45,2,265},theme.track);
-    TextStyle standard{Scale{2},theme.foreground};
-    standard.wrap=TextWrap::Word;
-    standard.lineSpacing=LineSpacing{9};
-    c.text(passage,Rect{16,77,286,232},standard);
-    auto right=c.region({332,74,292,240});
+    c.rect({316,45,2,229},theme.track);
+    auto left=c.region({16,74,292,200});
+    terminalParagraph(left,passage,2,theme.foreground);
+    auto right=c.region({332,76,292,198});
     paragraph(right,passage,toneRamp(theme.background,theme.foreground));
-    c.rect({16,317,608,2},theme.track);
-    c.text("SAME TEXT / SAME CANVAS / 4-BIT COVERAGE",Point{16,331},TextStyle{Scale{2},theme.muted});
+    c.rect({16,281,608,2},theme.track);
+    c.text("8x12 AT 1X",Point{16,291},TextStyle{Scale{1},theme.accent});
+    c.text("5x7 AT 1X (DENSE STATUS)",Point{332,291},TextStyle{Scale{1},theme.accent});
+    constexpr std::string_view status="Relay 07:30 | O0 I1l 5S B8";
+    terminalText(c,16,307,status,1,theme.foreground);
+    c.text(status,Point{332,309},TextStyle{Scale{1},theme.foreground});
+    c.rect({16,328,608,2},theme.track);
+    c.text("MATCHED X-HEIGHT / 640x360 LOGICAL PIXELS",Point{16,339},TextStyle{Scale{1},theme.muted});
 }
 }

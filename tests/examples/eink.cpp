@@ -2,6 +2,7 @@
 #include "../../examples/radio/styles.hpp"
 #include "../../examples/pixelart/pixel_editor.hpp"
 #include "../../examples/pixelart/art.hpp"
+#include "../../examples/showroom/reading.hpp"
 #include <cassert>
 #include <cstdio>
 #include <fstream>
@@ -24,6 +25,25 @@ int main(int argc,char** argv) {
         assert(tones.front()==Color{} && tones.back()==t.accent);
         for (int i=1;i<16;++i) assert(tones[i]!=tones[i-1]);
     }
+    // Native terminal glyphs are true 8x12 cells, with exact integer scaling.
+    static_assert(sizeof(demo::reading::terminalGlyphs)==95*12);
+    Canvas native{8,12}, doubled{16,24};
+    native.clear(Color{0xffffff}); doubled.clear(Color{0xffffff});
+    demo::reading::terminalText(native,0,0,"Hg",1,Color{});
+    demo::reading::terminalText(doubled,0,0,"Hg",2,Color{});
+    unsigned foreground=0;
+    for(int y=0;y<12;++y) for(int x=0;x<8;++x) {
+        auto p=native.data()[y*8+x];
+        foreground+=p==0;
+        assert(p==0 || p==0xffffff);
+        for(int dy=0;dy<2;++dy) for(int dx=0;dx<2;++dx)
+            assert(doubled.data()[(2*y+dy)*16+2*x+dx]==p);
+    }
+    assert(foreground>0 && foreground<96);
+    assert(demo::reading::glyph('x').height==10);
+    auto xRows=demo::reading::terminalGlyph('x');
+    int xHeight=0; for(int i=0;i<12;++i) xHeight+=xRows[i]!=0;
+    assert(2*xHeight==demo::reading::glyph('x').height);
     // Exercise the same portable showroom used by both native and browser.
     for (int scene:{0,1,5,6,7,8,9,10}) {
         auto frame=step(scene,-1,3);

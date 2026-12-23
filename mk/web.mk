@@ -63,8 +63,8 @@ build/web/logo.path: tools/generators/logo.cpp $(headers)
 	$(CXX) $(flags) $< -o build/web/logo
 	./build/web/logo > $@
 
-build/web/index.html: build/web/show.js build/web/logo.path examples/showroom/web/index.html examples/showroom/web/symbols.json include/amber8/LICENSE examples/showroom/reading/OFL.txt
-	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("examples/showroom/web/index.html").read_text().replace("GLYPH_EIGHT", P("build/web/logo.path").read_text()).replace("/*CATALOG*/",P("examples/showroom/web/symbols.json").read_text()).replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->").replace("<!--READING-LICENSE-->", "<!--"+P("examples/showroom/reading/OFL.txt").read_text()+"-->"))'
+build/web/index.html: build/web/show.js build/web/logo.path examples/showroom/web/index.html examples/showroom/web/symbols.json include/amber8/LICENSE examples/showroom/reading/OFL.txt examples/showroom/reading/ANAKRON-OFL.txt
+	python3 -c 'from pathlib import Path as P; P("$@").write_text(P("examples/showroom/web/index.html").read_text().replace("GLYPH_EIGHT", P("build/web/logo.path").read_text()).replace("/*CATALOG*/",P("examples/showroom/web/symbols.json").read_text()).replace("/*ENGINE*/",P("$<").read_text()).replace("<!--LICENSE-->", "<!--"+P("include/amber8/LICENSE").read_text()+"-->").replace("<!--READING-LICENSE-->", "<!--"+P("examples/showroom/reading/OFL.txt").read_text()+"-->").replace("<!--TERMINAL-LICENSE-->", "<!--"+P("examples/showroom/reading/ANAKRON-OFL.txt").read_text()+"-->"))'
 
 test-browser: web
 	$(BROWSER_PYTHON) tests/web/browser.py
