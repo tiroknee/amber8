@@ -29,13 +29,21 @@ def disc(x,y,r,v):
 
 def emit(name):
     mask=-1 in pixels
-    for bits in (1,2,3):
+    for bits in (1,2,3,4):
         size=(len(pixels)*bits+7)//8
         data=bytearray(size+((len(pixels)+7)//8 if mask else 0))
         for i,value in enumerate(pixels):
             if value<0: continue
             if mask: data[size+i//8]|=1<<(i%8)
             index=(value*((1<<bits)-1)+3)//7
+            if bits==4 and 0<value<7:
+                # Author subtle extra tones inside coherent fills, not at
+                # silhouette boundaries. Older assets remain byte-for-byte
+                # unchanged; the showroom quantizes this common source.
+                x,y=i%W,i//W
+                if 0<x<W-1 and 0<y<H-1 and all(
+                    pixels[j]==value for j in (i-1,i+1,i-W,i+W)):
+                    index+=(-1,0,1)[(y//2)%3]
             for b in range(bits):
                 p=i*bits+b
                 data[p//8]|=((index>>b)&1)<<(p%8)

@@ -39,6 +39,22 @@ int main(int argc,char** argv) {
         }
         assert(!step(scene,-1,-1));
     }
+    // The bottom-right 4-bit panel must show each distinct tone, and actual
+    // source artwork (not just the swatches) must include all 16 indices.
+    auto comparison=step(7,-1,3);
+    verify(comparison);
+    for (unsigned i=0;i<16;++i)
+        assert(comparison[204*640+324+i*19]==paper[i].value());
+    bool used[16]{};
+    for (unsigned y=0;y<64;++y) for (unsigned x=0;x<96;++x) {
+        int v=artwork::radio4.at(x,y);
+        if(v>=0) used[v]=true;
+    }
+    for (unsigned y=0;y<48;++y) for (unsigned x=0;x<96;++x) {
+        int v=artwork::lake4.at(x,y);
+        if(v>=0) used[v]=true;
+    }
+    for (bool included:used) assert(included);
     PixelEditor editor{artwork::star3};
     verify(drawEditor(editor,3,""));
     for (int i=0;i<8;++i) assert(swatch(i)==demo::artworkRamp(demo::eink)[i].value());

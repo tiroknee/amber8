@@ -35,7 +35,7 @@ See the [physical Zero W regression](ZERO-W-REGRESSION.md) for the latest deploy
 
 ### E Ink preview and tonal policy
 
-Press **T** in the native showroom or select **E Ink** in the browser theme controls. The receiver, widgets, directory, font, symbols, pixel art, editor and spectrum use a neutral white-paper/black-ink style in this mode. The fixed Phosphor reference, original theme role colors and RGB game are deliberate compatibility exceptions; existing packed icon editing remains eight-level for asset compatibility. The pixel-art comparison includes a shared 16-tone swatch strip between the radio and landscape images. The spectrum uses the 16-tone ramp.
+Press **T** in the native showroom or select **E Ink** in the browser theme controls. The receiver, widgets, directory, font, symbols, pixel art, editor and spectrum use a neutral white-paper/black-ink style in this mode. The fixed Phosphor reference, original theme role colors and RGB game are deliberate compatibility exceptions; existing packed icon editing remains eight-level for asset compatibility. The pixel-art comparison shows four panels of the same 4-bit source quantized to 2, 4, 8 or 16 tones. Each panel has its own swatch row. The existing editor intentionally retains the old three-bit saved-icon format. The spectrum uses the 16-tone ramp.
 
 The default design target for new themed interfaces is 16 discrete tones of a single hue (4-bit grayscale for E Ink), with meaning preserved in black-and-white. The aim is readable static pages and low-update displays: favor readable contrast, explicit page changes and dirty-region updates; don't rely on continuous animation, color-only indicators or blinking notifications. The E Ink preview checks neutral tones on an LCD/browser, not the panel's refresh latency, ghosting, controller waveforms or actual power use. The app owns redraw cadence and its notification policy; no E Ink hardware driver is provided.
 
@@ -53,7 +53,7 @@ The [shared screen](../examples/showroom/directory.hpp) uses TextInput, a ListVi
 
 Run `./build/native/showroom --editor --2x` after `make sdl3`, or press **9**. Amber8 draws the editor directly on its 640×360 canvas. Custom icons remain separate from the font.
 
-Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at three bit depths and E to resume editing.
+Drag to paint, right-drag to erase and click a shade to select it. The keyboard controls are arrows to move, Space to paint, X to erase and Tab or Shift+Tab to cycle shades. U undoes a stroke, N clears the grid and R restores the star. Press 6 to compare the current icon at four bit depths and E to resume editing.
 
 S saves one 128-byte raw masked editor project (separate from headered v2 assets) to `icon.a8` and L loads it. H exports `icon.hpp` with a C++17 RGB `mySprite` in the current theme. The header contains a standalone sprite definition. Both files use the SDL preference directory for tiroknee/Amber8. The console reports each saved path. Saving or exporting again replaces the corresponding file. Save before quitting.
 

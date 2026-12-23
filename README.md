@@ -26,7 +26,7 @@ Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Ras
 | --- | --- |
 | ![Green receiver readout tuned to 145.500 MHz with a signal meter and command bar](docs/showroom/receiver.png) | ![Amber spectrum sweep showing signal peaks from 144 to 146 MHz](docs/showroom/spectrum.png) |
 | **An audio control panel** | **Pixel art for a game or device** |
-| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four and eight shades](docs/showroom/art.png) |
+| ![Six adjustable audio levels with volume selected](docs/showroom/widgets.png) | ![Blue radio, landscape and icons drawn with two, four, eight and sixteen shades](docs/showroom/art.png) |
 
 ### Try the showroom
 

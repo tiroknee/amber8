@@ -109,4 +109,4 @@ See the [RNET comparison and Pi workflow](../benchmarks/compare/README.md).
 
 ### E Ink preview
 
-`make test` includes the shared-showroom E Ink check: 16 ordered neutral values, all grayscale preview pixels divisible by 17 in each supported scene and the editor, normal theme return, idle suppression, and spectrum partial redraw parity. `make test-web` and `make test-browser` exercise the added theme through their existing entry points. The reference scene and RGB game remain unchanged. These are software checks; they do not test a physical panel or power use.
+`make test` includes the shared-showroom E Ink check: 16 ordered neutral values, all grayscale preview pixels divisible by 17 in each supported scene and the editor, normal theme return, 1/2/3/4-bit swatches, shared-source quantization, idle suppression, and spectrum partial redraw parity. `make test-web` and `make test-browser` exercise the added theme through their existing entry points. The reference scene and RGB game remain unchanged. These are software checks; they do not test a physical panel or power use.

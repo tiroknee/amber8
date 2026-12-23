@@ -4,40 +4,41 @@
 
 namespace art {
 using namespace amber8;
+// The editor still saves the legacy 3-bit format. Show that custom star
+// quantized from its existing source; do not invent precision in user art.
 inline auto custom = artwork::star3;
 inline bool changed = false;
 
-template<class Radio,class Lake,class Icon>
-void column(Canvas& c, int x, const Ramp& shades, const char* title,
-            const Radio& radio, const Lake& lake, const Icon& smile,
-            const Icon& folder, const Icon& heart) {
-    TextStyle heading{Scale{2},shades[7]};
-    heading.horizontal = HorizontalAlign::Center;
-    c.text(title, Point{x+96,16}, heading);
-    for (int i=0;i<8;++i)
-        c.rect({x+i*24,39,24,8},shades[Radio::shade((i*((1<<Radio::depth)-1)+3)/7)]);
-    c.rect({x,54,192,128},shades[0]);
-    radio.expand(shades).draw(c,Point{x,54},SpriteStyle{Scale{2}});
-    lake.expand(shades).draw(c,Point{x,190},SpriteStyle{Scale{2}});
-    smile.expand(shades).draw(c,Point{x,298},SpriteStyle{Scale{3}});
-    heart.expand(shades).draw(c,Point{x+48,298},SpriteStyle{Scale{3}});
-    folder.expand(shades).draw(c,Point{x+96,298},SpriteStyle{Scale{3}});
-    for (int row=0;row<16;++row)
-        for (int col=0;col<16;++col) {
-            int v=custom.at(col,row);
-            if (v>=0) c.rect({x+144+col*3,298+row*3,3,3},
-                shades[Icon::shade((v*((1<<Icon::depth)-1)+3)/7)]);
-        }
-}
-inline void draw(Canvas& c,WidgetStyle theme) {
+inline void panel(Canvas& c, int x, int y, const ToneRamp& tones,
+                  unsigned depth, const char* title) {
     using namespace artwork;
-    auto colors=demo::artworkRamp(theme);
-    c.clear(colors[0]);
-    column(c,16,colors,"1 BIT / 2",radio1,lake1,smile1,folder1,heart1);
-    column(c,224,colors,"2 BIT / 4",radio2,lake2,smile2,folder2,heart2);
-    column(c,432,colors,"3 BIT / 8",radio3,lake3,smile3,folder3,heart3);
-    // Show the new 16-tone target separately from the legacy source art.
+    TextStyle heading{Scale{2},tones[15]};
+    c.text(title, Point{x+4,y+2}, heading);
+    const unsigned max=(1u<<depth)-1;
+    // Exactly 2/4/8/16 equally sized swatches of the selected quantization.
+    for (unsigned i=0;i<=max;++i) {
+        int left=x+int(i*304/(max+1)),right=x+int((i+1)*304/(max+1));
+        c.rect({left,y+20,right-left,9},tones[(i*15+max/2)/max]);
+    }
+    radio4.expand(tones,depth).draw(c,Point{x,y+34},SpriteStyle{Scale{2}});
+    lake4.expand(tones,depth).draw(c,Point{x+206,y+36},SpriteStyle{Scale{1}});
+    smile4.expand(tones,depth).draw(c,Point{x+206,y+88},SpriteStyle{Scale{2}});
+    heart4.expand(tones,depth).draw(c,Point{x+248,y+88},SpriteStyle{Scale{2}});
+    folder4.expand(tones,depth).draw(c,Point{x+206,y+124},SpriteStyle{Scale{2}});
+    // Default star comes from the real 4-bit source; when edited, keep the
+    // custom 3-bit data unchanged and only map its values for preview.
+    if (custom.data==star3.data)
+        star4.expand(tones,depth).draw(c,Point{x+248,y+124},SpriteStyle{Scale{2}});
+    else
+        custom.expand(tones,depth).draw(c,Point{x+248,y+124},SpriteStyle{Scale{2}});
+}
+
+inline void draw(Canvas& c,WidgetStyle theme) {
     auto tones=demo::themeTones(theme);
-    for (int i=0;i<16;++i) c.rect({16+i*38,182,38,7},tones[i]);
+    c.clear(tones[0]);
+    panel(c,12,6,tones,1,"1 BIT / 2");
+    panel(c,324,6,tones,2,"2 BIT / 4");
+    panel(c,12,184,tones,3,"3 BIT / 8");
+    panel(c,324,184,tones,4,"4 BIT / 16");
 }
 }
