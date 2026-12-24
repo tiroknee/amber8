@@ -10,7 +10,7 @@ import tempfile
 
 stable = set("version geometry style input layout viewport typography result color canvas sprite widgets menu scroll text_input animation invalidation".split())
 optional = {"adaptive", "effects"}
-internal = {"shapes", "font", "bold", "symbols", "utf8"}
+internal = {"typeface", "shapes", "font", "bold", "symbols", "utf8"}
 headers = stable | optional | {"amber8"}
 source = Path(__file__).resolve().parent
 repository = source.parents[1]
@@ -39,6 +39,16 @@ def stage(root):
     for name in documents:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(repository / name, root / name)
+
+    # Compile the runtime from the staged distribution without a generator.
+    for name in ("src/typography.cpp","reference/LICENSE","reference/REVISION",
+                 "fonts/README.md","fonts/ANAKRON-OFL.txt","fonts/AtkinsonHyperlegibleNext.txt",
+                 "fonts/AtkinsonHyperlegibleMono.txt"):
+        (root/name).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy(repository/name,root/name)
+    generated=repository/"build/typography"
+    for name in ["faces.inc", *re.findall(r'#include "([A-Za-z0-9]+.inc)"',(generated/"faces.inc").read_text())]:
+        shutil.copy(generated/name,root/"src"/name)
 
     # The trial excludes host sources, maintenance notes and repository fixtures.
     # Preserve their labels without leaving links to files outside the trial.
@@ -102,6 +112,7 @@ if sys.argv[1:] == ["--stage"]:
     print(f"Staged headers and documentation in {root}")
     sys.exit(0)
 
+link = shlex.split(sys.argv[3])
 compiler = shlex.split(sys.argv[1]) + shlex.split(sys.argv[2]) + ["-std=c++17", "-Iinclude"]
 with tempfile.TemporaryDirectory(dir="build/native") as directory:
     root = Path(directory)
@@ -119,7 +130,7 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
         for number, example in enumerate(examples, 1):
             total += 1
             code = f'#line 1 "{page} example {number}"\n' + example
-            subprocess.run(compiler + ["-x", "c++", "-", "-o", "example"], cwd=root,
+            subprocess.run(compiler + ["-x", "c++", "-", "-x", "none", "-o", "example"] + link, cwd=root,
                            input=code, text=True, check=True)
             subprocess.run(["./example"], cwd=root, check=True)
         if page == "docs/USING-AMBER8.md":
@@ -129,7 +140,7 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
     # Preserve the first independent consumer as a source and pixel fixture.
     # It is deliberately absent from --stage so a new trial starts empty.
     shutil.copy(repository / "examples/status/main.cpp", root / "station.cpp")
-    subprocess.run(compiler + ["station.cpp", "-o", "station"], cwd=root, check=True)
+    subprocess.run(compiler + ["station.cpp", "-o", "station"] + link, cwd=root, check=True)
     subprocess.run(["./station"], cwd=root, check=True)
     check_status(root)
 
@@ -137,7 +148,7 @@ with tempfile.TemporaryDirectory(dir="build/native") as directory:
         shutil.copy(source / name, root)
 
     for mode in ("-UNDEBUG", "-DNDEBUG"):
-        subprocess.run(compiler + [mode, "api.cpp", "api_consumer.cpp", "-o", "consumer"],
+        subprocess.run(compiler + [mode, "api.cpp", "api_consumer.cpp", "-o", "consumer"] + link,
                        cwd=root, check=True)
         subprocess.run(["./consumer"], cwd=root, check=True)
         if mode == "-UNDEBUG":

@@ -42,6 +42,7 @@ public:
 // Canvas and its non-owning views share this drawing interface.
 class Surface {
     friend class Canvas;
+    friend class TextLayout;
     friend class CanvasView;
     friend class SpriteView;
     friend class ListView;
@@ -322,24 +323,16 @@ private:
             font::detail::Glyph g(code);
             if (g.heavy(style)) {
                 font::detail::bold(g.letter(),g.symbol ? 0 : g.ascii,scale,spacing!=0,paint);
-            } else if (auto symbol = g.symbol) {
-                for (int r=0; r<symbol->height; ++r) {
-                    auto row=font::rows[symbol->offset+r];
-                    for (int b=0; b<symbol->width; ++b)
-                        if (row & (1 << (symbol->width-b-1)))
-                            fill(pen+b*scale, y+r*scale, scale, scale, c, opacity, &batch);
-                }
             } else {
-                auto bits = font::glyph[font::chars.find(g.ascii)];
-                for (int r = 0; r < 7; ++r) {
-                    // Clip and track one horizontal run at a time.
-                    unsigned row = (bits >> ((6-r)*8)) & 31;
-                    for (int b = 0; b < 5;) {
-                        if (!(row & (16 >> b))) { ++b; continue; }
-                        int first = b++;
-                        while (b < 5 && (row & (16 >> b))) ++b;
-                        fill(pen+first*scale, y+(r+g.drop)*scale,
-                             (b-first)*scale, scale, c, opacity, &batch);
+                const auto& mask=font::detail::cell(g.symbol ? g.symbol->code : char32_t(g.ascii));
+                const int columns=g.columns();
+                for (int r=0;r<g.rows();++r) {
+                    unsigned row=mask.rows[r];
+                    for (int b=0;b<columns;) {
+                        if (!(row & (1u<<(columns-1-b)))) {++b;continue;}
+                        int first=b++;
+                        while (b<columns && (row & (1u<<(columns-1-b)))) ++b;
+                        fill(pen+first*scale,y+r*scale,(b-first)*scale,scale,c,opacity,&batch);
                     }
                 }
             }
@@ -367,6 +360,17 @@ inline std::int64_t halfFloor(std::int64_t n) { return n/2 - (n%2 < 0); }
 
 inline void Surface::text(std::string_view label, Point at, const TextStyle& style) {
     if (label.empty() || !clip_.width) return;
+    if (style.font) {
+        auto layout=TextLayout::prepare(label,style);
+        if (!layout) return;
+        auto size=layout.value().size();
+        int dx=style.horizontal==HorizontalAlign::Left ? 0 :
+               style.horizontal==HorizontalAlign::Center ? int(detail::halfFloor(-size.width)) : -size.width;
+        int dy=style.vertical==VerticalAlign::Top ? 0 :
+               style.vertical==VerticalAlign::Middle ? int(detail::halfFloor(-size.height)) : -size.height;
+        layout.value().draw(*this,at.movedBy(dx,dy),style.opacity);
+        return;
+    }
     if (style.horizontal==HorizontalAlign::Left && style.vertical==VerticalAlign::Top &&
         label.find('\n')==std::string_view::npos && label.find('\r')==std::string_view::npos) {
         paintLine(label,false,at.x,at.y,style);
@@ -388,6 +392,16 @@ inline void Surface::text(std::string_view label, Point at, const TextStyle& sty
 inline void Surface::text(std::string_view label, Rect box, const TextStyle& style) {
     auto view = region(box);
     if (label.empty() || !view.clip_.width) return;
+    if (style.font) {
+        auto layout=TextLayout::prepare(label,style,box.size());
+        if (!layout) return;
+        auto size=layout.value().size();
+        int w=box.width-size.width,h=box.height-size.height;
+        int x=style.horizontal==HorizontalAlign::Left ? 0 : style.horizontal==HorizontalAlign::Right ? w : w/2;
+        int y=style.vertical==VerticalAlign::Top ? 0 : style.vertical==VerticalAlign::Bottom ? h : h/2;
+        layout.value().draw(view,{x,y},style.opacity);
+        return;
+    }
     Wide top = 0;
     if (style.vertical!=VerticalAlign::Top) {
         Wide spare = box.height-font::measure(label,box.size(),style).height;

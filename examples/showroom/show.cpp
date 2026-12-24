@@ -32,6 +32,18 @@ Radio radio;
 int active = -1;
 Menu<6> list{std::array<Item,6>{{{"VOLUME"},{"SQUELCH"},{"BALANCE"},{"GAIN"},{"FILTER"},{"OUTPUT"}}}};
 int levels[] = {72,38,50,88,64,22};
+static char readingSample[512]{};
+static int readingSize=21,readingWeight=450,readingLeading=1;
+static bool readingDirty=false;
+extern "C" void setReading(const char* value,int size,int weight,int leading) {
+    readingSample[0]=0;
+    TextInput field{readingSample,sizeof readingSample};
+    if (value) field.handle(TextEvent{value});
+    readingSize=std::clamp(size,12,32);
+    readingWeight=weight==400 || weight==650 ? weight : 450;
+    readingLeading=std::clamp(leading,0,12);
+    readingDirty=true;
+}
 char sample[193] = "Amber8 / Radio 145.5 MHz";
 int zoom = 4;
 bool edited = false;
@@ -221,8 +233,10 @@ extern "C" const std::uint32_t* step(int scene, int key, int theme) {
         lastFps=scanFps;
         scanDirty=false;
     } else if (scene == 10) {
-        if (!changed) return nullptr;
-        demo::reading::specimen(canvas,receiver.themes[receiver.palette]);
+        if (!changed && !readingDirty) return nullptr;
+        readingDirty=false;
+        demo::reading::specimen(canvas,receiver.themes[receiver.palette],readingSize,
+                                readingWeight,readingSample,readingLeading);
     } else if (scene == 9) {
         if (input) directoryEvent(KeyEvent{Key(key),KeyAction::Down});
         if (!changed && !directoryDirty) return nullptr;

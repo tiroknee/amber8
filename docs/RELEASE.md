@@ -1,32 +1,31 @@
-# Amber8 1.0.0-rc.4 packages
+# Amber8 1.0.0-rc.5 packages
 
-Upgrading from [RC1](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.1)? Follow the [migration guide](MIGRATION.md) before switching to RGB sprites and application-owned colors.
+RC5 adds TrueType typography. Both source bundles require C++17, SDL3 3.2 or later and SDL3_ttf 3.2.2 or later with FreeType and HarfBuzz. See the [migration guide](MIGRATION.md) and [build instructions](USING-AMBER8.md).
 
-## RC4 bundles
+## Pick one bundle
 
-Choose one ZIP and its matching SHA256SUMS. GitHub’s automatic source archives contain the development checkout.
+- `amber8-core-1.0.0-rc.5.zip` includes the headers, compiled runtime source, embedded font data, licenses, [API reference](API.md) and [status example](../examples/status/main.cpp).
+- `amber8-sdl3-1.0.0-rc.5.zip` adds Display and input adapters, the [API contract](RC4-API.md) and [single-frame example](../examples/sdl3/main.cpp). Use this bundle for an SDL3 host such as RNET.
 
-Build with `make test-package` from a clean commit. The ZIPs and SHA256SUMS are in `build/release/1.0.0-rc.4/`. RC3 consumers can rebuild unchanged. The showroom font specimens and Pi build tools stay in the development checkout.
+Compare the ZIP's SHA-256 digest with its entry in SHA256SUMS. Extract into a fresh directory. Pin VERSION and REVISION together. Keep LICENSE, fonts/*.txt, reference/LICENSE and reference/REVISION with redistributed code.
 
-- `amber8-core-1.0.0-rc.4.zip` contains the portable C++17 headers, [application guide](USING-AMBER8.md), API reference and [status example](../examples/status/main.cpp).
-- `amber8-sdl3-1.0.0-rc.4.zip` includes the same distribution plus supported SDL3 Display and input translation, the [API contract](RC4-API.md) and [single-frame example](../examples/sdl3/main.cpp). Supply SDL 3.2 or newer separately. The SDL3 bundle needs only `-Iinclude` for `<amber8/sdl3.hpp>`. Retain `-Ibackends` for legacy includes. Effects and its presentation overload, AdaptiveRate and event waiting remain experimental.
+## Build a consumer
 
-Compare the output of `shasum -a 256 amber8-*.zip` with the matching lines in SHA256SUMS. Extract the ZIP and run these commands from its top-level directory.
+Compile src/typography.cpp once. Keep src/*.inc beside it. Run from the extracted directory with the development libraries available through pkg-config.
 
 ```sh
-c++ -std=c++17 -Iinclude examples/status/main.cpp -o status
+c++ -std=c++17 -Iinclude $(pkg-config --cflags sdl3-ttf sdl3) -c src/typography.cpp -o type.o
+c++ -std=c++17 -Iinclude examples/status/main.cpp type.o $(pkg-config --libs sdl3-ttf sdl3) -o status
 ./status
 ```
 
-The example writes before.ppm and after.ppm. To smoke-test the SDL3 bundle with pkg-config, run the following. The program presents one frame and exits.
+The status example writes before.ppm and after.ppm. For the SDL3 bundle also check software presentation.
 
 ```sh
-c++ -std=c++17 -Iinclude examples/sdl3/main.cpp $(pkg-config --cflags --libs sdl3) -o frame
+c++ -std=c++17 -Iinclude examples/sdl3/main.cpp type.o $(pkg-config --cflags --libs sdl3-ttf sdl3) -o frame
 SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./frame
 ```
 
-Keep VERSION, REVISION (Amber8 commit), LICENSE and the original [license](../reference/LICENSE) and [revision](../reference/REVISION) with redistributed code. Pin the whole bundle together. See the [changelog](../CHANGELOG.md) and [migration guide](MIGRATION.md).
+## Verify the candidate
 
-## Maintaining a release from a clean source checkout
-
-Run `make package` to create both ZIPs and SHA256SUMS under `build/release/1.0.0-rc.4/`. Run `make test-package` to rebuild, check both inventories and checksums, extract into fresh directories, compile and run the status application against each copy, compare its reviewed frames and exercise SDL3 with a software renderer. Only the SDL3 check needs that SDK. Keep the tag on the recorded commit. Physical displays and RNET require separate validation.
+From a clean source commit run `make test-package`. It creates both ZIPs and SHA256SUMS under `build/release/1.0.0-rc.5/`, verifies archive contents, builds both extracted consumers, checks reviewed frames and tests software presentation. Use `make test-package-stage` during development. Stable release validation includes separate physical display and RNET checks.

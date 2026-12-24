@@ -1,10 +1,18 @@
 # Building applications with Amber8
 
-Amber8 draws into memory. Your application owns state and decides when to repaint. A host callback sends pixels to a display, file or test buffer. You can build the first screen with a C++17 compiler and the standard library alone.
+Amber8 draws into memory. Your application owns state and decides when to repaint. A host callback sends pixels to a display, file or test buffer. RC5 links SDL3 and SDL3_ttf even for an offscreen application.
+
+## Install the runtime
+
+Use C++17 and SDL3 3.2 or later with SDL3_ttf 3.2.2 or later built with FreeType and HarfBuzz. Debian 13 development packages are `libsdl3-dev`, `libsdl3-ttf-dev` and `pkg-config`. No video driver or window is needed for text.
+
+**Checkout.** Run `make typography` with Python 3 and pip. The first build installs fontTools under `build/typography/python` and generates embedded font data. Make uses pkg-config when it finds sdl3-ttf. Otherwise it verifies a pinned SDL_ttf source archive and compiles it locally against installed SDL3, FreeType and HarfBuzz. On macOS without pkg-config use Homebrew sdl3, freetype and harfbuzz. Generated assets stay in build/. Run `make print-type-libs` for this build’s link arguments.
+
+**Source packages.** Both bundles supply `src/typography.cpp` and the matching embedded .inc files. Compile that source once and link the system libraries. Ship the font notices and the reference license and revision with your application. Keep the distribution’s dependency licenses with any libraries you redistribute. The SDL3 bundle also supplies display and event adapters.
 
 ## Install the headers
 
-Keep the supplied `include/amber8/` tree intact, including its license and implementation headers. Add the **parent of amber8** to the compiler include path. Prefer `#include <amber8/amber8.hpp>`. No library to link, SDK, reference checkout, font files or generator is required. Pin a revision or release in your application and record `amber8::version::string` when reporting issues.
+Keep the supplied `include/amber8/` tree intact, including its license and implementation headers. Add the **parent of amber8** to the compiler include path. Prefer `#include <amber8/amber8.hpp>`. Embedded faces need no external font path at runtime. Pin a revision or release in your application and record `amber8::version::string` when reporting issues.
 
 For an application that vendors Amber8 at `vendor/amber8/`, retain its documentation next to `include/`. Add this line to the application's own `AGENTS.md`.
 
@@ -64,7 +72,11 @@ int main() {
 Run from a writable directory containing `main.cpp` and `include/`. Use `-Ivendor/amber8/include` instead for the vendor layout above.
 
 ```sh
-c++ -std=c++17 -O2 -Iinclude main.cpp -o battery
+# Development checkout
+make typography
+c++ -std=c++17 -O2 -Iinclude main.cpp $(make -s print-type-libs) -o battery
+# In an extracted development bundle use this command instead
+# c++ -std=c++17 -O2 -Iinclude main.cpp src/typography.cpp $(pkg-config --cflags --libs sdl3-ttf sdl3) -o battery
 ./battery
 ```
 
@@ -97,4 +109,4 @@ The linked guides contain compiled examples. See the [header reference](API.md),
 - A default 640×360 canvas uses 921,600 bytes for pixels. Allocate it once. A view shares pixels and clips locally. A clone allocates another framebuffer. Recreate views and reacquire pointers after moving an owner.
 - Keep borrowed text, editable buffers, providers and sprite payloads alive. Check a Result before accessing its value. Direct writes through `data()` need explicit invalidation.
 - Write `Point{x,y}` or `Rect{x,y,w,h}` explicitly for overloaded text calls. Coordinates are logical pixels. Use `Color{0xffb43e}` for RGB.
-- The font has a fixed repertoire. Complex text shaping, arbitrary font loading and general image decoding are outside the core. Hosts provide windows, file access, clipboard, event translation and clocks. The library supplies no application focus manager, transport or persistent storage.
+- The default grid has a fixed repertoire. Explicit TrueType faces use SDL3_ttf shaping. Hosts supply custom font bytes and image decoding. Hosts provide windows, file access, clipboard, event translation and clocks. The library supplies no application focus manager, transport or persistent storage.

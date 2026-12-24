@@ -1,5 +1,7 @@
 # Original Zero W build and deployment
 
+Run `make type-ports` once with the local Emscripten SDK active. Both Pi cross builds use llvm-ar and compile SDL3_ttf, FreeType and HarfBuzz into the executable. The Pi still needs SDL3. Override TYPE_FT and TYPE_HB with unpacked source roots for other SDK layouts. Before redistributing binaries include the licenses of the statically linked libraries and all bundled fonts.
+
 Use the Mac for compilation. The test device runs 32-bit Raspberry Pi OS Trixie on ARMv6 with SDL3 installed. This workflow updates an existing Amber8 showroom service. It does not provision a blank SD card.
 
 ## First setup

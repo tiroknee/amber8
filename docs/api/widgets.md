@@ -4,6 +4,8 @@ Include `<amber8/amber8.hpp>` or the individual headers below. The application o
 
 ## Drawing and fixed menus
 
+An explicit face determines the weight and size. `buttonSize` accounts for that face. Set the row height explicitly when using a larger font. A field can override the inherited face through `TextInputOptions::font`. Preparing new text and drawing a field with a sized font can allocate.
+
 `<amber8/widgets.hpp>` provides `Widgets{surface, style, opacity, metrics}`. The surface is borrowed. The style is copied by value. Omit it for defaults. Opacity defaults to one and applies to each drawing operation. Nested menus and lists inherit style, opacity and metrics. All three arguments after the surface are optional.
 
 | WidgetStyle field | Default | Use |
@@ -16,6 +18,7 @@ Include `<amber8/amber8.hpp>` or the individual headers below. The application o
 | `normalOpacity` | `Opacity{0.9}` | Enabled button text without focus |
 | `disabledOpacity` | `Opacity{0.55}` | Disabled button text |
 | `buttonAlignment` | `HorizontalAlign::Center` | Left, center or right within the button |
+| `font` | `nullptr` | Borrow a [sized face](typography.md) for labels, menus, lists, buttons and fields |
 | `weight` | `font::Weight::Regular` | Font weight for labels and buttons, including menu and list rows |
 
 Two widget groups can use different styles on one surface. Read or change `ui.style.accent` directly. Assign `ui.style = next` to replace all five colors. Changing a style leaves existing pixels untouched. Have the application call `screen.invalidate()` and repaint when switching its theme.

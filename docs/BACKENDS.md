@@ -17,7 +17,7 @@ The portable library stops at [framebuffer submission](api/canvas.md). Use the [
 
 ## SDL3 Display
 
-Use `#include <amber8/sdl3.hpp>` from the SDL3 package. The checkout uses both `-Iinclude` and `-Ibackends`. Link SDL3. Core alone has no SDL dependency. The [one-frame example](../examples/sdl3/main.cpp) uses the new overload. The older six-argument constructor keeps SDL renderer selection and all manual calls.
+Use `#include <amber8/sdl3.hpp>` from the SDL3 package. The checkout uses both `-Iinclude` and `-Ibackends`. Link [the text runtime](USING-AMBER8.md) and SDL3. Display ownership remains independent. The [one-frame example](../examples/sdl3/main.cpp) uses the new overload. The older six-argument constructor keeps SDL renderer selection and all manual calls.
 
 1. Construct `amber8::sdl::Display display{"Title", {640,360}, options}` on the video thread. Setup throws on failure. Display holds its own video reference. Keep SDL alive for any other subsystems your app owns. Window and renderer handles are borrowed and can change during recovery.
 2. Feed your own polled events to `display.handleEvent(e)`. Check the result. Use `display.translate(e)` for optional logical input and handle any raw events yourself. Dispatch borrowed text immediately. Keep scheduling, simulation and sleeping in the application.

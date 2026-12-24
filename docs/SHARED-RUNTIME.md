@@ -2,7 +2,7 @@
 
 **RC1 can ship with the existing C++17 API.** A host can compile a game alongside its application today. Independently upgraded binaries would need a separate interface. No runtime or RNET change is part of this review.
 
-The [Amber8 RC5 investigation](ROADMAP.md#rc5-shared-runtime-investigation) will compare this hosted approach with a shared library and a standalone control. The interface below remains a proposal.
+The [shared runtime investigation](ROADMAP.md#shared-runtime-investigation) will compare this hosted approach with a shared library and a standalone control. The interface below remains a proposal.
 
 ## What works today
 

@@ -2,6 +2,7 @@
 #include "widgets.hpp"
 #include "input.hpp"
 #include <cstring>
+#include <string>
 #include <functional>
 
 namespace amber8 {
@@ -17,6 +18,7 @@ struct TextInputOptions {
     bool masked=false;
     std::uint32_t blinkMs=500;
     Scale scale{2};
+    const font::Font* font=nullptr;
 };
 
 class TextInput {
@@ -176,6 +178,42 @@ public:
         view.clear(colors.background,ui.opacity);
         TextStyle style{options_.scale,colors.foreground};
         style.opacity=ui.opacity;
+        style.font=options_.font ? options_.font : colors.font;
+        if (style.font) {
+            // Shape the whole value once. Repainting each selected glyph in
+            // isolation would move the caret inside kerned pairs.
+            std::string mask;
+            if (options_.masked) mask.assign(characters_,'*');
+            auto visible=options_.masked ? std::string_view(mask) : text();
+            auto prepared=TextLayout::prepare(visible,style);
+            if (!prepared) return;
+            auto& layout=prepared.value();
+            auto position=[&](std::size_t i) {
+                return layout.caret(options_.masked ? count(text().substr(0,i)) : i).x;
+            };
+            int caret=position(cursor_);
+            auto left=std::max(0,caret-box.width+1);
+            auto right=std::min(caret,std::max(0,layout.size().width-box.width+1));
+            scroll_=std::clamp<std::int64_t>(scroll_,left,std::max(left,right));
+            int origin=-int(scroll_);
+            int a=position(anchor_)+origin,b=caret+origin;
+            if (a>b) std::swap(a,b);
+            if (!focused) a=b=0;
+            a=std::clamp(a,0,box.width);
+            b=std::clamp(b,0,box.width);
+            auto paint=[&](int start,int end,Color ink) {
+                if (end<=start) return;
+                auto region=view.region({start,0,end-start,box.height});
+                layout.draw(region,{origin-start,0},ink,ui.opacity);
+            };
+            paint(0,a,colors.foreground);
+            if (b>a) view.rect({a,0,b-a,box.height},colors.accent,ui.opacity);
+            paint(a,b,colors.background);
+            paint(b,box.width,colors.foreground);
+            if (focused && cursorVisible(nowMs))
+                view.rect({caret+origin,0,1,box.height},colors.accent,ui.opacity);
+            return;
+        }
         auto prefix=text().substr(0,cursor_);
         std::int64_t caret=0;
         while (!prefix.empty()) caret+=advance(font::decode(prefix),style);

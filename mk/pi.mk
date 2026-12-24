@@ -29,7 +29,7 @@ $(pi_obj): $(pi_root)/.ready Makefile mk/pi.mk
 	$(PI_CXX) $(pi_flags) -c $(filter %.cpp,$^) -o $@
 -include $(pi_obj:.o=.d)
 
-build/pi/showroom: $(pi_obj)
+build/pi/showroom: $(pi_obj) build/pi/type.a
 	$(PI_LLD) -flavor gnu -m armelf_linux_eabi -pie -z relro -z now \
 		--dynamic-linker /lib/ld-linux-armhf.so.3 $(pi_lib)/Scrt1.o $(pi_lib)/crti.o $(pi_gcc)/crtbeginS.o \
 		$^ -L$(pi_lib) -L$(pi_root)/lib/$(pi_arch) -l:libSDL3.so.0 -l:libstdc++.so.6 \

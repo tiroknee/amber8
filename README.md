@@ -1,10 +1,12 @@
 # Amber8
 
+**[Amber8 1.0.0-rc.5](docs/RELEASE.md)** · [TrueType typography](docs/api/typography.md) now uses SDL3_ttf. Follow the [build guide](docs/USING-AMBER8.md) when upgrading from RC4.
+
 **A graphics toolkit for people who want to build their own kind of computer.**
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
-**[Amber8 1.0.0-rc.4](docs/RELEASE.md)** speeds up large translucent fills and adds supported [SDL3 Display and input translation](docs/BACKENDS.md#sdl3-display). Core remains SDL-free.
+**Amber8 1.0.0-rc.4** speeds up large translucent fills and adds supported [SDL3 Display and input translation](docs/BACKENDS.md#sdl3-display). The original RC4 core was SDL-free.
 
 **[Amber8 1.0.0-rc.3](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.3)** adds a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See the [package guide](docs/RELEASE.md).
 
@@ -16,12 +18,12 @@ Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the com
 
 *The Seattle waterfront in [Sound Rescue](examples/rescue/README.md), drawn on a 640 × 360 Amber8 canvas.*
 
-Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#license-and-attribution) and is built for devices where the screen gives the whole product its character.
+Amber8 is a C++17 library for drawing interfaces and 2D games on Raspberry Pi. It grew out of [Phosphor](#license-and-attribution) and is built for devices where the screen gives the whole product its character.
 
 ## Why use Amber8?
 
 - **Control every pixel.** Combine bitmap type, sprites, shapes and widgets on the same canvas. A radio dial and a game cockpit can share the same drawing code.
-- **Keep hardware requirements modest.** The core draws into memory on the CPU without a GPU or external libraries. When only a meter changes, you can update just that part of the screen.
+- **Keep hardware requirements modest.** The core draws into memory on the CPU without a GPU. When only a meter changes, you can update just that part of the screen.
 - **Develop on your desktop.** Keep drawing code portable and let the host handle input and display. The showroom uses the same C++ scenes in SDL3 and in the browser through WebAssembly.
 
 ## What can you build?
@@ -34,13 +36,13 @@ Amber8 is a header-only C++17 library for drawing interfaces and 2D games on Ras
 
 ### Try the showroom
 
-With a C++17 compiler, Make, pkg-config and SDL 3.2 or newer installed, run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of the selected ANAKRON 8×12 terminal and pre-rasterized Atkinson Hyperlegible Next reading faces, with the built-in 5×7 retained for dense text and compatibility. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
+After installing the [build dependencies](docs/USING-AMBER8.md), run `make showroom` from the repository root. Press **1** for the receiver, **2** for audio controls, **6** for pixel art, **7** for the simulated spectrum sweep, **8** for Sound Rescue or **0** for the searchable station directory. Press **R** for a comparison of the selected ANAKRON 8×12 terminal and pre-rasterized Atkinson Hyperlegible Next reading faces, with the built-in 5×7 retained for dense text and compatibility. Press **T** on the receiver to cycle through Phosphor, Amber, Ice and E Ink. The E Ink preview uses neutral 16-level grayscale; the default target for new themed UI is 16 tones of any chosen hue, with legacy and RGB exceptions.
 
 See the [showroom guide](docs/SHOWROOM.md) for the full controls and offline browser setup.
 
 ## Draw your first screen
 
-Copy [include/amber8](include/amber8/) with its [MIT license](include/amber8/LICENSE) into your include path. This example draws a signal meter at 75% strength.
+Keep [include/amber8](include/amber8/) with its [MIT license](include/amber8/LICENSE) and link the typography runtime. This example draws a signal meter at 75% strength.
 
 ```cpp
 #include <amber8/amber8.hpp>
@@ -84,7 +86,7 @@ See [all rates and display costs](benchmarks/standard/RESULTS.md) or [run the co
 
 **RC1 hardware baseline.** The [original Zero W regression](docs/ZERO-W-REGRESSION.md) passed. Zero 2 W validation remains open. See the [roadmap](docs/ROADMAP.md) for release milestones and the [changelog](CHANGELOG.md) for recent changes.
 
-Run commands from the repository root. Native checks need Python 3, a C++17 compiler, GNU Make, `sha256sum` and `cmp`.
+Run commands from the repository root. Native checks need the [build dependencies](docs/USING-AMBER8.md), GNU Make, `sha256sum` and `cmp`.
 
 | Command | Purpose |
 | --- | --- |
@@ -98,7 +100,7 @@ Run commands from the repository root. Native checks need Python 3, a C++17 comp
 
 ### Cross-compile for 64-bit Raspberry Pi OS on a Mac
 
-Use Apple Clang, GNU Make, Python 3.12+ and LLVM LLD. Make looks for the local Emscripten SDK’s `lld` first, then `lld` on PATH. Override `PI_CXX` and `PI_LLD` if needed. The trusted Pi needs a Debian ARM64 userland, SSH key access, `g++` and `libsdl3-dev`. Setup reads the Pi’s headers and libraries over SSH. It leaves installed packages alone.
+Run `make type-ports` once with the local Emscripten SDK active. Use Apple Clang, GNU Make, Python 3.12+, llvm-ar and LLVM LLD. Make looks for the local Emscripten SDK’s `lld` first, then `lld` on PATH. Override `PI_CXX` and `PI_LLD` if needed. The trusted Pi needs a Debian ARM64 userland, SSH key access, `g++` and `libsdl3-dev`. Setup reads the Pi’s headers and libraries over SSH. It leaves installed packages alone.
 
     export ARM64_HOST=user@host
     make arm64-setup

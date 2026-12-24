@@ -1,5 +1,6 @@
 #pragma once
 #include "bold.hpp"
+#include "typeface.hpp"
 #include "utf8.hpp"
 
 namespace amber8 {
@@ -17,6 +18,8 @@ struct TextStyle {
     VerticalAlign vertical = VerticalAlign::Top;
     TextWrap wrap = TextWrap::None;
     TextOverflow overflow = TextOverflow::Clip;
+    const font::Font* font = nullptr;
+    bool sixteenTones = false;
 };
 
 namespace font::detail {
@@ -44,11 +47,8 @@ struct Glyph {
     }
     Letter letter() const {
         Letter g;
-        if (symbol) std::copy_n(font::rows+symbol->offset, symbol->height, g.rows);
-        else {
-            auto bits = glyph[chars.find(ascii)];
-            for (int r=0;r<7;++r) g.rows[r+drop]=std::uint8_t(bits>>((6-r)*8));
-        }
+        auto& mask = cell(symbol ? symbol->code : char32_t(ascii));
+        std::copy_n(mask.rows,8,g.rows);
         return g;
     }
     Size extent(const TextStyle& style) const {
@@ -196,6 +196,7 @@ Size layout(std::string_view text, Size box, const TextStyle& style, Emit emit) 
 
 namespace font {
 inline Size measure(std::string_view text, Size bounds, const TextStyle& style = {}) {
+    if (style.font) return TextLayout::measure(text,style,bounds);
     return detail::layout(text,bounds,style,[](const auto&,auto){});
 }
 inline Size measure(std::string_view text, const TextStyle& style = {}) {
@@ -208,6 +209,7 @@ inline int height(std::string_view text, const TextStyle& style = {}) {
     return measure(text,style).height;
 }
 inline std::string_view fit(std::string_view text, int available, const TextStyle& style = {}) {
+    if (style.font) return style.font->fit(text,available);
     detail::Metrics metrics;
     auto rest = text;
     while (!rest.empty()) {

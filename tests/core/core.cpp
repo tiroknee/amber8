@@ -204,6 +204,12 @@ int main() {
     ScrollView panel{{0,0,32,32},{32,64}};
     char command[32]{};
     TextInput field{command,sizeof command};
+    auto face=font::Font::open(font::Face::Next450,21);
+    CHECK(face);
+    TextStyle reading;
+    reading.font=&face.value();
+    auto prepared=TextLayout::prepare("North harbor",reading);
+    CHECK(prepared);
     auto before = allocations;
     for (int i = 0; i < 100; ++i) {
         auto view=Viewport::fit({640,360},{1366,768});
@@ -212,6 +218,7 @@ int main() {
         CHECK(position);
         Event event=PointerEvent{*position,PointerAction::Move};
         CHECK(std::get<PointerEvent>(event).position.y==(i%6)*60);
+        prepared.value().draw(filtered,Point{1,1});
         field.selectAll();
         CHECK(field.handle(TextEvent{"Café"}));
         field.draw({filtered},filtered.bounds(),i);

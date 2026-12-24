@@ -143,3 +143,19 @@ Discussion decisions 1–22 map to D68–D89 in order. See the [consolidated API
 | D93 | D82 | Read-only configuration and statistics snapshots. Enable 64-bit cumulative counters by default. Opt into cumulative nanoseconds with collectTimings. Otherwise report unavailable durations without clock calls. Keep no sample history. |
 
 Record future approved changes against the affected IDs and reconcile the specification, roadmap and [backlog](BACKLOG.md) together.
+
+## 1.0 typography revision (D94–D100)
+
+The owner approved reopening D36 for typography, one TrueType solution, required SDL3 and SDL3_ttf, runtime sizes, curated weights and configurable fallback. The remaining choices below were delegated. These supersede conflicting D01, D02, D67 and packaging assumptions for the next build. Historical RC results still describe their original binaries.
+
+| ID | Decision |
+|---|---|
+| D94 | Use SDL3_ttf 3.2.2 or newer with FreeType and HarfBuzz. Keep SDL declarations in compiled code. Preserve C++17 drawing calls and separate display ownership. No parallel bitmap font engine. |
+| D95 | Convert Amber8 Pixel, Symbols and ANAKRON to outlines. Cache native Pixel and Symbol coverage from SDL3_ttf once for exact integer scaling, original spacing, descenders and the existing bold filter. Use Atkinson Next 400, 450 and 650 and Mono 520 and 700 as the initial curated set. RNET still owns its roles. |
+| D96 | Faces own their resources. Styles borrow a face. Explicit layouts own cached coverage and positions. Setup, shaping and editing can allocate. Repainting prepared labels and ordinary Pixel drawing after warm-up must not allocate. No unbounded global label cache. |
+| D97 | Use SDL3_ttf measurements, shaping, wrapping and cluster positions. Keep UTF-8 byte offsets. Amber8 owns alignment, clipping, overflow, selection, mixed runs and palette treatment. Use native advances and kerning for reading. Keep the Pixel compatibility grid and whole-pixel positioning. |
+| D98 | Use a common baseline for mixed runs. Preserve the existing top anchor. Use full alpha by default, with opt-in 16-tone output. Preserve user text. Offer explicit font fallback and a visible replacement. No claim of complete bidi editing. |
+| D99 | Widgets inherit a face from their style, with local overrides. Preserve old dimensions and pixels by default. Prefer cached labels in games. Keep RNET adoption independent. |
+| D100 | Validate native, browser and Pi builds separately. Compare pixels and performance to unchanged fixtures. Keep ARM32 support. Physical readability, cold starts and presentation remain release checks. Publication requires separate approval. |
+
+The owner designated the validated typography work as 1.0.0-rc.5. The shared runtime investigation remains separate.

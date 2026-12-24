@@ -1,5 +1,9 @@
 # Amber8 changelog
 
+## 1.0.0-rc.5
+
+- Use SDL3_ttf for the default pixel grid and sized TrueType faces. Add prepared labels, mixed runs, widget and field font selection, configurable fallback and the interactive reading comparison. The full library now requires a [runtime link step](docs/USING-AMBER8.md).
+
 ## 1.0.0-rc.4
 
 - Accelerate large translucent Canvas fills while preserving pixel rounding, clipping and dirty bounds. Existing drawing calls and packed assets are unchanged.

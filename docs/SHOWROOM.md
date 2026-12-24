@@ -4,7 +4,7 @@ Run commands from the repository root. See the [library guide](API.md) for fonts
 
 ## Native SDL3 showroom
 
-Install a C++17 compiler, Make, pkg-config and SDL 3.2 or newer development files (Debian 13 has libsdl3-dev). The optional backend lives in backends/sdl3. The header-only core, native baseline tests and browser builds remain independent of SDL. For a custom installation set SDL_CFLAGS and SDL_LIBS and make the runtime library available to the loader.
+Install the [native build dependencies](USING-AMBER8.md). The optional display adapter lives in backends/sdl3. Cross builds use the FreeType and HarfBuzz sources described in [Pi setup](../tools/pi/PI.md).
 
     make sdl3
     ./build/native/showroom --2x
@@ -42,7 +42,7 @@ The default design target for new themed interfaces is 16 discrete tones of a si
 
 ### Reading-font comparison
 
-Press **R** in the native showroom or choose **Reading** (`#reading`) in the browser. The upper specimens compare the native ANAKRON 8×12 monospace bitmap at 2× (16×24 cell) and the proportional 19px Atkinson Hyperlegible Next Regular atlas. Both have a 10px lowercase x-height at the displayed logical size and share 28px line spacing. The lower strip compares native 8×12 and the existing 5×7 at 1×. Under D67, ANAKRON is the selected normal terminal face and Atkinson the long-form reading face. Keep the original 5×7 for compact status text and existing consumers; the comparison does not replace the existing built-in font. Source revisions and licenses are pinned in [the font attribution](../examples/showroom/reading/README.md). The ANAKRON specimen is an exact one-bit strike and integer magnification; the reading specimen uses pre-generated 4-bit coverage with separate integer bearings and advances. Both examples are ASCII-only; neither is a stable font-loading, international text or book-layout API. No runtime font engine or font files are needed. Compare at the same physical display scale and verify the chosen face at the target display resolution.
+Press **R** in the native showroom or choose **Reading** (`#reading`) in the browser. Compare ANAKRON at 24 px with Atkinson Next 450 at 21 px. The bottom strip shows Mono 520 and native Pixel. The web panel accepts a sample, weight, size and extra line spacing. All four themes use the same outlines. E Ink is a color preview.
 
 ### Station directory
 

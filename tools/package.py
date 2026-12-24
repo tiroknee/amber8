@@ -17,7 +17,7 @@ bundles = ("core", "sdl3")
 
 
 def stage(root, bundle, revision):
-    files = ["reference/LICENSE", "reference/REVISION", "examples/status/main.cpp"]
+    files = ["examples/status/main.cpp"]
     if bundle == "sdl3":
         files += ["examples/sdl3/main.cpp", "backends/sdl3/display.hpp",
                   "backends/sdl3/input.hpp", "backends/sdl3/input_wait.hpp",
@@ -39,7 +39,9 @@ def stage(root, bundle, revision):
 def exercise(root, bundle):
     compiler, includes, libs = map(shlex.split, sys.argv[2:])
     compiler += ["-std=c++17", "-Iinclude"]
-    subprocess.run(compiler + ["examples/status/main.cpp", "-o", "status"], cwd=root, check=True)
+    subprocess.run(compiler + includes + ["-c","src/typography.cpp","-o","type.o"],cwd=root,check=True)
+    compiler += ["type.o"]
+    subprocess.run(compiler + ["examples/status/main.cpp", "-o", "status"] + libs, cwd=root, check=True)
     subprocess.run(["./status"], cwd=root, check=True)
     subprocess.run(api + ["--check-status", str(root)], check=True)
     if bundle == "core":
@@ -59,6 +61,14 @@ def exercise(root, bundle):
 
 
 def main():
+    if sys.argv[1:2] == ["--test-stage"]:
+        # Development check only. Do not stamp a revision or create release archives.
+        for bundle in bundles:
+            with TemporaryDirectory(dir="build") as tmp:
+                root=Path(tmp)/"stage"
+                stage(root,bundle,"development")
+                exercise(root,bundle)
+        return
     testing = sys.argv[1:2] == ["--test"]
     if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"]):
         sys.exit("Package from a clean commit so REVISION identifies the exact source.")

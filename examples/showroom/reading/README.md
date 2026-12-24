@@ -1,5 +1,7 @@
 # Selected terminal and reading specimen fonts
 
+**Development update** · The live comparison uses the compiled [TrueType renderer](../../../docs/api/typography.md). The historical glyph arrays below are retained as source and regression fixtures. See the [licensed inputs](../../../fonts/README.md).
+
 ANAKRON is the selected terminal face and Atkinson Hyperlegible Next Regular is the selected proportional reading face (D67). The existing 5×7 font remains unchanged. These atlases are showroom specimens, not the stable typography API.
 
 The glyph data in glyphs.hpp is derived from Atkinson Hyperlegible Next Regular,

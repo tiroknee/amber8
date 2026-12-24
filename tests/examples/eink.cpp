@@ -3,6 +3,8 @@
 #include "../../examples/pixelart/pixel_editor.hpp"
 #include "../../examples/pixelart/art.hpp"
 #include "../../examples/showroom/reading.hpp"
+#include "../../examples/showroom/reading/terminal_glyphs.hpp"
+#include "../../examples/showroom/reading/glyphs.hpp"
 #include <cassert>
 #include <cstdio>
 #include <fstream>
@@ -40,10 +42,17 @@ int main(int argc,char** argv) {
             assert(doubled.data()[(2*y+dy)*16+2*x+dx]==p);
     }
     assert(foreground>0 && foreground<96);
-    assert(demo::reading::glyph('x').height==10);
-    auto xRows=demo::reading::terminalGlyph('x');
+    assert(demo::reading::glyphs['x'-32].height==10);
+    // Compare every native cell to the independently retained BDF master.
+    Canvas cells(760,12);
+    std::string ascii;
+    for (int c=32;c<127;++c) ascii+=char(c);
+    demo::reading::terminalText(cells,0,0,ascii,1,Color{0xffffff});
+    for (int i=0;i<95;++i) for (int y=0;y<12;++y) for (int x=0;x<8;++x)
+        assert(cells.data()[y*760+i*8+x]==((demo::reading::terminalGlyphs[i][y]&(128>>x))?0xffffff:0));
+    auto xRows=demo::reading::terminalGlyphs['x'-32];
     int xHeight=0; for(int i=0;i<12;++i) xHeight+=xRows[i]!=0;
-    assert(2*xHeight==demo::reading::glyph('x').height);
+    assert(2*xHeight==demo::reading::glyphs['x'-32].height);
     // Exercise the same portable showroom used by both native and browser.
     for (int scene:{0,1,5,6,7,8,9,10}) {
         auto frame=step(scene,-1,3);

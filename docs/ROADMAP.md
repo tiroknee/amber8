@@ -1,6 +1,27 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phase 6 is complete. RC4 is at M8 candidate verification. Phase 7 validates the candidate before stable 1.0.** See the [approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+## 1.0.0-rc.5 · TrueType typography · D94–D100
+
+Implemented the shared SDL3_ttf runtime, Pixel, Symbols and ANAKRON outlines, curated Atkinson faces and [Reading comparison](SHOWROOM.md#reading-font-comparison). See the [typography guide](api/typography.md).
+
+The default widget and typography fixtures matched the pre-change RGB captures byte for byte. The new typeface fixture matched across native macOS, WebAssembly and a physical Pi 3. Standalone consumers, package staging, SDL software presentation, offline Chromium and ARM32 Zero W emulation passed.
+
+### Warm drawing comparison
+
+The table compares headers from 6a42a19 against the integrated runtime. Values are medians of per-run median draw times across six alternating pairs on the Mac and four on the Pi 3. Each run timed 300 frames after warm-up. The text and receiver benchmarks exercise the default Pixel style.
+
+| Headless workload | Before | SDL3_ttf |
+|---|---:|---:|
+| Mac receiver | 27.2 µs | 26.8 µs |
+| Mac text | 52.5 µs | 50.4 µs |
+| Mac Sound Rescue | 93.9 µs | 95.5 µs |
+| Pi 3 Sound Rescue | 2.140 ms | 2.152 ms |
+
+Mac text benchmark peak process RSS rose from 2.56 to 10.87 MiB. The Sound Rescue benchmark checked every frame against the preserved reference. On the Pi 3 both builds ran at low priority alongside the existing game. The timing ranges overlapped. These measurements exclude startup, presentation and input latency.
+
+Before release, check cold starts, sustained reading and live gameplay on real displays and repeat clean release checks. RNET integration remains separate.
+
+**Phase 5 hardware validation remains open. Phase 6 is complete. RC5 supersedes RC4 for local integration. Phase 7 validates the candidate before stable 1.0.** See the [approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -41,7 +62,7 @@ See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes
 
 Before 6.9, trace how a host such as RNET could launch Sound Rescue, provide drawing and input services, and regain control on exit. Assess a versioned C interface, canvas and asset ownership, and compatibility between independently updated games and hosts. Preserve standalone header-only C++17 use and keep RNET unchanged.
 
-Record the findings and flag any decisions that would be difficult to change after 1.0. This milestone is design review only. The [RC5 investigation](#rc5-shared-runtime-investigation) will compare alternatives. Production implementation remains [deferred](BACKLOG.md).
+Record the findings and flag any decisions that would be difficult to change after 1.0. This milestone is design review only. The [shared runtime investigation](#shared-runtime-investigation) will compare alternatives. Production implementation remains [deferred](BACKLOG.md).
 
 ### Verification throughout Phase 6
 
@@ -52,13 +73,13 @@ Record the findings and flag any decisions that would be difficult to change aft
 
 ## Post-RC1 investigation · Compact game distribution
 
-**Compression work is paused.** The following standalone research plan is separate from the RC5 runtime comparison and does not gate stable 1.0. See the [M6 findings](RC4-SIZE.md). Phase 7 and the scheduled 1.1 display investigation retain priority. D36 still applies. The [backlog priorities](BACKLOG.md#compact-games--unscheduled-proposals) do not approve new APIs or formats.
+**Compression work is paused.** The following standalone research plan is separate from the shared runtime comparison and does not gate stable 1.0. See the [M6 findings](RC4-SIZE.md). Phase 7 and the scheduled 1.1 display investigation retain priority. D36 still applies. The [backlog priorities](BACKLOG.md#compact-games--unscheduled-proposals) do not approve new APIs or formats.
 
 1. **Cross-build baseline recorded.** The [Sound Rescue measurements](COMPACT-GAMES.md) for a Pi 3 Model B running 64-bit Raspberry Pi OS give a provisional 62,108-byte standalone LTO package with ordinary XZ and 60,376 bytes with the ARM64 filter. The filtered package leaves 5,160 bytes before final verification and packaging costs. Neither build has been validated on the board.
 2. **Next experiment — physical Pi validation.** Start with the matching Pi 3 target. Check installed libraries, decoder support and memory, package integrity, startup time and peak RSS. Explicitly exercise plain and Old School modes, including a demanding storm scene. Compare matching frames, flight controls and gameplay. Record drawing, upload, presentation and display cadence separately. Distinguish physical, emulated and desktop evidence. This trial leaves Phase 5 validation on the primary Zero 2 W open.
 3. **Check the complete download.** Count all game-specific code, assets, metadata, package framing and actual RNET verification data against Sound Rescue’s 65,536-byte compressed target. Keep the result provisional while requirements are unknown. Report installed dependencies and required host updates separately. RNET owns transport and launch policy. Track radio framing, retries and transfer time separately.
 4. **Make the measurements reusable.** Document the standalone build recipe and add a reproducible compressed-size report alongside synthetic rendering and memory benchmarks. Pin source revisions and local changes, OS, CPU, compiler, flags, libraries, compressor and package contents. Show raw, stripped, compressed and packaged bytes. Use maps for code and asset costs, vary one setting at a time and recompress whole packages. Verify repeat builds and frame parity. Keep the real consumer external and read-only. Use synthetic fixtures in Amber8 and report trends without a mandatory size threshold.
-5. **Review the evidence.** Use the [RC5 comparison](#rc5-shared-runtime-investigation) to assess the value of reuse across games and launch integration. Compare complete downloads and required host updates against the optimized standalone control before selecting an architecture.
+5. **Review the evidence.** Use the [shared runtime comparison](#shared-runtime-investigation) to assess the value of reuse across games and launch integration. Compare complete downloads and required host updates against the optimized standalone control before selecting an architecture.
 
 ## 1.0.0-rc.2 · RGB sprites, blitting and widget styling
 
@@ -74,7 +95,7 @@ Add the neutral showroom theme and the additive 16-tone helper; keep the RGB cor
 
 ### D67: Selected terminal and reading faces
 
-Use ANAKRON 8×12 as the normal terminal face, Atkinson Hyperlegible Next Regular as the proportional long-form reading face, and retain the original Amber8 5×7 for dense and legacy users. The shared showroom comparison is implemented with pinned, offline-generated atlases; the production font integration remains a separate compatibility task. Validate actual target display size, one-bit legibility, glyph inventory and fallback, native size choices, layout and memory/rendering costs before exposing additional stable typography APIs or migrating existing widgets. Keep both font licenses with any redistributed atlas.
+The original D67 specimen was the visual reference. The runtime plan is superseded by D94–D100. Preserve the individual font licenses.
 
 ## RC4 milestones
 
@@ -108,11 +129,11 @@ New public APIs outside the reviewed contract require separate approval. Update 
 - Cover interactive macOS and Linux desktop, Windows compatibility and applicable runtime checks, physical original ARMv6 Zero W and physical ARM64 Pi, native/WASM parity and offline browser behavior. Report skipped targets. Distinguish cross-builds, emulation, dummy drivers and hardware. Preserve the separate primary Zero 2 W release gate.
 - Build each supported header independently and test both packages outside the checkout. Exercise RC3 source usage, optional Effects include order and mixed translation units. Confirm Core needs no SDL and disabled effects and timings carry no extra rendering or clock work.
 
-## RC5 shared runtime investigation
+## Shared runtime investigation
 
-**Amber8 1.0.0-rc.5.** Compare standalone Sound Rescue, a dynamically linked Amber8 library and a game module using services supplied by a host. Start with the [existing architecture review](SHARED-RUNTIME.md). Use isolated prototypes and matching performance optimization, input sequences and artwork. Compare executable bytes, game-only download contents, installed runtime cost, memory, launch and return, frame times, controls and pixel parity. Keep compression tuning and the compressed size target on hold.
+**Separate research following RC5.** Compare standalone Sound Rescue, a dynamically linked Amber8 library and a game module using services supplied by a host. Start with the [existing architecture review](SHARED-RUNTIME.md). Use isolated prototypes and matching performance optimization, input sequences and artwork. Compare executable bytes, game-only download contents, installed runtime cost, memory, launch and return, frame times, controls and pixel parity. Keep compression tuning and the compressed size target on hold.
 
-Review findings before selecting any architecture or changing a public interface. Preserve standalone header-only use. Keep RNET independent until Phase 7.
+Review findings before selecting any architecture or changing a public interface. Preserve standalone C++17 use with the RC5 typography runtime. Keep RNET independent until Phase 7.
 
 ## Phase 7 · Validate the candidate before stable 1.0
 

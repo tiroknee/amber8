@@ -37,7 +37,7 @@ The [pre-release measurements](../benchmarks/standard/RESULTS.md) used a physica
 
 ## Compact games · Unscheduled proposals
 
-The [RC5 runtime comparison](ROADMAP.md#rc5-shared-runtime-investigation) is scheduled. Runtime adoption and the proposals below remain open. Preserve standalone C++17 and existing packed assets. Measure executable size, memory, Pi frame cost, pixel and gameplay differences in both modes and any cost to consumers that omit a feature. [Compression work](ROADMAP.md#post-rc1-investigation--compact-game-distribution) is paused.
+The [shared runtime comparison](ROADMAP.md#shared-runtime-investigation) is scheduled. Runtime adoption and the proposals below remain open. Preserve standalone C++17 and existing packed assets. Measure executable size, memory, Pi frame cost, pixel and gameplay differences in both modes and any cost to consumers that omit a feature. [Compression work](ROADMAP.md#post-rc1-investigation--compact-game-distribution) is paused.
 
 ### High priority
 
@@ -61,7 +61,7 @@ Keep helicopter pitch and fractional scaling in the game. The current grouped re
 
 | Proposal | Revisit when |
 |---|---|
-| Optional runtime using the [6.8.2 service table](SHARED-RUNTIME.md) | Compare standalone, shared library and hosted builds in [Amber8 RC5](ROADMAP.md#rc5-shared-runtime-investigation). Implementation needs separate review. Review OS, CPU, trust and isolation first. Measure empty module overhead, host growth and incremental savings from drawing, fonts, effects, clock, presentation, input and scoped storage. Compare batched weather drawing and bounded pixel access with individual callbacks. Check buffer lifetime, version and capability rejection, failed startup, repeated exit, focus restoration and quit. |
+| Optional runtime using the [6.8.2 service table](SHARED-RUNTIME.md) | Compare standalone, shared library and hosted builds in [the shared runtime investigation](ROADMAP.md#shared-runtime-investigation). Implementation needs separate review. Review OS, CPU, trust and isolation first. Measure empty module overhead, host growth and incremental savings from drawing, fonts, effects, clock, presentation, input and scoped storage. Compare batched weather drawing and bounded pixel access with individual callbacks. Check buffer lifetime, version and capability rejection, failed startup, repeated exit, focus restoration and quit. |
 | Compact palettes in asset tools | D60 provides full RGB rendering. Compare wider indexed storage only if compact source art needs more colors. Include palette and decoder costs. |
 | Fixed-step accumulator | Another game needs shared simulation timing. Compare explicit time, bounded catch-up and remainders with subdivided flight and 60 Hz replay. Check stalls, pause, rescue outcomes and handling across refresh rates. |
 | Synthetic game and adoption guide | After host design approval, compare standalone, hosted and compact-art builds with identical inputs. Document core and SDL selection, drawing, input and timing migration. Show existing lines, circles, anchored text, outlines, CanvasView and TextInput where they match the controls and pixels. Verify consumer savings externally. |
@@ -70,7 +70,7 @@ Keep helicopter pitch and fractional scaling in the game. The current grouped re
 
 | Deferred idea | Revisit when |
 |---|---|
-| Production terminal and reading typography | D67 selects ANAKRON 8×12 and Atkinson Hyperlegible Next Regular; the showroom implements ASCII specimens. Validate glyph coverage, fallback, size choices, memory, rendering and E Ink legibility before adding a supported multi-font interface. The stable 5×7 API is unchanged. |
+| Reading validation follow-up | D94–D100 adopted runtime fonts. Check the smallest labels and fallback on the intended hardware and compare sustained reading before RNET adoption. |
 | Additive, multiply and invert blending | A measured effect or selected-state rendering need justifies more modes. |
 | Arbitrary polygons, fractional sprite scaling or arbitrary rotations | A concrete use case warrants separate pixel fidelity and throughput tests. |
 | TextArea, dialogs, tabs, sliders and other additional controls | Repeated application code demonstrates a reusable interaction. |

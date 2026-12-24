@@ -1,6 +1,6 @@
 # Amber8 1.0 specification
 
-**Implemented baseline · 1.0.0-rc.4**
+**Implemented baseline · 1.0.0-rc.5**
 
 **RC4 contract · [Consolidated API review](RC4-API.md)**
 
@@ -10,7 +10,7 @@ This describes the intended release. Use the [current API guide](API.md) for cod
 
 ## 1. Public surface and ownership · D01–D10, D20, D35, D38–D40, D57
 
-Amber8 remains an independent, header-only C++17 library. Support individual headers and a recommended `<amber8/amber8.hpp>` for the stable portable surface. Keep experimental APIs and host dependencies out of the default include. Effects are opt-in through `<amber8/effects.hpp>`.
+Amber8 is an independent C++17 library. D94–D100 require the compiled SDL3_ttf text runtime after RC4. Support individual headers and a recommended `<amber8/amber8.hpp>` for the stable portable surface. Keep experimental APIs and host dependencies out of the default include. Effects are opt-in through `<amber8/effects.hpp>`.
 
 | Surface | Commitment |
 |---|---|
@@ -26,7 +26,7 @@ Distinguish scale, spacing, weight, opacity, alignment and RGB color at compile 
 
 Canvas owns its contiguous row-major RGB framebuffer. Default dimensions are 640×360, or 921,600 bytes at four bytes per pixel. Expose dimensions and borrowed mutable and const pixel access. Canvas supports moves and prohibits implicit copying. Use `clone()` to allocate an independent copy explicitly. A `CanvasView` is freely copyable. Destruction, replacement or ownership transfer invalidates every view of the affected storage, including nested views and copies. Recreate views and reacquire pixel pointers from the current owner. Views, input buffers, list providers, labels and sprite data must remain valid for their use. Keep the owner alive while any view is in use.
 
-Resource creation may allocate. Normal drawing, measurement, clipping, dirty tracking, transformations and result handling must operate without heap allocation after setup. Allocate optional working storage only when that feature is used. Supply time, events and seeds explicitly. Sequence random draws.
+Resource creation, explicit-face shaping, measurement and immediate drawing may allocate. Prepared label repaint, compatibility text after warm-up, primitive drawing, clipping, dirty tracking, transformations and result handling must operate without heap allocation after setup. Allocate optional working storage only when that feature is used. Supply time, events and seeds explicitly. Sequence random draws.
 
 | Situation | Required behavior |
 |---|---|
@@ -72,7 +72,7 @@ Copy a source rectangle to a destination point at 1:1 scale. Accept a Canvas or 
 
 ## 3. Typography · D02, D03, D07, D11, D12, D43–D46, D67
 
-Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular and Bold, scaling, color, opacity and spacing. Preserve printable ASCII and the supported UTF-8 repertoire, question-mark fallback and ignored presentation selectors. Keep generated glyph data internal. Under D67, the normal RNET-style terminal face is ANAKRON 8×12 and the long-form reading face is proportional Atkinson Hyperlegible Next Regular, using pre-generated four-bit coverage at selected logical sizes. The existing bitmap font remains available for dense status and compatibility. The two selected faces currently live in showroom specimens; no change to the stable font API or automatic widget migration is implied.
+D94–D100 supersede D67’s offline atlas plan. Screen drawing uses SDL3_ttf with native Pixel and Symbol coverage cached for compatible integer drawing and bold. Preserve existing spacing, clipping, UTF-8 fallback and placement. Explicit faces have runtime pixel sizes, native advances, configurable fallback and an optional sixteen-tone mode. Face creation and shaping may allocate. Retained layout repaint and warmed default drawing remain allocation-free. Keep SDL headers in the implementation. See [the API contract](api/typography.md).
 
 | Operation | Contract |
 |---|---|
@@ -80,7 +80,7 @@ Use the finalized Amber8 bitmap font and reusable `TextStyle`. Preserve Regular 
 | Measure and fit | Use the same scale, weight, spacing and pixel units. Include the full rendered bounds of Bold strokes. Fitting returns a complete UTF-8 prefix. If the whole line measures within the available width it must fit, including exact equality. |
 | Exact-width regression | At default regular 1× spacing, `AB` measures 11 pixels and fits in 11. Test one pixel below, equal and above the measured width for both weights and multiple scales. |
 | Rectangle layout | Support no wrap, word wrap and character wrap. Respect explicit newlines and configurable line spacing. When a word exceeds the full line width, fall back to character wrapping without splitting UTF-8 sequences. Clip or use three ASCII periods (`...`) on overflow. Keep all output inside the requested clip. |
-| Wrapped measurement | Use the same breaks and dimensions as drawing for identical style, content and constraints. No heap allocation. |
+| Wrapped measurement | Use the same breaks and dimensions as drawing for identical style, content and constraints. The warmed compatibility grid uses no heap allocations. |
 
 ## 4. Sprites and binary assets · D04, D17, D33–D35, D47–D52, D59–D60
 

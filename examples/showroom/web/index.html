@@ -4,8 +4,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Amber8 · Component showroom</title>
 <!--LICENSE-->
-<!--READING-LICENSE-->
-<!--TERMINAL-LICENSE-->
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f3ed;color:#20231f;font:16px Arial,sans-serif}
@@ -47,7 +45,9 @@ footer{justify-content:space-between;border-top:1px solid #c9c9bf;padding-top:18
 @media(max-width:830px){section{grid-template-columns:1fr;gap:5px}main{padding:0 16px 24px}.themes{flex-direction:row;flex-wrap:wrap}.themes button{padding:8px;gap:5px}.device{padding:12px}nav{gap:14px;flex-wrap:wrap}.tag,footer,.metrics,output{font-size:10px}#save{margin:0}}
 
 [hidden]{display:none!important}
-#type{display:grid;gap:10px}
+#type,#readingControls{display:grid;gap:10px}
+#readingControls textarea,#readingControls input{display:block;width:100%;font:inherit}
+#readingControls textarea{resize:vertical;padding:6px}
 #sample{font:14px monospace;background:white;color:#20231f;width:100%;border:1px solid #aaa;border-radius:6px;padding:10px}
 #size{accent-color:#252c24;width:100%}
 nav{flex-wrap:wrap}
@@ -100,6 +100,11 @@ section.symbols{display:block}
 <input maxlength="48" id="sample" spellcheck="false" value="Amber8 / Radio 145.5 MHz">
 <label for="size"><small>Sample size · <span id="factor">4×</span></small></label>
 <input type="range" id="size" min="1" max="4" value="4">
+</div><div id="readingControls" hidden>
+<label>Reading sample<textarea id="readingSample" rows="4" maxlength="160" placeholder="Type to compare both faces"></textarea></label>
+<label>Next weight <select id="readingWeight"><option>400</option><option selected>450</option><option>650</option></select></label>
+<label>Size <output id="readingPx">21</output> px<input id="readingSize" type="range" min="12" max="32" value="21"></label>
+<label>Extra leading <output id="leadingPx">1</output> px<input id="readingLeading" type="range" min="0" max="12" value="1"></label>
 </div><small id="controls">Controls</small>
 <div class="keys"><button aria-label="Previous">←</button><button aria-label="Next">→</button><button>Enter</button><button>Space</button></div>
 <p id="hint"></p>
@@ -129,7 +134,7 @@ const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=ctx.createImageData(6
 const scenes=all('nav button:not(#save)'), themes=all('.themes button'), keys=all('.keys button');
 const hints=['Use the arrows to move and Enter to select. Click a command on the display to run it. Escape releases keyboard focus.',
 'Select a row and press Enter to raise its level. Space toggles mute. Click a row to adjust it.',
-'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4, 8 and 16 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.', 'Enter starts or finishes search. Use Up and Down to select, Page Up and Page Down to read activity. Scroll over either panel or tap the upper or lower half of the log.', 'Compare the same paragraph in the Amber8 terminal face and a 19-pixel pre-rasterized reading face. Select a theme to see the difference.'];
+'Fixed Phosphor reference. Inspect the Amber8 Font (5 × 7) at two scales.', 'Compare Regular and Bold at the same size. Try accented letters or symbols in the sample.', 'Click a tile to copy its Unicode character. Paste it into Bitmap text to try it in a line.', 'Compare the same artwork in 2, 4, 8 and 16 shades. Change the theme or edit the star below.', 'Synthetic 15-second scan. Left and Right select 5, 15 or 30 FPS. Space or a tap replays.', 'Enter starts or finishes search. Use Up and Down to select, Page Up and Page Down to read activity. Scroll over either panel or tap the upper or lower half of the log.', 'Compare ANAKRON and Atkinson Next. Adjust size, weight and line spacing. Select a theme to see the difference.'];
 const catalog=/*CATALOG*/;
 const gallery=$('#gallery'), grid=$('#grid'), query=$('#query'), group=$('#group');
 const order=['Faces','Reactions','Devices','Symbols','Terminal','Latin'];
@@ -322,6 +327,7 @@ function update(k=-1,t=-1){
    image.data[o]=v>>>16;image.data[o+1]=(v>>>8)&255;image.data[o+2]=v&255;image.data[o+3]=255;
  }
  $('#type').hidden=scene!==3;
+ $('#readingControls').hidden=scene!==8;
  $('#controls').hidden=$('.keys').hidden=scene>=3;
  $('#studio').hidden=scene!==5;if(scene===5)paintPad();
  gallery.hidden=scene!==4;
@@ -373,6 +379,11 @@ Amber8().then(m=>{
  engine=m;initPad();fitDisplay();
  new ResizeObserver(fitDisplay).observe(stage);
  window.addEventListener('resize',fitDisplay);
+ $('#readingControls').oninput=()=>{
+   const size=+$('#readingSize').value,leading=+$('#readingLeading').value;
+   $('#readingPx').textContent=size;$('#leadingPx').textContent=leading;
+   engine.ccall('setReading',null,['string','number','number','number'],[$('#readingSample').value,size,+$('#readingWeight').value,leading]);update();
+ };
  $('#sample').oninput=e=>{
    const value=Array.from(e.target.value.normalize('NFC')).slice(0,24).join('');
    e.target.value=value;

@@ -174,6 +174,16 @@ with sync_playwright() as pw:
     page.wait_for_function("scene === 8 && !pending")
     assert color()==[255,255,255,255]
     page.locator(".device canvas").screenshot(path="build/web/reading.png")
+    assert page.locator('#readingControls').is_visible()
+    before=page.evaluate('canvas.toDataURL()')
+    page.locator('#readingSample').fill('Café 12:30 / K7MTR')
+    page.locator('#readingWeight').select_option('650')
+    page.locator('#readingSize').press('End')
+    page.locator('#readingLeading').press('End')
+    page.wait_for_function("!pending")
+    assert page.locator('#readingPx').inner_text()=='32'
+    assert page.locator('#leadingPx').inner_text()=='12'
+    assert before!=page.evaluate('canvas.toDataURL()')
     assert not errors, errors
     browser.close()
     print("Offline Chromium, keyboard, palettes, inspector, mobile tap and PNG passed")

@@ -1,5 +1,9 @@
 # Migrating to the 1.0 API
 
+## From RC4 to RC5
+
+Retain existing drawing calls, include paths and packed assets. Replace header-only linking with the [compiled typography runtime](USING-AMBER8.md). Rebuild all translation units together. SDL3 and SDL3_ttf are required for the full library. The optional display adapter remains separate. Use `font::warmup()` before a timed loop. See [font selection and label reuse](api/typography.md).
+
 RC2 changes the prerelease sprite contract before stable 1.0. Keep RC1 headers and assets together until you convert them.
 
 ## From RC3 to RC4

@@ -12,6 +12,7 @@ struct WidgetStyle {
     Opacity disabledOpacity{0.55};
     HorizontalAlign buttonAlignment = HorizontalAlign::Center;
     font::Weight weight = font::Weight::Regular;
+    const font::Font* font = nullptr;
 };
 
 struct WidgetMetrics {
@@ -50,8 +51,11 @@ struct Widgets {
 
     Size buttonSize(std::string_view title) const {
         TextStyle text{metrics.textScale,style.foreground,style.weight};
+        text.font=style.font;
         auto width=font::width(title,text)+2LL*detail::widgetExtent(metrics.buttonPadding);
-        return {detail::coordinate(width),detail::widgetExtent(metrics.buttonHeight,1)};
+        int height=detail::widgetExtent(metrics.buttonHeight,1);
+        if (style.font) height=std::max(height,style.font->metrics().height);
+        return {detail::coordinate(width),height};
     }
     Size toggleSize() const {
         return {detail::widgetExtent(metrics.toggleWidth,1),detail::widgetExtent(metrics.toggleHeight,1)};
@@ -61,6 +65,7 @@ struct Widgets {
     void label(Point at, std::string_view title) const { label(at,title,metrics.textScale); }
     void label(Point at, std::string_view title, Scale scale) const {
         TextStyle labelStyle{scale,style.foreground,style.weight};
+        labelStyle.font=style.font;
         labelStyle.opacity = opacity;
         canvas.text(title, at, labelStyle);
     }
@@ -73,6 +78,7 @@ struct Widgets {
         auto color = focused ? style.background : enabled ? style.foreground : style.muted;
         TextStyle labelStyle{metrics.textScale,color,style.weight};
         auto alpha = enabled ? style.normalOpacity : style.disabledOpacity;
+        labelStyle.font=style.font;
         labelStyle.opacity = focused ? opacity : Opacity{opacity.value()*alpha.value()};
         labelStyle.horizontal = style.buttonAlignment;
         labelStyle.vertical = VerticalAlign::Middle;
