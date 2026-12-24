@@ -32,4 +32,4 @@ int main() {
 }
 ```
 
-See the [SDL translator](../../backends/sdl3/input.hpp) and the [browser bridge](../../examples/showroom/web/input.hpp). These adapters stay outside the portable distribution. The showroom routes only events it uses. See [widgets](widgets.md) for editing, host clipboard operations and scrolling.
+The optional SDL3 bundle supports `display.translate(event)` and standalone translation. See [Display input](../BACKENDS.md#sdl3-display), the [SDL translator](../../backends/sdl3/input.hpp) and the [browser bridge](../../examples/showroom/web/input.hpp). These adapters stay outside the portable distribution. The showroom routes only events it uses. See [widgets](widgets.md) for editing, host clipboard operations and scrolling.

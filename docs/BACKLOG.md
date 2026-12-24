@@ -1,10 +1,18 @@
 # Amber8 backlog
 
-The [1.0 scope](DECISIONS.md) is frozen under D36 after the D60–D67 decisions. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
+The [1.0 scope](DECISIONS.md) is frozen under D36 after the D60–D93 decisions. A new feature needs explicit approval to enter 1.0, including one identified during RNET validation. Record the use case, impact on compatibility, memory and tests, and the decision before scheduling it.
 
 ## 1.1 · High priority · Reduce Raspberry Pi display overhead
 
-**Start after 1.0 ships.** Investigate how much CPU time and memory we can free for application logic while preserving the 1.x API, pixel output and input behavior. Keep SDL3 for 1.0 and as the comparison path. The investigation is scheduled for 1.1. Backend selection remains open.
+[RC4](RC4-API.md) brings SDL3 renderer, texture and dirty-upload comparisons forward. Carry their results into the remaining 1.1 investigation.
+
+**After 1.0 ships**, evaluate GPU-resident layers, tinting, opacity and compositing against the RC4 CPU path. Measure end-to-end transfers, frame time, memory, binary size and dependency cost. Check precision, ordering, pixel parity, portability and fallback. Keep weather in the game. Exclusive fullscreen and mode switching remain unscheduled.
+
+Investigate how much CPU time and memory we can free for application logic while preserving the 1.x API, pixel output and input behavior. Keep SDL3 for 1.0 and as the comparison path. The investigation is scheduled for 1.1. Backend selection remains open.
+
+### CPU blending follow-up
+
+[M3 experiments](RC4-BLENDING.md) found benefits for repeated colors on uniform blocks and for two ordered blends on identical bounds. Revisit only with representative inputs, preserved intermediate rounding and no penalty for mixed pixels. Any new public operation requires separate approval.
 
 ### Framebuffer ownership review
 
@@ -21,7 +29,7 @@ The [pre-release measurements](../benchmarks/standard/RESULTS.md) used a physica
 ### How to resume
 
 1. **Establish the shipped baseline.** Follow the [Pi setup](../tools/pi/PI.md) and [standard suite](../benchmarks/standard/README.md). From the 1.0 release, run `make test-standard-display` for software checks and `make benchmark-pair-zero` with HDMI connected. The latter pauses and restores the showroom. Save `zero.quiet.json`, `hdmi.json` and `comparison.md` from `build/benchmarks/standard/` under a versioned directory in `build/logs/` before rerunning. Record the revision, SDL and Mesa versions, display mode, governor, temperature and throttling.
-2. **Isolate changes in SDL3.** Start with the [adapter](../backends/sdl3/display.hpp) and [stage timings](../benchmarks/standard/output.hpp). Compare full uploads with changed regions for scrolling text and moving sprites. Test texture rotation, compatible pixel formats and GLES2 individually. Check whether work moves between upload and present. [Earlier trials](ARCHITECTURE.md) found SDL software slower and more memory hungry.
+2. **Extend the RC4 SDL3 comparisons.** Start with the [adapter](../backends/sdl3/display.hpp) and [stage timings](../benchmarks/standard/output.hpp). Compare full uploads with changed regions for scrolling text and moving sprites. Reuse RC4 format and GLES2 measurements where comparable. Test texture rotation separately. Check whether work moves between upload and present. [Earlier trials](ARCHITECTURE.md) found SDL software slower and more memory hungry.
 3. **Evaluate direct DRM/KMS.** SDL already uses KMSDRM. The question is whether scanning out double-buffered XRGB8888 frames with page flips and hardware 2× scaling can bypass texture uploads and reduce memory use. The Zero W plane advertised XR24. Verify scaling, pitch, buffer ownership, synchronization and recovery on hardware. Start with a copy from the existing canvas. Keep platform code in an experimental host adapter and review caller-provided storage separately if needed.
 4. **Decide from repeated paired trials.** Keep the same inputs, seeds, resolution and 15/30/60 FPS and uncapped cases. Compare CPU, peak RSS, frame-time p95, late and skipped slots, and stage costs. Check matching-tick canvas hashes and inspect scaled output for filtering, color errors and tearing. Measure input latency, idle CPU with input enabled and actual panel cadence separately. Repeat on the primary Zero 2 W before recommending a default. Document gains, regressions and maintenance costs even if SDL3 remains the best choice.
 
@@ -29,14 +37,13 @@ The [pre-release measurements](../benchmarks/standard/RESULTS.md) used a physica
 
 ## Compact games · Unscheduled proposals
 
-The [standalone investigation](ROADMAP.md#post-rc1-investigation--compact-game-distribution) comes first, including physical Pi validation, reusable build guidance and a compressed-size benchmark. The priorities below guide later review. No release or API is committed. Preserve standalone C++17 and existing packed assets. Measure compressed size, memory, Pi frame cost, pixel and gameplay differences in both modes and any cost to consumers that omit a feature.
+The [RC5 runtime comparison](ROADMAP.md#rc5-shared-runtime-investigation) is scheduled. Runtime adoption and the proposals below remain open. Preserve standalone C++17 and existing packed assets. Measure executable size, memory, Pi frame cost, pixel and gameplay differences in both modes and any cost to consumers that omit a feature. [Compression work](ROADMAP.md#post-rc1-investigation--compact-game-distribution) is paused.
 
 ### High priority
 
 | Work | Acceptance evidence |
 |---|---|
 | Asset tooling for compact source artwork | Pack readable rows and palette symbols into deterministic LSB-first color and mask planes at compile time. Validate row widths, palette limits, unknown symbols and transparency. Match existing bytes and clipped, mirrored pixels. Verify no runtime conversion code ships. Consider an offline tool only if needed. |
-| Optional SDL3 fit-to-window policy | Keep integer upscaling as the default. Allow fractional and undersized windows in the experimental adapter. Use one viewport for nearest-neighbor letterboxing and pointer mapping. Test edges, resize and high-DPI windows. Review backend stability separately. |
 | Legacy text centering recipe | Extend the [anchor documentation](api/typography.md) with a measured-width recipe for legacy centering. Test odd and even widths at multiple scales and negative positions. Preserve default rounding and the existing API. |
 
 ### Medium priority
@@ -54,10 +61,9 @@ Keep helicopter pitch and fractional scaling in the game. The current grouped re
 
 | Proposal | Revisit when |
 |---|---|
-| Optional runtime using the [6.8.2 service table](SHARED-RUNTIME.md) | The roadmap’s size, reuse or launch criteria warrant a prototype. Review OS, CPU, trust and isolation first. Measure empty module overhead, host growth and incremental savings from drawing, fonts, effects, clock, presentation, input and scoped storage. Compare batched weather drawing and bounded pixel access with individual callbacks. Check buffer lifetime, version and capability rejection, failed startup, repeated exit, focus restoration and quit. |
+| Optional runtime using the [6.8.2 service table](SHARED-RUNTIME.md) | Compare standalone, shared library and hosted builds in [Amber8 RC5](ROADMAP.md#rc5-shared-runtime-investigation). Implementation needs separate review. Review OS, CPU, trust and isolation first. Measure empty module overhead, host growth and incremental savings from drawing, fonts, effects, clock, presentation, input and scoped storage. Compare batched weather drawing and bounded pixel access with individual callbacks. Check buffer lifetime, version and capability rejection, failed startup, repeated exit, focus restoration and quit. |
 | Compact palettes in asset tools | D60 provides full RGB rendering. Compare wider indexed storage only if compact source art needs more colors. Include palette and decoder costs. |
 | Fixed-step accumulator | Another game needs shared simulation timing. Compare explicit time, bounded catch-up and remainders with subdivided flight and 60 Hz replay. Check stalls, pause, rescue outcomes and handling across refresh rates. |
-| Supported SDL3 backend | Review experimental display and input alongside 1.1 backend trials. Verify lifecycle, focus, texture recovery and error paths independently of runtime compatibility. |
 | Synthetic game and adoption guide | After host design approval, compare standalone, hosted and compact-art builds with identical inputs. Document core and SDL selection, drawing, input and timing migration. Show existing lines, circles, anchored text, outlines, CanvasView and TextInput where they match the controls and pixels. Verify consumer savings externally. |
 
 ## Unscheduled ideas

@@ -1,5 +1,15 @@
 # Phase 6.8.1 · Original Zero W showroom regression
 
+## RC3 hardware recheck
+
+At tag `v1.0.0-rc.3`, the 413,200-byte ARMv6 showroom passed QEMU and the physical Zero W Rev 1.1 software renderer tests. SHA-256 was `b284134a937def2c57541f375eda9b3137ebbf77c9f9f5ec7f971aa37a98f48a`. The temporary executable ran on Trixie with SDL 3.2.10, KMSDRM/OpenGL, 1280×720 at a reported 60 Hz and the ondemand governor. All 14 fullscreen readbacks passed and all saved BMP hashes matched the Mac software tour. The original showroom resumed with its previous process executable hash.
+
+Receiver navigation submitted 39.92, 39.97 and 40.07 frames/s with VSync off. The earlier median was 39.72. Across runs the median drawing, upload, composition and present times were 5.63, 17.19, 0.063 and 1.89 ms. Median peak RSS was 60,780 KiB. With VSync and a 50% CPU budget, the final Spectrum sweep submitted 901 frames in 15.032 seconds (59.94/s) at 44.17% CPU. Three seconds idle used 0.61% CPU with no draws, uploads or presents. Temperature rose from 33.6°C to 36.9°C. Both throttle checks returned zero.
+
+Local logs and hash lists are in `build/rc3-zero/`. This short synthetic tour did not measure physical keyboard latency, panel cadence or sustained thermal behavior. The flight timings below belong to the earlier development build.
+
+## Phase 6.8.1 development build
+
 This trial used the Raspberry Pi Zero W Rev 1.1, ARMv6, connected HDMI output and the existing user service. The development build uses SDL 3.2.10, KMSDRM and OpenGL at 1280×720 with 60 Hz reported by the display mode. The 640×360 framebuffer scales 2×. The governor was `ondemand`.
 
 The 403,104-byte executable passed ARMv6 QEMU and the on-device software renderer before activation. The binary SHA-256 is `0608b2d516c12f41472440322663f4a21092c3206faa05c982da44d82d1ef731`. Deployment retained the prior executable as `showroom-rescue.previous`. The service uses fullscreen, input wait, partial uploads and a 50% showroom CPU budget. Sound Rescue defaults to 85%.

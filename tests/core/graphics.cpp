@@ -1,5 +1,6 @@
 #include <amber8/amber8.hpp>
 #include <amber8/effects.hpp>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <type_traits>
@@ -75,6 +76,56 @@ static void draw(Surface& c) {
 static void report(const std::uint32_t* pixels, int count) {
     for (int i=0; i<count; ++i) std::printf("%06x", unsigned(pixels[i]));
     std::puts("");
+}
+
+static void translucentFills() {
+    // Every source/destination channel pair, including both sides of half steps.
+    Canvas ramp{256,16};
+    for (double alpha : {std::nextafter(.5,0.), .5, std::nextafter(.5,1.),
+                         1./6, .29, .48, .37, std::nextafter(1.,0.)}) {
+        for (unsigned y=0;y<256;++y) {
+            Color target{(y<<16)|((255-y)<<8)|((y*37)&255)};
+            for (unsigned x=0;x<4096;++x) ramp.data()[x]=(x&255)*0x010101u;
+            ramp.clear(target,Opacity{alpha});
+            for (unsigned x=0;x<256;++x)
+                CHECK(ramp.data()[x]==blend(Color{x*0x010101u},target,alpha));
+        }
+    }
+    // Oversized requests clipped through two views with a padded row stride.
+    Canvas frame{2112,7};
+    for (int width : {1,511,512,1023,1024,2047,2048,2049}) {
+        auto view=frame.region({11,2,width,2}).region({-5,-1,width+10,2});
+        for (double alpha : {0.,.29,.5,1.}) {
+            flush(frame);
+            for (unsigned i=0;i<2112*7;++i) frame.data()[i]=i*2654435761u;
+            Color target{0xe01b47};
+            view.rect({-11,-12,4096,4096},target,Opacity{alpha});
+            CHECK(!frame.needsRepaint());
+            CHECK(frame.pending().size()==(alpha>0 ? 1u : 0u));
+            if (alpha>0) {
+                auto r=*frame.pending().begin();
+                CHECK(r.x==11 && r.y==2 && r.width==width && r.height==1);
+            }
+            for (int y=0;y<7;++y) for (int x=0;x<2112;++x) {
+                unsigned i=y*2112+x;
+                auto expected=i*2654435761u;
+                if (alpha>0 && y==2 && x>=11 && x<11+width)
+                    expected=blend(Color{expected},target,alpha).value();
+                CHECK(frame.data()[i]==expected);
+            }
+        }
+    }
+    // Wide coverage in a narrow, non-contiguous view. Round after each pass.
+    Canvas narrow{13,600};
+    narrow.clear(Color{0x23f7a8});
+    flush(narrow);
+    auto band=narrow.region({5,17,4,512});
+    band.clear(Color{0x071926},Opacity{.48});
+    band.clear(Color{0xd8f7ff},Opacity{.37});
+    CHECK(narrow.pending().size()==1);
+    auto r=*narrow.pending().begin();
+    CHECK(r.x==5 && r.y==17 && r.width==4 && r.height==512);
+    report(narrow.data(),13*600);
 }
 
 static void shapes() {
@@ -180,6 +231,7 @@ static void effects() {
 }
 
 int main() {
+    translucentFills();
     widgetStyles();
     shapes();
     effects();

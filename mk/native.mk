@@ -76,11 +76,14 @@ sdl3: build/native/showroom
 showroom: sdl3
 	./build/native/showroom
 
-build/native/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/native/editor_host.hpp examples/showroom/native/main.cpp $(showroom_src) backends/sdl3/display.hpp backends/sdl3/input.hpp backends/sdl3/input_wait.hpp $(headers)
+build/native/showroom: $(rescue_headers) examples/rescue/host.cpp examples/showroom/native/editor_host.hpp examples/showroom/native/main.cpp $(showroom_src) $(wildcard backends/sdl3/*.hpp) $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) examples/showroom/native/main.cpp examples/showroom/show.cpp examples/rescue/host.cpp -o $@ $(SDL_LIBS)
-test-sdl: sdl3
+test-sdl: sdl3 build/native/test-renderer build/native/test-display build/native/test-recovery
 	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/native/showroom --test
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/native/test-renderer
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/native/test-display
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./build/native/test-recovery
 
 .PHONY: rescue
 rescue: build/native/showroom
@@ -123,3 +126,27 @@ build/native/test-typography: tests/core/typography.cpp $(headers)
 build/native/test-eink: tests/examples/eink.cpp $(showroom_src) $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) tests/examples/eink.cpp examples/showroom/show.cpp -o $@
+
+build/native/test-renderer: tests/sdl3/renderer.cpp $(wildcard backends/sdl3/*.hpp) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
+
+build/native/test-display: tests/sdl3/display.cpp tests/sdl3/effects-first.cpp tests/sdl3/plain.cpp
+build/native/test-recovery: tests/sdl3/recovery.cpp
+build/native/test-display build/native/test-recovery: backends/amber8/sdl3.hpp $(wildcard backends/sdl3/*.hpp) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) $(filter %.cpp,$^) -o $@ $(SDL_LIBS)
+
+.PHONY: test-sdl-desktop test-sdl-headers
+test-sdl-desktop: build/native/test-desktop
+	./build/native/test-desktop
+
+build/native/test-desktop: tests/sdl3/desktop.cpp backends/amber8/sdl3.hpp $(wildcard backends/sdl3/*.hpp) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
+
+test-sdl: test-sdl-headers
+test-sdl-headers:
+	@for header in amber8/sdl3.hpp $(patsubst backends/%,%,$(wildcard backends/sdl3/*.hpp)); do \
+		printf '#include <%s>\n' "$$header" | $(CXX) $(flags) -Ibackends $(SDL_CFLAGS) -x c++ -fsyntax-only - || exit 1; \
+	done

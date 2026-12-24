@@ -5,6 +5,26 @@ import subprocess
 import sys
 from run import CASES, validate, validate_display
 from compare import compare
+from repeat import summarize
+import pi3
+
+
+def check_samples(binary, display=None):
+    stats = summarize(list(range(1, 301)))
+    assert stats == dict(mean_ms=150.5, median_ms=150.5, p95_ms=285, p99_ms=297)
+    hashes = set()
+    for exe in (binary, display):
+        if exe is None:
+            continue
+        row = json.loads(subprocess.check_output([exe, "dashboard", "0", "--samples"]))
+        assert row["frames"] == row["last_tick"] == 300
+        assert abs(summarize(row["samples_ms"])["p95_ms"] - row["p95_ms"]) < .0001
+        hashes.add(row["hash"])
+        for scene, target in (("idle", "0"), ("terminal", "30")):
+            assert subprocess.run([exe, scene, target, "--samples"]).returncode == 2
+        overlay = json.loads(subprocess.check_output([exe, "overlay", "0", "--samples"]))
+        assert overlay["frames"] == 300 and overlay["hash"] == "d6ecb8c5"
+    assert len(hashes) == 1
 
 
 def check_suite(binary, display=None):
@@ -76,7 +96,47 @@ def check_accounting():
     assert "all 16 cases" in compare(base, screen)
 
 
+def check_hdmi():
+    def sample(scene):
+        frames = 0 if scene == "idle" else 300
+        row = dict(scene=scene, hash="12345678", target=0, last_tick=frames, frames=frames,
+                   driver="kmsdrm", renderer="opengl", sdl=3002010, hz=60, output=[1280, 720],
+                   vsync=int(not frames), uploaded_pixels=640*360*frames,
+                   upload_pct=100 if frames else 0, upload_ms=0, compose_ms=0, present_ms=0,
+                   seconds=.3 if frames else 10, fps=1000 if frames else 0,
+                   peak_kib=20000, cpu_pct=0, p95_ms=1 if frames else 0)
+        if frames:
+            row["samples_ms"] = [1]*frames
+        return json.dumps(row)
+
+    state = "ondemand\nthrottled=0x50000\ntemp=45.0'C\n"
+    raw = "Pi 3\nLinux\nMesa\n" + state + "".join(
+        sample(scene) + "\n" + state for scene in pi3.SCENES*3)
+    def parse(text):
+        return pi3.parse(text, b"test", "c++", "fixture")
+    base = parse(raw)
+    changed = parse(raw)
+    changed["cases"]["game"]["mean_ms"] = .75
+    assert "-25.0%" in pi3.compare(base, changed)
+    for invalid in (raw.replace("opengl", "software"), raw.replace("720", "721"),
+                    raw.replace("0x50000", "0x50001"), raw.replace("12345678", "abcd", 1),
+                    raw[:-len(state)]):
+        try:
+            parse(invalid)
+        except ValueError:
+            continue
+        raise AssertionError("Accepted incompatible Pi 3 measurements")
+    changed["cases"]["game"]["hash"] = "deadbeef"
+    try:
+        pi3.compare(base, changed)
+    except ValueError:
+        return
+    raise AssertionError("Compared different game pixels")
+
+
 if __name__ == "__main__":
+    check_hdmi()
     check_accounting()
+    check_samples(*map(Path, sys.argv[1:]))
     check_suite(*map(Path, sys.argv[1:]))
     print("Standard benchmark replay and accounting passed")

@@ -269,6 +269,7 @@ int main() {
         panel.text("Panel", Point{0,0});
         CHECK(canvas.present([](auto, const auto& batch) { return !batch.empty(); }));
     }
+    canvas.rect({0,37,640,302}, Color{0x071926}, Opacity{.48});
     CHECK(before == allocations);
     std::cout << "Primitive parity, idle and zero allocation checks passed\n";
 }

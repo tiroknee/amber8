@@ -1,5 +1,12 @@
 # Amber8 changelog
 
+## 1.0.0-rc.4
+
+- Accelerate large translucent Canvas fills while preserving pixel rounding, clipping and dirty bounds. Existing drawing calls and packed assets are unchanged.
+- Support SDL3 Display and input translation through `<amber8/sdl3.hpp>` in the optional SDL3 bundle. Keep the original include paths, constructor and manual presentation calls.
+- Add automatic Canvas presentation, texture recovery, renderer selection, proportional scaling, optional downscaling, window controls and diagnostics. Map input through the presentation viewport.
+- Keep Effects and its Display overload, AdaptiveRate and SDL event waiting experimental. Core remains SDL-free. See [migration](docs/MIGRATION.md) and [package contents](docs/RELEASE.md).
+
 ## 1.0.0-rc.3
 
 - Add `ToneRamp` and `toneRamp(background, ink)` alongside the existing eight-level ramp. RC2 callers need no changes.

@@ -1,6 +1,6 @@
 # Amber8 roadmap
 
-**Phase 5 hardware validation remains open. Phase 6 is complete. Phase 7 validates RC3 before stable 1.0.** See the [approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
+**Phase 5 hardware validation remains open. Phase 6 is complete. RC4 is at M8 candidate verification. Phase 7 validates the candidate before stable 1.0.** See the [approved decisions](DECISIONS.md), [target specification](SPECIFICATION.md) and [deferred ideas](BACKLOG.md).
 
 ## Existing milestones
 
@@ -41,7 +41,7 @@ See the [geometry](api/geometry.md), [Canvas](api/canvas.md), [colors and shapes
 
 Before 6.9, trace how a host such as RNET could launch Sound Rescue, provide drawing and input services, and regain control on exit. Assess a versioned C interface, canvas and asset ownership, and compatibility between independently updated games and hosts. Preserve standalone header-only C++17 use and keep RNET unchanged.
 
-Record the findings and flag any decisions that would be difficult to change after 1.0. This milestone is design review only. [Runtime implementation](BACKLOG.md) is deferred until after RC1 with no release assigned.
+Record the findings and flag any decisions that would be difficult to change after 1.0. This milestone is design review only. The [RC5 investigation](#rc5-shared-runtime-investigation) will compare alternatives. Production implementation remains [deferred](BACKLOG.md).
 
 ### Verification throughout Phase 6
 
@@ -52,13 +52,13 @@ Record the findings and flag any decisions that would be difficult to change aft
 
 ## Post-RC1 investigation · Compact game distribution
 
-**Validate standalone distribution first.** This investigation has no assigned release and does not gate stable 1.0. Phase 7 and the scheduled 1.1 display investigation retain priority. D36 still applies. The [backlog priorities](BACKLOG.md#compact-games--unscheduled-proposals) do not approve new APIs or formats.
+**Compression work is paused.** The following standalone research plan is separate from the RC5 runtime comparison and does not gate stable 1.0. See the [M6 findings](RC4-SIZE.md). Phase 7 and the scheduled 1.1 display investigation retain priority. D36 still applies. The [backlog priorities](BACKLOG.md#compact-games--unscheduled-proposals) do not approve new APIs or formats.
 
 1. **Cross-build baseline recorded.** The [Sound Rescue measurements](COMPACT-GAMES.md) for a Pi 3 Model B running 64-bit Raspberry Pi OS give a provisional 62,108-byte standalone LTO package with ordinary XZ and 60,376 bytes with the ARM64 filter. The filtered package leaves 5,160 bytes before final verification and packaging costs. Neither build has been validated on the board.
 2. **Next experiment — physical Pi validation.** Start with the matching Pi 3 target. Check installed libraries, decoder support and memory, package integrity, startup time and peak RSS. Explicitly exercise plain and Old School modes, including a demanding storm scene. Compare matching frames, flight controls and gameplay. Record drawing, upload, presentation and display cadence separately. Distinguish physical, emulated and desktop evidence. This trial leaves Phase 5 validation on the primary Zero 2 W open.
 3. **Check the complete download.** Count all game-specific code, assets, metadata, package framing and actual RNET verification data against Sound Rescue’s 65,536-byte compressed target. Keep the result provisional while requirements are unknown. Report installed dependencies and required host updates separately. RNET owns transport and launch policy. Track radio framing, retries and transfer time separately.
 4. **Make the measurements reusable.** Document the standalone build recipe and add a reproducible compressed-size report alongside synthetic rendering and memory benchmarks. Pin source revisions and local changes, OS, CPU, compiler, flags, libraries, compressor and package contents. Show raw, stripped, compressed and packaged bytes. Use maps for code and asset costs, vary one setting at a time and recompress whole packages. Verify repeat builds and frame parity. Keep the real consumer external and read-only. Use synthetic fixtures in Amber8 and report trends without a mandatory size threshold.
-5. **Review the evidence.** Revisit the [shared runtime design](SHARED-RUNTIME.md) only if final overhead consumes the margin, multiple games could share substantial code or launch integration has independent value. Compare complete downloads and required host updates against the optimized standalone control before selecting an architecture.
+5. **Review the evidence.** Use the [RC5 comparison](#rc5-shared-runtime-investigation) to assess the value of reuse across games and launch integration. Compare complete downloads and required host updates against the optimized standalone control before selecting an architecture.
 
 ## 1.0.0-rc.2 · RGB sprites, blitting and widget styling
 
@@ -76,16 +76,54 @@ Add the neutral showroom theme and the additive 16-tone helper; keep the RGB cor
 
 Use ANAKRON 8×12 as the normal terminal face, Atkinson Hyperlegible Next Regular as the proportional long-form reading face, and retain the original Amber8 5×7 for dense and legacy users. The shared showroom comparison is implemented with pinned, offline-generated atlases; the production font integration remains a separate compatibility task. Validate actual target display size, one-bit legibility, glyph inventory and fallback, native size choices, layout and memory/rendering costs before exposing additional stable typography APIs or migrating existing widgets. Keep both font licenses with any redistributed atlas.
 
+## RC4 milestones
+
+**1.0.0-rc.4 · Rendering performance and SDL3 display ownership.** [D68–D93](DECISIONS.md#rc4-rendering-and-display) define scope. M1, the four API reviews and M2 measurements are complete. M2 and [M3 blending measurements](RC4-BLENDING.md) reviewed. [M4 renderer measurements](RC4-RENDERER.md) approved. [M5 display measurements](RC4-DISPLAY.md) approved. [M6 Sound Rescue results](RC4-RESCUE.md) reviewed. [M7 graduation](RC4-VALIDATION.md) approved. M8 requires review before publication. Keep RNET independent until Phase 7.
+
+| Stage | Deliverable and review |
+|---|---|
+| M1 | Complete. The [consolidated API specification](RC4-API.md) incorporates final decisions D90–D93. |
+| M2 | Complete. Preserved RC3 and the external prototype. Recorded Mac, ARM64 and physical Zero W [baseline measurements](RC4-BASELINE.md) and parity checks. |
+| M3 | Approved. Compared both table layouts and scalar fills across four targets. Repeated-color reuse and composition remain benchmark experiments. See [results and parity](RC4-BLENDING.md). |
+| M4 | [Renderer comparison](RC4-RENDERER.md) approved. Checked format, access, blending, partial uploads, unavailable drivers, fallback, texture recreation and output pixels. Review before adopting defaults. |
+| M5 | [Approved](RC4-DISPLAY.md). SDL3 interface, optional package, example, lifecycle, input, resizing, recovery, effects, diagnostics and timing. |
+| M6 | [Reviewed](RC4-RESCUE.md). Sound Rescue uses the matching local SDL3 package in its own repository. Preserve the performance build. |
+| M7 | [Approved](RC4-VALIDATION.md). SDL3 Display and input translation graduated together under D74. Effects and its Display overload, AdaptiveRate and event waiting remain experimental. |
+| M8 | Verify candidate archives, licenses, revisions, checksums and isolated package smoke tests. Review unresolved results and release readiness. Obtain separate approval before publication. |
+
+New public APIs outside the reviewed contract require separate approval. Update callers, tests, examples and documentation with each implementation milestone. Run `make test` and `make benchmark` before and after drawing changes. Keep generated data under `build/` and never refresh `baseline/` automatically.
+
+### Reproducibility and benchmark protocol
+
+1. Pin Amber8 tag `v1.0.0-rc.3` and record exact external source revisions, local changes and vendored Amber8 revision. In Sound Rescue preserve a checksummed snapshot of `build/profile/` including base, intermediate and grouped variants, raw logs, parity streams or hashes, generators, harness and referenced build scripts before cleaning or regenerating anything. Retain the modified variant entry points separately because the compile helper copies the baseline harness over them. Verify the snapshot and record build commands, flags and toolchain versions. Keep game code and assets outside Amber8. Use synthetic library fixtures.
+2. Reproduce the historical one-warm-up, 24-frame uncapped run separately from the new standard. Compare final hashes only at matching ticks. Repeat the 1,200-frame Mac comparison and collect matching hardware hashes. The original grouped run combined renderer changes, channel tables, storm composition and fog reuse. Its results cannot establish individual gains.
+3. For RC4 and future standard workloads run at least three trials per configuration, each with 30 warm-up and 300 measured frames. Measure cold startup separately. Hold resolution, seeds, input, artwork and tick sequences fixed. Compare RC3, one change at a time and combined variants. Separate uncapped, paced, VSync and adaptive trials. Record hardware, OS, compiler, SDL, driver, actual renderer and texture, output mode, governor, temperature and throttling.
+4. Save raw samples and comparison reports. Report mean, median, p95 and p99 frame times, CPU, peak RSS, stack use and binary size. Split simulation, CPU drawing, effects, upload, composition and presentation. Compare full, sparse, fragmented, scrolling and idle updates. Track missed deadlines and distinguish submission throughput from observed panel cadence and input latency. Investigate regressions without imposing percentage thresholds.
+5. Check exact scalar parity at rounding boundaries, opacity extremes, every channel value, clipped and nested views, dirty batches and threshold edges. Benchmark texture format and access across renderers with the same art. Hold nearest sampling fixed for accepted output. Use blending controls only with valid output comparisons. Test a successful partial upload followed by failure, clean exposure, reset with no dirty pixels, minimization and restoration.
+
+### Consumer and platform evidence
+
+- Exercise title, clear flight, rain, breeze, lightning, fog, wind, wet wind, gale and high scores. Keep 640×360 content and 1280×720 HDMI on the original Zero W. Aim for 30 FPS (33.33 ms) without sacrificing resolution, artwork, effects, responsiveness or gameplay. Document remaining misses. The target is not a blanket release threshold.
+- Compare plain and Old School modes, initial background, glow neighbors, controls including Shift boost and F3, focus pause, animation and independent 60 Hz simulation under stalls. Verify proportional and integer resizing, below-logical sizes, letterbox edges, mouse and touch cancellation, fullscreen restore, high-DPI transitions, multiple windows and shutdown order. Compare logical pixels separately from scaled readbacks and physical observations.
+- Cover interactive macOS and Linux desktop, Windows compatibility and applicable runtime checks, physical original ARMv6 Zero W and physical ARM64 Pi, native/WASM parity and offline browser behavior. Report skipped targets. Distinguish cross-builds, emulation, dummy drivers and hardware. Preserve the separate primary Zero 2 W release gate.
+- Build each supported header independently and test both packages outside the checkout. Exercise RC3 source usage, optional Effects include order and mixed translation units. Confirm Core needs no SDL and disabled effects and timings carry no extra rendering or clock work.
+
+## RC5 shared runtime investigation
+
+**Amber8 1.0.0-rc.5.** Compare standalone Sound Rescue, a dynamically linked Amber8 library and a game module using services supplied by a host. Start with the [existing architecture review](SHARED-RUNTIME.md). Use isolated prototypes and matching performance optimization, input sequences and artwork. Compare executable bytes, game-only download contents, installed runtime cost, memory, launch and return, frame times, controls and pixel parity. Keep compression tuning and the compressed size target on hold.
+
+Review findings before selecting any architecture or changing a public interface. Preserve standalone header-only use. Keep RNET independent until Phase 7.
+
 ## Phase 7 · Validate the candidate before stable 1.0
 
 1. Pin the candidate in RNET. Use an explicit storage version to migrate legacy saved and built-in icons to LSB-first once. Expand these compact sources to RGB when loaded or rethemed. Repeat the migration check on already updated data. Verify no double conversion, four brightness levels, selection and both themes using synthetic fixtures.
 2. Exercise representative RNET screens, keyboard and pointer navigation, scrolling, message layout, palette changes and idle redraws. Record regressions and return API gaps for review under D36.
-3. Complete official platform validation and review the evidence before tagging stable `1.0.0`. The experimental SDL3 interface retains its classification even on officially supported systems.
+3. Complete official platform validation and review the evidence before tagging stable `1.0.0`. Apply the RC4 graduation decision to Display and input translation. Platform support alone does not promote experimental interfaces.
 
 | Support target | Evidence for stable release |
 |---|---|
 | Pi Zero 2 W, primary | Complete the physical Phase 5 run above on the candidate and exercise RNET screen workloads. |
-| Original Pi Zero W | Recheck the candidate on hardware. Historical ARMv6 trials and QEMU results remain separate evidence. |
+| Original Pi Zero W | [RC3 hardware recheck passed](ZERO-W-REGRESSION.md#rc3-hardware-recheck). Physical keyboard response and panel cadence remain unverified. |
 | macOS development and Linux desktop | Build and exercise the standalone consumer and native host on each. Distinguish interactive presentation from dummy-driver checks. |
 | WebAssembly | Run native parity and offline browser checks, including input and scaling. |
 | Pi 3, 4 and 5 | Compatibility expected, validation pending. Outside the official release gate. |

@@ -1,0 +1,152 @@
+{
+  "protocol": "pi3-hdmi-v1",
+  "model": "Raspberry Pi 3 Model B Rev 1.2",
+  "kernel": "6.18.65+rpt-rpi-v8",
+  "mesa": "26.2.8-1~bpo13+0~rpt1",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "sdl": 3002010,
+  "governor": "ondemand",
+  "output": [
+    1280,
+    720
+  ],
+  "hz": 60,
+  "renderer": "opengl",
+  "driver": "kmsdrm",
+  "revision": "v1.0.0-rc.3",
+  "temperature_c": [
+    47.8,
+    54.8
+  ],
+  "flags": [
+    "0x50000"
+  ],
+  "sha256": "54398962dc3909687a7df741d503e97888a02b382800aa714aa295536d13fb56",
+  "cases": {
+    "terminal": {
+      "trial_means_ms": [
+        6.625654873333334,
+        6.65908985,
+        6.610913733333334
+      ],
+      "hash": "c0a7286b",
+      "frames": 300,
+      "vsync": 0,
+      "fps": 150.889,
+      "cpu_pct": 99.3133,
+      "peak_kib": 81452,
+      "uploaded_pixels": 69120000,
+      "upload_pct": 100.0,
+      "upload_ms": 3.921,
+      "compose_ms": 0.0256,
+      "present_ms": 0.6204,
+      "mean_ms": 6.625654873333334,
+      "median_ms": 6.6175464999999996,
+      "p95_ms": 6.782597,
+      "p99_ms": 6.895044
+    },
+    "dashboard": {
+      "trial_means_ms": [
+        3.1594456933333332,
+        3.1584607633333333,
+        3.1576509466666667
+      ],
+      "hash": "42de7cb5",
+      "frames": 300,
+      "vsync": 0,
+      "fps": 316.536,
+      "cpu_pct": 46.947,
+      "peak_kib": 81480,
+      "uploaded_pixels": 6411943,
+      "upload_pct": 9.277,
+      "upload_ms": 0.6361,
+      "compose_ms": 0.026,
+      "present_ms": 2.3249,
+      "mean_ms": 3.1584607633333333,
+      "median_ms": 3.102264,
+      "p95_ms": 3.440075,
+      "p99_ms": 3.6345
+    },
+    "animation": {
+      "trial_means_ms": [
+        6.74215058,
+        6.7708088433333335,
+        6.767780013333334
+      ],
+      "hash": "8180e1a7",
+      "frames": 300,
+      "vsync": 0,
+      "fps": 147.732,
+      "cpu_pct": 99.4018,
+      "peak_kib": 81488,
+      "uploaded_pixels": 69120000,
+      "upload_pct": 100.0,
+      "upload_ms": 3.704,
+      "compose_ms": 0.0254,
+      "present_ms": 0.6233,
+      "mean_ms": 6.767780013333334,
+      "median_ms": 6.7621020000000005,
+      "p95_ms": 6.922231,
+      "p99_ms": 7.007491
+    },
+    "game": {
+      "trial_means_ms": [
+        14.802122263333333,
+        14.853472753333334,
+        14.886576183333334
+      ],
+      "hash": "3032b6fb",
+      "frames": 300,
+      "vsync": 0,
+      "fps": 67.317,
+      "cpu_pct": 99.6835,
+      "peak_kib": 87488,
+      "uploaded_pixels": 69120000,
+      "upload_pct": 100.0,
+      "upload_ms": 2.9779,
+      "compose_ms": 0.0266,
+      "present_ms": 0.6456,
+      "mean_ms": 14.853472753333334,
+      "median_ms": 14.7803395,
+      "p95_ms": 15.035597,
+      "p99_ms": 18.20807
+    },
+    "overlay": {
+      "trial_means_ms": [
+        8.097495153333334,
+        8.092355356666667,
+        8.096688706666667
+      ],
+      "hash": "d6ecb8c5",
+      "frames": 300,
+      "vsync": 0,
+      "fps": 123.487,
+      "cpu_pct": 99.47,
+      "peak_kib": 81384,
+      "uploaded_pixels": 69120000,
+      "upload_pct": 100.0,
+      "upload_ms": 2.9837,
+      "compose_ms": 0.0253,
+      "present_ms": 0.636,
+      "mean_ms": 8.096688706666667,
+      "median_ms": 8.064174,
+      "p95_ms": 8.331646,
+      "p99_ms": 8.495707
+    },
+    "idle": {
+      "hash": "75c7f073",
+      "frames": 0,
+      "vsync": 1,
+      "fps": 0.0,
+      "cpu_pct": 0.0009,
+      "peak_kib": 81452,
+      "uploaded_pixels": 0,
+      "upload_pct": 0.0,
+      "upload_ms": 0.0,
+      "compose_ms": 0.0,
+      "present_ms": 0.0,
+      "p95_ms": 0.0
+    }
+  },
+  "captured_utc": "2026-12-24T03:18:44+00:00"
+}

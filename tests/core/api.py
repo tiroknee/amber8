@@ -35,13 +35,14 @@ def stage(root):
     for picture in (repository / "docs/showroom").glob("*.png"):
         (root / "docs/showroom").mkdir(parents=True, exist_ok=True)
         shutil.copy(picture, root / "docs/showroom")
-    for name in guides:
+    documents = guides + (["docs/RC4-API.md"] if (root / "backends/amber8/sdl3.hpp").is_file() else [])
+    for name in documents:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(repository / name, root / name)
 
     # The trial excludes host sources, maintenance notes and repository fixtures.
     # Preserve their labels without leaving links to files outside the trial.
-    for name in guides:
+    for name in documents:
         page = root / name
 
         def link(match):

@@ -45,3 +45,35 @@ Each case starts in a fresh process with one 640 × 360 canvas. Active scenes wa
 - Submission times do not tell us when a frame became visible. Panel cadence, input latency and event handling are outside the benchmark. See also the [showroom trials](../../docs/ZERO-W-REGRESSION.md). Temperature and throttle readings, when available, are snapshots at the beginning and end.
 
 Run `make test-standard` for quick deterministic replay and report accounting checks. Use `make test-standard-display` with SDL3 for dummy-driver endpoint and upload checks. See the [recorded measurements](RESULTS.md) for the physical comparison.
+
+## Repeated uncapped trials for RC4
+
+For a local RC3 comparison use a fresh output directory for each configuration.
+
+```sh
+make test-standard test-standard-display
+SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software python3 -B benchmarks/standard/repeat.py \
+    build/logs/rc4-local build/benchmarks/standard/suite build/benchmarks/standard/check-display
+```
+
+Omit the second binary for headless-only measurements. The display check uses SDL software rendering and provides no hardware presentation evidence. Give each executable a distinct filename. The runner preserves one raw JSON file per process and a summary with executable hashes, sizes, process CPU, peak RSS, elapsed time and frame statistics. It rejects a changed final framebuffer hash for the same scene across trials or binaries.
+
+The optional `--samples` argument applies only to active workloads at target 0. As in v1, warm a separate workload for 30 draws and initialize the measured workload at tick zero. Measure ticks 1–300 uncapped, then serialize wall times in draw order outside the timed interval. Three trials per scene use independent processes. The summary uses the arithmetic mean, the median of the middle pair and nearest-rank p95 and p99. Keep the original v1 idle, paced and 600-tick reports separate. Compare only matching ticks.
+
+See the [M2 baseline](../../docs/RC4-BASELINE.md) for the first measurements and limitations.
+
+## Repeatable Pi 3 HDMI comparison
+
+After [ARM64 setup](../../README.md#cross-compile-for-64-bit-raspberry-pi-os-on-a-mac), connect HDMI to a Pi 3 Model B Rev 1.2 with an available KMS display. Set `ARM64_HOST` and, if needed, `ARM64_KEY` in your environment. Run from the repo root.
+
+```sh
+make benchmark-pi3-hdmi
+```
+
+Allow about two minutes. The board needs vcgencmd, SDL3 and a 720p60 mode. On the tested Lite image the private SDL snapshot supplies SDL dependencies. When VC4 is absent the runner also downloads temporary graphics libraries using the board's configured apt sources. This requires package indexes and network access. No package installation or service changes. It removes the private test directory on exit.
+
+The v1 protocol uses the legacy Display path at 640×360 scaled 2×, KMSDRM OpenGL. Run three rounds with a fresh process per scene. Active scenes use VSync off, 30 warm-ups, reset to tick zero and 300 uncapped frames. The scrolling terminal, spectrum dashboard, sprite animation and seeded rainy rescue use the existing standard fixtures. The overlay clears the canvas and tints 640×302 with alternating .29 and .48 opacity. Idle sleeps ten seconds with VSync enabled after initial presentation. It tests quiescent submission overhead, not an application event loop.
+
+Each new directory under `build/logs/pi3-hdmi/` retains the raw trials, summary and comparison. Compare medians of three trial statistics. Negative time deltas and positive throughput deltas indicate improvement. No speed thresholds. Treat small shifts as noise until repeated. Final hashes cover source pixels only. Uncapped FPS includes simulation, drawing and SDL submission and cannot establish panel refresh. The comparison rejects mismatched output or changed final pixels. Sample power state before each round and after every scene. Discard an entire round if active flags appear and retry up to twice per invocation. Historical flags alone are recorded. A rejected invocation leaves the references intact. Review environment warnings before attributing a change to code.
+
+[rc3.json](pi3/rc3.json) is the permanent original. [latest.txt](pi3/latest.txt) selects the most recent reviewed release summary. When both refer to RC3 the report prints once. To promote a future release, review a clean tagged run, save its summary under a new name alongside RC3 and change only the latest pointer. Never update either reference from a normal benchmark run. Version the protocol separately if changing workloads or measurement rules.

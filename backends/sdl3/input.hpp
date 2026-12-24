@@ -45,9 +45,9 @@ inline Button button(Uint8 b) {
 }
 
 // Mouse positions are in window units, fingers are normalized to the window.
-inline std::optional<Event> input(const SDL_Event& e, Size logical, Size output,
-                                  Size window, SDL_Keymod mods) {
-    auto view=Viewport::fit(logical,output);
+namespace detail {
+inline std::optional<Event> mappedInput(const SDL_Event& e, Viewport view, Size output,
+                                        Size window, SDL_Keymod mods) {
     auto map=[&](double x,double y) -> std::optional<Point> {
         if (window.empty()) return {};
         return view.map(x*output.width/window.width,y*output.height/window.height);
@@ -86,6 +86,7 @@ inline std::optional<Event> input(const SDL_Event& e, Size logical, Size output,
                        e.type==SDL_EVENT_FINGER_UP ? A::Up : A::Cancel,
                        PointerSource::Touch,Button::Primary,e.tfinger.fingerID);
     case SDL_EVENT_MOUSE_WHEEL:
+        if (e.wheel.which==SDL_TOUCH_MOUSEID) break;
         if (auto p=map(e.wheel.mouse_x,e.wheel.mouse_y)) {
             int sign=e.wheel.direction==SDL_MOUSEWHEEL_FLIPPED ? -1 : 1;
             return WheelEvent{*p,sign*e.wheel.x,-sign*e.wheel.y,WheelUnit::Steps,modifiers(mods)};
@@ -93,5 +94,11 @@ inline std::optional<Event> input(const SDL_Event& e, Size logical, Size output,
         break;
     }
     return {};
+}
+} // namespace detail
+
+inline std::optional<Event> input(const SDL_Event& e, Size logical, Size output,
+                                  Size window, SDL_Keymod mods) {
+    return detail::mappedInput(e,Viewport::fit(logical,output),output,window,mods);
 }
 }

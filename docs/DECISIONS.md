@@ -6,7 +6,7 @@ The choices below were approved during design review. The [specification](SPECIF
 
 | ID | Approved decision | Rationale |
 |---|---|---|
-| D01 | Stabilize drawing, typography, sprites, widget styling, widgets, menus, invalidation and animation timing. Keep adaptive rate, pixel editor and SDL3 experimental. Keep font tables, decoder and rendering helpers internal. | Applications need dependable drawing operations while tuning and storage can evolve. |
+| D01 | Stabilize drawing, typography, sprites, widget styling, widgets, menus, invalidation and animation timing. Support SDL3 Display and input translation under D74. Keep adaptive rate, pixel editor, Effects, its Display overload and event waiting experimental. Keep font tables, decoder and rendering helpers internal. | Applications need dependable drawing operations while tuning and storage can evolve. |
 | D02 | Use strongly typed styling arguments and reusable `TextStyle`. | Catch swapped arguments and share styles across screens. |
 | D03 | Measure and fit using the same style and width calculation. | Text that measures within a budget must fit it. |
 | D04 | **Revised by D60.** Keep packed source pixels LSB-first outside the renderer. Migrate RNET assets and persisted icons during integration. | One encoding avoids ongoing conversion and preserves existing Amber8 assets. |
@@ -103,5 +103,43 @@ The choices below were approved during design review. The [specification](SPECIF
 | D65 | Approve direct Menu navigation for RC2 under D36. Add next(), previous(), first() and last(). Keep press() and handle() as keyboard conveniences. | Applications map their own controls. Amber8 shares wraparound and disabled-item handling across input sources. |
 | D66 | Approve a 16-tone target for new themed interfaces, including a neutral white-to-black E Ink showroom theme. Retain the RGB framebuffer and application-owned theme policy (D60–D62). Keep the original eight-entry ramp and packed source assets for compatibility; full RGB/effects and legacy art are deliberate exceptions. | Make an interface designed for slow-refresh reflective displays as testable on LCD as on an E Ink panel, without changing existing sprite encodings or imposing a global render-time quantizer. |
 | D67 | Select ANAKRON (native 8×12 monospace bitmap) for the normal RNET-style terminal face, and proportional Atkinson Hyperlegible Next Regular for sustained reading. Retain the original 5×7 Amber8 glyphs for dense status text and compatibility. Use integer-scale terminal strikes and offline-rasterized reading strikes with four-bit coverage; preserve native advances. Keep the existing public typography and widget contracts unchanged. The showroom specimens are the approved face choices, not yet a supported multi-font API. | Preserve the retro terminal character while improving text detail and offering a more comfortable reading face; keep runtime dependencies and display refresh minimal without assuming hardware energy gains. |
+
+## RC4 rendering and display
+
+Discussion decisions 1–22 map to D68–D89 in order. See the [consolidated API review](RC4-API.md) for approved target declarations and the [milestones](ROADMAP.md#rc4-milestones) for validation. Approval of scope does not establish implementation or graduation.
+
+| ID | Review | Area | Approved decision |
+|---|---|---|---|
+| D68 | 1 | Scope | Reopen D36 for RC4 rendering performance, SDL3 display ownership and external consumer validation. Keep GPU layers, alternate backends and borrowed framebuffer storage for 1.1 investigation. |
+| D69 | 2 | Canvas | Automatically accelerate large clipped translucent fills with exact channel tables. Measure both table sizes and crossover costs. Preserve public calls, pixels, dirty bounds and allocation behavior. |
+| D70 | 3 | Renderer | Offer Automatic with validated platform preferences and SDL fallback, SystemDefault and explicit OpenGLES2, OpenGL or Software. Report actual selection and fail unsupported explicit choices. |
+| D71 | 4 | Textures | Internally tune format and access independently. Preserve nearest sampling, disabled blending, partial updates and full recovery. No public texture knobs. |
+| D72 | 5 | Scaling | Keep integer fit and logical minimum defaults. Allow proportional fit and independent downscaling. Share the viewport with input. |
+| D73 | 6 | Ownership | Display manages window, renderer, texture and presentation. Support Canvas and opt-in Effects. Preserve manual calls. Applications own events, clocks and pacing. |
+| D74 | 7 | Stability | Approved at [M7](RC4-VALIDATION.md) after Sound Rescue integration. Display and SDL3 input translation have 1.x source compatibility in the optional SDL3 package. Keep event waiting, AdaptiveRate and Effects experimental. |
+| D75 | 8 | Consumer | Require independent Sound Rescue migration against the package for RC4. Target 30 FPS without quality or gameplay cuts. Review shortfalls individually. |
+| D76 | 9 | Blend experiments | Investigate equal-color reuse and combined blending separately. Preserve each rounding step. Require approval for new APIs. Keep weather in Sound Rescue. |
+| D77 | 10 | Benchmarks | Adopt repeated isolated and combined trials for RC4 and future releases. Preserve raw results and investigate regressions without arbitrary cutoffs. |
+| D78 | 11 | Events | Cooperatively process display events, exposure, minimization, restore and reset. Applications retain raw events and decide when to redraw. |
+| D79 | 12 | Failures | Bound recovery, retain pending changes on failure and use typed errors for new recoverable operations. Preserve existing throwing calls. |
+| D80 | 13 | VSync | Support disabled, enabled and adaptive requests at startup and runtime. Default new options to disabled. Report actual state and unsupported modes. |
+| D81 | 14 | Effects | Present optional portable effects with correct damage expansion. No filtering or extra effects buffer when disabled. Retain D57. |
+| D82 | 15 | Diagnostics | Expose read-only configuration and counters. Opt into detailed timings. No mandatory logging or overlays. |
+| D83 | 16 | Uploads | Choose partial, merged or full uploads by measured cost. Reuse valid textures on exposure. Keep manual uploads. |
+| D84 | 17 | Density | Separate logical, initial window and physical output sizes. Default high DPI on with opt-out. Update scaling and coordinates across displays. |
+| D85 | 18 | Fullscreen | Use desktop borderless fullscreen at startup or runtime. Preserve desktop mode and restore window geometry where possible. Defer exclusive modes. |
+| D86 | 19 | SDL lifetime | Balance each Display's video reference across success and failure. Support multiple windows and application initialization. Never globally shut down SDL. |
+| D87 | 20 | Input | Offer Display-aware event translation. Preserve keyboard semantics, outside release cancellation, raw events and standalone helpers. |
+| D88 | 21 | Headers | Add optional amber8/sdl3.hpp for the supported SDL3 surface. Preserve old paths, standalone C++17 headers and SDL-free Core. |
+| D89 | 22 | Delivery | Follow M1–M8 with consolidated contract review before implementation, benchmark reviews, separate API approvals, graduation review and separate publication approval. |
+
+### Final RC4 API review
+
+| ID | Refines | Approved contract |
+|---|---|---|
+| D90 | D79 | Direct construction throws. New recoverable operations return DisplayResult. Only Failed evaluates false. Applied, Presented, Unchanged and Deferred are distinct successful outcomes. |
+| D91 | D70, D72, D80, D84 | New defaults use logical window size, integer fit, no optional downscaling, high DPI, windowed mode, Automatic, disabled VSync and no timings. Legacy construction retains SystemDefault. |
+| D92 | D73, D74, D81 | One active automatic presenter per Canvas. Explicitly invalidate on handoff. Independent pairs can coexist. Canvas and Effects remain caller-owned. The Effects overload stays experimental. |
+| D93 | D82 | Read-only configuration and statistics snapshots. Enable 64-bit cumulative counters by default. Opt into cumulative nanoseconds with collectTimings. Otherwise report unavailable durations without clock calls. Keep no sample history. |
 
 Record future approved changes against the affected IDs and reconcile the specification, roadmap and [backlog](BACKLOG.md) together.

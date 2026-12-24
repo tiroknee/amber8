@@ -121,3 +121,30 @@ benchmark-blit: build/benchmarks/blit
 build/benchmarks/blit: benchmarks/blit.cpp $(headers)
 	@mkdir -p $(@D)
 	$(CXX) $(flags) $< -o $@
+
+.PHONY: benchmark-blend
+benchmark-blend: build/benchmarks/blend
+	./$< > build/benchmarks/blend.csv
+	./$< canvas > build/benchmarks/blend-canvas.csv
+	python3 -B benchmarks/blend.py build/benchmarks/blend.csv build/benchmarks/blend-canvas.csv
+
+build/benchmarks/blend: benchmarks/blend.cpp $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) $< -o $@
+
+.PHONY: test-renderer
+test-renderer: build/benchmarks/renderer
+	SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software ./$< software 0
+
+build/benchmarks/renderer: benchmarks/renderer.cpp $(wildcard backends/sdl3/*.hpp) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)
+
+.PHONY: benchmark-uploads
+benchmark-uploads: build/benchmarks/uploads
+	@set -e; for t in 1 2 3; do SDL_VIDEO_DRIVER=dummy SDL_RENDER_DRIVER=software $< $$t; done > build/benchmarks/uploads.raw
+	python3 -B benchmarks/uploads.py build/benchmarks/uploads.raw
+
+build/benchmarks/uploads: benchmarks/uploads.cpp backends/amber8/sdl3.hpp $(wildcard backends/sdl3/*.hpp) $(headers)
+	@mkdir -p $(@D)
+	$(CXX) $(flags) -Ibackends $(SDL_CFLAGS) $< -o $@ $(SDL_LIBS)

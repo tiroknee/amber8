@@ -2,7 +2,15 @@
 
 For a physical Zero W comparison run `make benchmark-pair-zero` with HDMI connected. It pauses and restores the showroom for each pass. Use `make benchmark-standard` for a local headless run. See the [standard suite](../benchmarks/standard/README.md) for fixed rates, missed deadlines, memory and the original Zero W SSH procedure.
 
-For a [Mac to ARM64 cross-build](../README.md#cross-compile-for-64-bit-raspberry-pi-os-on-a-mac), run `make test-arm64` for the SDL3 showroom smoke test and `make benchmark-standard-arm64` for headless timing over SSH. Both run temporary binaries on the board. Run `make test` separately for the native core and standalone API checks.
+For a [Mac to ARM64 cross-build](../README.md#cross-compile-for-64-bit-raspberry-pi-os-on-a-mac), run `make test-arm64` for the SDL3 showroom and renderer selection tests and `make benchmark-standard-arm64` for headless timing over SSH. Both run temporary binaries on the board. Run `make test` separately for the native core and standalone API checks.
+
+Use [the repeatable Pi 3 HDMI benchmark](../benchmarks/standard/README.md#repeatable-pi-3-hdmi-comparison) for release comparisons. See the [M4 renderer trials](RC4-RENDERER.md) for the separate KMSDRM, desktop and software comparisons.
+
+## RC4 display checks
+
+Run `make test-sdl` for standalone SDL3 headers, the software showroom, renderer selection, multi-window presentation, mixed Effects includes and recovery tests. On an active windowed desktop run `make test-sdl-desktop` separately. It opens a real window, requests a smaller size, enters fullscreen briefly and restores the window. Check the reported driver, renderer, viewport, upload count and window sizes. Synthetic center clicks test coordinate mapping. Record any window-manager restrictions and test physical density changes separately. See [M7 results](RC4-VALIDATION.md).
+
+For the RC3 comparison build tag `v1.0.0-rc.3` separately. Run the software tour below on each build with distinct new output directories and compare every BMP. Compile the tagged `examples/sdl3/main.cpp` unchanged against the staged RC4 SDL3 files using both `-Iinclude` and `-Ibackends`.
 
 ## RC2 regression
 

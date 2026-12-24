@@ -1,6 +1,10 @@
 # Amber8 1.0 specification
 
-**Design approved · Release candidate 1.0.0-rc.3**
+**Implemented baseline · 1.0.0-rc.4**
+
+**RC4 contract · [Consolidated API review](RC4-API.md)**
+
+D68–D93 extend this specification for RC4. The final review approved the target declarations. The [M7 review](RC4-VALIDATION.md) records implementation evidence. Display and SDL3 input translation graduated together under D74.
 
 This describes the intended release. Use the [current API guide](API.md) for code that builds today. The [decision record](DECISIONS.md) explains the scope. Decisions D38–D59 are incorporated below. The contracts describe required behavior for 1.0.
 
@@ -11,7 +15,8 @@ Amber8 remains an independent, header-only C++17 library. Support individual hea
 | Surface | Commitment |
 |---|---|
 | Stable for 1.x | Geometry, colors, drawing, views, text, sprite assets, widget styling, controls, input events, layout, invalidation and animation timing. Include the public result and version types. |
-| Experimental | Adaptive rate control, pixel editor, display effects and SDL3 adapter. Interfaces can change independently. |
+| Supported optional SDL3 package | Display, automatic Canvas presentation and input translation have 1.x source compatibility. |
+| Experimental | Adaptive rate control, pixel editor, display effects including their Display overload, and event waiting. Interfaces can change independently. |
 | Internal | Glyph tables, storage offsets, UTF-8 decoder helpers, stroke algorithms and implementation helpers. |
 | Host or application | Device events, clocks, clipboard, file access, browser bindings, routing, focus, application data, transport and persistence. The showroom demonstrates integration. |
 
@@ -118,7 +123,11 @@ Use host-provided monotonic milliseconds for animation start, rate changes, stop
 
 Glow and scanlines are experimental in 1.0 and start disabled. Adjust each independently. Disabled effects must incur no additional rendering or buffer cost. Measure enabled effects separately. Cover the full affected area when an effect changes neighboring pixels, using a full update if needed.
 
-Hosts preserve logical aspect ratio with nearest-neighbor sampling, integer scaling when possible and letterboxing. Map physical pointer positions through the displayed viewport into logical coordinates. Verify edges and letterbox areas. Keep SDL3, browser and Pi APIs out of shared drawing.
+Hosts preserve logical aspect ratio with nearest-neighbor sampling, integer scaling by default and letterboxing. Map physical pointer positions through the displayed viewport into logical coordinates. Verify edges and letterbox areas. Keep SDL3, browser and Pi APIs out of shared drawing.
+
+### RC4 display and rendering contract · D68–D93
+
+Follow the [RC4 contract](RC4-API.md) for proportional scaling, downscaling, physical viewport mapping, SDL lifetime, presentation retries, diagnostics and compatibility. Preserve the portable Canvas interface and exact output. The optional SDL3 package adds its own umbrella. Keep experimental integrations opt-in and preserve all existing include paths. The [RC4 validation plan](ROADMAP.md#rc4-milestones) governs promotion.
 
 ## 7. Distribution and compatibility · D05, D06, D26–D30, D36, D37, D58
 

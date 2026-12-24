@@ -105,6 +105,27 @@ class Surface {
     // Complex primitives accumulate one visible bound instead of one region per pixel.
     void record(Rect r) { frame_->pending.add(r, frame_->bounds); }
 
+    // Each output channel depends only on the corresponding input channel.
+    // Use blend itself to preserve its exact rounding. Keep the 3 KiB scratch
+    // space local to this path so small fills need no table initialization.
+    static void blendRows(std::uint32_t* start, int stride, int width, int height,
+                          Color color, double opacity) {
+        std::uint32_t red[256], green[256], blue[256];
+        for (unsigned i = 0; i < 256; ++i) {
+            auto rgb = blend(Color{i * 0x010101u}, color, opacity).value();
+            red[i] = rgb & 0xff0000;
+            green[i] = rgb & 0xff00;
+            blue[i] = rgb & 0xff;
+        }
+        for (int row = 0; row < height; ++row) {
+            auto p = start + std::size_t(row)*stride;
+            for (int x = 0; x < width; ++x) {
+                auto rgb = p[x];
+                p[x] = red[(rgb >> 16) & 255] | green[(rgb >> 8) & 255] | blue[rgb & 255];
+            }
+        }
+    }
+
     void fill(Wide x, Wide y, int w, int h, Color c, double opacity, Rect* batch = nullptr) {
         auto r = clipped(x, y, w, h);
         if (!r.width || !(opacity > 0)) return;
@@ -114,6 +135,12 @@ class Surface {
         }
         const auto stride = frame_->bounds.width;
         auto start = frame_->pixels + std::size_t(r.y)*stride + r.x;
+        // Charge table construction against the visible area, including in views.
+        constexpr std::size_t tableThreshold = 2048;
+        if (opacity < 1 && std::size_t(r.width)*r.height >= tableThreshold) {
+            blendRows(start, stride, r.width, r.height, c, opacity);
+            return;
+        }
         if (opacity >= 1 && r.width == stride) {
             std::fill_n(start, std::size_t(stride)*r.height, c.value());
             return;
@@ -374,7 +401,12 @@ inline void Surface::text(std::string_view label, Rect box, const TextStyle& sty
     });
 }
 
+namespace detail { struct Submission; }
+
 class Canvas : public Surface {
+    friend struct detail::Submission;
+    void requestFullUpload() { storage_.pending.add(bounds(),bounds()); }
+
     std::vector<std::uint32_t> pixels_;
     Frame storage_;
 

@@ -4,6 +4,7 @@
 
 namespace amber8 {
 class Effects {
+    friend struct detail::Submission;
     Canvas& source_;
     Opacity glow_{0}, scanlines_{0};
     std::vector<std::uint32_t> output_;

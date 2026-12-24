@@ -59,7 +59,12 @@ def setup_arm64(host, key, prefix):
 
 def test_arm64(host, key):
     prefix = (ARM64_ROOT / "sdl-prefix").read_text()
-    binary = (ARM64 / "showroom").read_bytes()
+    for name in ("showroom", "test-renderer"):
+        run_arm64_test(host, key, prefix, ARM64 / name)
+
+
+def run_arm64_test(host, key, prefix, path):
+    binary = path.read_bytes()
     digest = hashlib.sha256(binary).hexdigest()
     script = """
 set -eu

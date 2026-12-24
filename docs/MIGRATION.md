@@ -2,6 +2,12 @@
 
 RC2 changes the prerelease sprite contract before stable 1.0. Keep RC1 headers and assets together until you convert them.
 
+## From RC3 to RC4
+
+Keep portable C++17 drawing calls and packed data unchanged. Replace all headers together. Existing SDL3 hosts can retain the six-argument constructor, manual uploads and legacy include paths. The old constructor keeps SDL renderer selection.
+
+For automatic presentation, use the SDL3 bundle and include `<amber8/sdl3.hpp>`. Pass a logical size and optional `DisplayOptions`. Pass events to `handleEvent`, use `translate` for logical input, then call `present(canvas)` at a render deadline or on exposure. Count only `DisplayStatus::Presented` as a submission. Continue handling quit, simulation and pacing in the application. See [ownership and recovery](BACKENDS.md#sdl3-display).
+
 ## Application colors in RC2
 
 Replace `Theme` with [WidgetStyle](api/widgets.md). Rename paper and text to background and foreground. Accent, muted and track keep their names. Replace `ui.colors()` with `ui.style`. The [example styles](../examples/radio/styles.hpp) reproduce the original three designs.

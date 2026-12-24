@@ -4,11 +4,13 @@
 
 **[Build your first Amber8 application](docs/USING-AMBER8.md)** · [Documentation index](docs/README.md) · [Migration guide](docs/MIGRATION.md)
 
+**[Amber8 1.0.0-rc.4](docs/RELEASE.md)** speeds up large translucent fills and adds supported [SDL3 Display and input translation](docs/BACKENDS.md#sdl3-display). Core remains SDL-free.
+
 **[Amber8 1.0.0-rc.3](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.3)** adds a 16-tone E Ink preview, font comparisons and Mac-to-Pi ARM64 builds. See the [package guide](docs/RELEASE.md).
 
 **[Amber8 1.0.0-rc.2](https://github.com/tiroknee/amber8/releases/tag/v1.0.0-rc.2)** introduces [RGB sprites](docs/api/sprites.md). Upgrading from RC1? Read the [migration guide](docs/MIGRATION.md).
 
-Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete header tree and a standalone status example.
+Choose the [portable core or SDL3 bundle](docs/RELEASE.md). Both include the complete portable header tree and a standalone status example.
 
 ![Sound Rescue at dusk, with a helicopter on a rooftop above Seattle’s waterfront](docs/showroom/rescue.png)
 

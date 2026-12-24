@@ -2,6 +2,8 @@
 
 **RC1 can ship with the existing C++17 API.** A host can compile a game alongside its application today. Independently upgraded binaries would need a separate interface. No runtime or RNET change is part of this review.
 
+The [Amber8 RC5 investigation](ROADMAP.md#rc5-shared-runtime-investigation) will compare this hosted approach with a shared library and a standalone control. The interface below remains a proposal.
+
 ## What works today
 
 In [the native showroom](../examples/showroom/native/main.cpp), key 8 requests Sound Rescue. The outer loop suspends its scan and calls [rescue::run](../examples/rescue/host.cpp) with the existing display, input wait service, frame budget, refresh limit and upload policy. The game owns its frames, handles events, uploads pixels and manages scores. A quit result ends the host. A return result restores the showroom title and first page, invalidates the screen and presents it again.

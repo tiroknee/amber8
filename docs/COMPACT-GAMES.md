@@ -1,5 +1,37 @@
 # Sound Rescue standalone size baseline
 
+## M6 Sound Rescue size comparison
+
+**ARM64 exceeds the 65,536-byte transfer target by 2,376 bytes.** ARMv6 has just 44 bytes left before any further RNET overhead. Both builds grew by about 5.2 KiB compressed. The earlier RC1 result below predates the RC6 game and its [M6 migration](RC4-RESCUE.md).
+
+The [M6 size investigation](RC4-SIZE.md) isolates the growth, tests smaller packages and compares their drawing speed with the performance build.
+
+Before uses Sound Rescue RC6 at `8c50c35` with Amber8 RC3. After uses the same game with the local M5 SDL3 package and M6 host. All sizes are bytes. Compare each architecture to itself.
+
+| Compact game-only transfer | Before | After | Growth | Remaining |
+|---|---:|---:|---:|---:|
+| Pi 3 ARM64, filtered XZ | 62,588 | 67,912 | +5,324 | −2,376 |
+| Zero W ARMv6, filtered XZ | 60,240 | 65,492 | +5,252 | 44 |
+| Pi 3 ARM64, ordinary XZ | 64,372 | 69,876 | +5,504 | −4,340 |
+| Zero W ARMv6, ordinary XZ | 62,416 | 67,876 | +5,460 | −2,340 |
+
+Both compact builds use Apple Clang 21, `-Oz`, split sections, garbage collection, full LTO, `--lto-O2`, `--eh-frame-hdr` and stripping. The compact executables grew from 136,928 to 150,128 bytes on ARM64 and 138,204 to 150,704 on ARMv6. ARM64 used LLD 22. The bundled linker crashed during ARMv6 LTO, so both ARMv6 builds used LLD 23.1.8 from LLVM-MinGW. Use the USTAR and XZ procedure below with version `1.0.0-rc.6`, target `aarch64-linux-gnu` or `arm-linux-gnueabihf`, and filter `--arm64` or `--arm` respectively. Each archive contains the executable with compiled assets and Amber8 code, a manifest and one copy of the identical license. SDL3 is a system dependency. Decompression recovered every tar byte. Final RNET framing and authentication are excluded.
+
+These are size experiments. The HDMI timings apply to the performance builds. The compact binaries still need runtime and performance checks. Local scripts and results are in `build/logs/m6/sizes/`.
+
+### Standard release files
+
+| Platform | Executable before | Executable after | Download before | Download after | Download growth |
+|---|---:|---:|---:|---:|---:|
+| Pi 3 ARM64 DEB | 220,976 | 243,088 | 118,770 | 129,572 | +10,802 |
+| Zero W ARMv6 DEB | 250,084 | 268,640 | 131,406 | 140,814 | +9,408 |
+| Universal macOS ZIP | 591,456 | 631,312 | 3,120,547 | 3,139,721 | +19,174 |
+| Windows x64 ZIP | 1,119,744 | 1,136,128 | 2,463,720 | 2,471,858 | +8,138 |
+
+These are measured archive lengths and the executable sizes inside each local release build. The Pi packaging scripts added an unwind index in M6. The matched-linker control in the M6 report includes that index on both sides, which explains the different baseline executable sizes. Desktop ZIPs bundle SDL3. Archive metadata can vary between builds.
+
+## Historical RC1 comparison
+
 The ARM64 cross-build fits the 65,536-byte target provisionally, with **5,160 bytes left**. Check the installed dependencies, actual RNET verification overhead and physical Pi behavior before deciding whether to build a shared runtime. No game content was removed.
 
 ## Whole-build measurements in bytes

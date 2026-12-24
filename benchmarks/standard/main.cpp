@@ -62,6 +62,10 @@ struct Workload {
             else demo::updateSpectrum(canvas,demo::amber,last*1000/60,tick*1000/60,rate,rate);
         } else if (name == "animation") {
             sprites(canvas,tick);
+        } else if (name == "overlay") {
+            canvas.clear(demo::ice.background);
+            canvas.rect({0,0,640,302},amber8::Color{0x071926},
+                        amber8::Opacity{tick%2 ? .29 : .48});
         } else if (name == "game") {
             for (int i = last+1; i <= tick; ++i) game.advance(1./60);
             rescue::draw(canvas,game,scores);
@@ -73,11 +77,13 @@ struct Workload {
 };
 
 int main(int argc, char** argv) {
-    if (argc != 3) return 2;
+    const bool samples = argc == 4 && std::string_view(argv[3]) == "--samples";
+    if (argc != 3 && !samples) return 2;
     std::string_view scene = argv[1];
     int target = std::stoi(argv[2]);
     if (target != 0 && target != 15 && target != 30 && target != 60) return 2;
     bool idle = scene == "idle";
+    if (samples && (idle || target)) return 2;
     if (idle && target) return 2;
     int rate = target ? target : 60;
 #ifdef STANDARD_DISPLAY
@@ -104,7 +110,8 @@ int main(int argc, char** argv) {
     auto start = Clock::now();
     auto slotTime = [&](int slot) { return start + nanoseconds(slot*1000000000LL/rate); };
     if (idle) std::this_thread::sleep_until(start + seconds(secondsPerRun));
-    for (int slot = 0; !idle && slot < secondsPerRun*rate; ++slot) {
+    const int slots = samples ? 300 : secondsPerRun*rate;
+    for (int slot = 0; !idle && slot < slots; ++slot) {
         if (target) std::this_thread::sleep_until(slotTime(slot));
         auto begin = Clock::now();
         if (target && begin >= slotTime(slot+1)) {
@@ -127,10 +134,17 @@ int main(int argc, char** argv) {
 #ifdef __APPLE__
     usage.ru_maxrss /= 1024;
 #endif
+    // Write in draw order after measurement. Leave the original v1 report unchanged.
+    if (samples) {
+        std::printf("{\"samples_ms\":[");
+        for (int i = 0; i < count; ++i)
+            std::printf("%s%.6f", i ? "," : "", times[i]);
+        std::printf("],");
+    } else std::putchar('{');
     std::sort(times.begin(),times.begin()+count);
     uint32_t hash = 2166136261u;
     for (int i = 0; i < 640*360; ++i) hash = (hash ^ work.canvas.data()[i])*16777619u;
-    std::putchar('{');
+
 #ifdef STANDARD_DISPLAY
     output.report(count);
 #endif

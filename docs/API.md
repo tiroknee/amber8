@@ -19,7 +19,7 @@ Start with `<amber8/amber8.hpp>` for portable drawing or include individual head
 | `animation.hpp` | [Timing and invalidation](api/animation.md) |
 | Experimental opt-ins · `effects.hpp`, `adaptive.hpp` | [Display effects](api/colors.md) and [optional tools](BACKENDS.md) |
 
-The internal files `font.hpp`, `bold.hpp`, `symbols.hpp`, `utf8.hpp` and `shapes.hpp` are dependencies. Avoid direct calls to implementation helpers and `detail` namespaces. The SDL adapter lives outside the portable include tree. References to the showroom, examples, tests, generators and Make targets below apply to a development checkout.
+The internal files `font.hpp`, `bold.hpp`, `symbols.hpp`, `utf8.hpp` and `shapes.hpp` are dependencies. Avoid direct calls to implementation helpers and `detail` namespaces. The SDL adapter lives outside the portable include tree. The optional SDL3 bundle supports [Display and input translation](BACKENDS.md#sdl3-display) through its separate `<amber8/sdl3.hpp>` umbrella. References to the showroom, examples, tests, generators and Make targets below apply to a development checkout.
 
 ## Standalone core
 

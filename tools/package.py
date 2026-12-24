@@ -20,11 +20,15 @@ def stage(root, bundle, revision):
     files = ["reference/LICENSE", "reference/REVISION", "examples/status/main.cpp"]
     if bundle == "sdl3":
         files += ["examples/sdl3/main.cpp", "backends/sdl3/display.hpp",
-                  "backends/sdl3/input.hpp", "backends/sdl3/input_wait.hpp"]
+                  "backends/sdl3/input.hpp", "backends/sdl3/input_wait.hpp",
+                  "backends/sdl3/options.hpp", "backends/amber8/sdl3.hpp"]
     for name in files:
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(name, root / name)
     subprocess.run(api + ["--package", str(root)], check=True)
+    if bundle == "sdl3":
+        (root / "include/amber8/sdl3.hpp").write_text(
+            '#pragma once\n#include "../../backends/amber8/sdl3.hpp"\n')
     shutil.copy("include/amber8/LICENSE", root / "LICENSE")
     (root / "REVISION").write_text(revision + "\n")
     (root / "VERSION").write_text(version + "\n")
@@ -38,12 +42,20 @@ def exercise(root, bundle):
     subprocess.run(compiler + ["examples/status/main.cpp", "-o", "status"], cwd=root, check=True)
     subprocess.run(["./status"], cwd=root, check=True)
     subprocess.run(api + ["--check-status", str(root)], check=True)
-    if bundle == "sdl3":
-        subprocess.run(compiler + ["-Ibackends"] + includes +
-                       ["examples/sdl3/main.cpp", "-o", "frame"] + libs, cwd=root, check=True)
+    if bundle == "core":
+        if (root / "backends").exists() or (root / "include/amber8/sdl3.hpp").exists():
+            sys.exit("Core unexpectedly includes SDL3")
+        return
+    guide = (root / "docs/RC4-API.md").read_text()
+    example = re.search(r"```cpp\n(.*?)\n```", guide, re.DOTALL)
+    if not example:
+        sys.exit("Missing SDL3 usage example")
+    (root / "effects.cpp").write_text(example[1])
+    for source in ("examples/sdl3/main.cpp", "effects.cpp"):
+        subprocess.run(compiler + includes + [source, "-o", "frame"] + libs, cwd=root, check=True)
         subprocess.run(["./frame"], cwd=root, check=True,
                        env=dict(os.environ, SDL_VIDEO_DRIVER="dummy", SDL_RENDER_DRIVER="software"))
-        print("SDL3 software presentation passed")
+        print(f"SDL3 software presentation passed for {source}")
 
 
 def main():
